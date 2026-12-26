@@ -77,7 +77,7 @@ const navGroups: NavGroup[] = [
       title: 'รายงาน',
       items: [
         { href: '/admin/report', label: 'รายงานการจ่ายเงิน', icon: ChartBarIcon },
-        { href: '/admin/earnings', label: 'รายได้รายเดือน', icon: ChartBarSquareIcon },
+        { href: '/admin/earnings', label: 'รายได้ทีมงานรายเดือน', icon: ChartBarSquareIcon },
         { href: '/admin/line-messages', label: 'ข้อความ LINE ที่ส่ง', icon: ChatBubbleLeftRightIcon },
       ],
     }],
@@ -256,7 +256,7 @@ export default function AdminSidebar() {
 
       {/* จอใหญ่: แถบเมนูเข้ม */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-24 flex-col bg-ink lg:flex">
-        <div className="flex h-16 shrink-0 items-center justify-center"><Logo width={72} height={12} white /></div>
+        <div className="flex h-16 shrink-0 items-center justify-center"><Logo width={80} height={12} white /></div>
         <nav aria-label="เมนูหลัก" className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3 [scrollbar-width:none]">
           {main.map((item) => {
             const on = isActive(pathname, item)

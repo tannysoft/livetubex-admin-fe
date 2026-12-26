@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircleIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, PaperAirplaneIcon, UserGroupIcon, UserIcon } from '@heroicons/react/24/outline'
@@ -215,6 +216,7 @@ export default function SendJobModal({ job, onClose, mode = 'details', onJobChan
                     onChange={() => toggle(f.id)}
                     className={`px-4 py-2.5 ${ok ? 'hover:bg-gray-50' : ''}`}
                     label={<span className="flex items-center gap-3">
+                    <FreelancerAvatar freelancer={f} className="h-9 w-9 rounded-full text-sm" />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-medium text-gray-900 truncate">{f.name || f.lineDisplayName}{f.nickname && <span className="font-normal text-gray-500"> ({f.nickname})</span>}</span>
                       <span className="block text-xs text-gray-500 truncate">{f.lineDisplayName ? `LINE: ${f.lineDisplayName}` : ''}{f.phone ? ` · ${f.phone}` : ''}</span>

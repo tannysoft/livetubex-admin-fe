@@ -5,6 +5,18 @@ import { getStorageDownloadUrl } from '@/lib/firebase-storage'
 import type { Freelancer } from '@/lib/types'
 import { Skeleton } from '@/components/ui/Skeleton'
 
+/** รูปเดียวกันโชว์หลายแถว → ขอ URL จาก Storage ครั้งเดียวต่อ path (พังแล้วลองใหม่ได้) */
+const urlCache = new Map<string, Promise<string>>()
+const cachedUrl = (path: string) => {
+  let p = urlCache.get(path)
+  if (!p) {
+    p = getStorageDownloadUrl(path)
+    p.catch(() => urlCache.delete(path))
+    urlCache.set(path, p)
+  }
+  return p
+}
+
 /** ตัวอักษรแทนรูป — ข้ามสระหน้า ("เจ" → "จ") */
 const initialOf = (f: Freelancer) => (f.nickname || f.firstName || f.name).trim().replace(/^[เแโใไ]/, '').slice(0, 1).toUpperCase()
 
@@ -22,7 +34,7 @@ export default function FreelancerAvatar({ freelancer, className = 'h-12 w-12 ro
   useEffect(() => {
     if (!path) return
     let alive = true
-    getStorageDownloadUrl(path)
+    cachedUrl(path)
       .then((url) => { if (alive) setStored({ path, url }) })
       .catch(() => { if (alive) setStored({ path, url: null }) })
     return () => { alive = false }

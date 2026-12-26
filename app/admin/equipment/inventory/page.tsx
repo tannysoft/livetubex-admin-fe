@@ -6,6 +6,9 @@ import {
 } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ActionMenu from '@/components/ui/ActionMenu'
+import CountTabs from '@/components/ui/CountTabs'
+import { Dot } from '@/components/ui/StatusDot'
 import FormListbox from '@/components/ui/FormListbox'
 import { Skeleton } from '@/components/ui/Skeleton'
 import EquipmentForm from '@/components/admin/equipment/EquipmentForm'
@@ -18,6 +21,9 @@ import { formatCurrency } from '@/lib/utils'
 import type { Equipment } from '@/lib/types'
 
 type FormState = { mode: 'create' | 'edit' | 'duplicate'; item?: Equipment } | null
+
+/** คอลัมน์ของรายการ — จอเล็กกว่า lg ยุบเป็น 2 ช่อง */
+const ROW = 'grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-3 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_4.5rem_7rem_6.5rem_2.25rem]'
 
 export default function EquipmentInventoryPage() {
   const [items, setItems] = useState<Equipment[]>([])
@@ -84,13 +90,13 @@ export default function EquipmentInventoryPage() {
   const totalPieces = items.filter((i) => !i.ownership || i.ownership === 'owned').reduce((sum, i) => sum + (i.quantity || 0), 0)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
+    <div className="space-y-5">
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">สต็อกอุปกรณ์</h1>
           <p className="text-gray-500 mt-1">
-            ของบริษัท {items.length - rentalCount - partnerCount} รายการ ({totalPieces.toLocaleString()} ชิ้น)
-            {totalValue > 0 && <> มูลค่ารวม ~{formatCurrency(totalValue)}</>} · ของเช่า {rentalCount} · ของพาร์ทเนอร์ {partnerCount}
+            ของบริษัท {totalPieces.toLocaleString()} ชิ้น
+            {totalValue > 0 && <> · มูลค่ารวมประมาณ {formatCurrency(totalValue)}</>}
           </p>
         </div>
         <button
@@ -101,14 +107,18 @@ export default function EquipmentInventoryPage() {
         </button>
       </div>
 
-      <div className="flex gap-3 flex-wrap">
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
-          {([['', 'ทั้งหมด'], ['owned', 'ของบริษัท'], ['rental', 'ของเช่า'], ['partner', 'พาร์ทเนอร์']] as const).map(([key, label]) => (
-            <button key={key} onClick={() => setOwnership(key)} className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${ownership === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <CountTabs
+          label="ที่มาของอุปกรณ์"
+          value={ownership}
+          onChange={setOwnership}
+          tabs={[
+            { value: '', label: 'ทั้งหมด', count: items.length },
+            { value: 'owned', label: 'ของบริษัท', count: items.length - rentalCount - partnerCount },
+            { value: 'rental', label: 'ของเช่า', count: rentalCount },
+            { value: 'partner', label: 'พาร์ทเนอร์', count: partnerCount },
+          ]}
+        />
         <div className="relative flex-1 min-w-[220px]">
           <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -118,7 +128,7 @@ export default function EquipmentInventoryPage() {
             className="field pl-9 pr-3"
           />
         </div>
-        <div className="w-56">
+        <div className="w-full sm:w-56">
           <FormListbox value={category} onChange={setCategory} options={[{ value: '', label: 'ทุกหมวด' }, ...EQUIPMENT_CATEGORIES]} />
         </div>
       </div>
@@ -134,74 +144,51 @@ export default function EquipmentInventoryPage() {
             <p className="text-gray-400 text-sm mt-3">{items.length === 0 ? 'ยังไม่มีอุปกรณ์ในสต็อก' : 'ไม่พบอุปกรณ์ที่ตรงกับเงื่อนไข'}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold text-gray-500 border-b border-gray-100">
-                  <th className="px-5 py-3">รหัส</th>
-                  <th className="px-3 py-3">อุปกรณ์</th>
-                  <th className="px-3 py-3">หมวด</th>
-                  <th className="px-3 py-3 text-right">จำนวน</th>
-                  <th className="px-3 py-3 text-right">ราคา/ชิ้น</th>
-                  <th className="px-3 py-3">ที่เก็บ / ผู้ให้เช่า / พาร์ทเนอร์</th>
-                  <th className="px-3 py-3">สถานะ</th>
-                  <th className="px-5 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtered.map((it) => {
-                  const status = EQUIPMENT_STATUSES.find((s) => s.value === it.status)
-                  return (
-                    <tr key={it.id} className="hover:bg-gray-50/60">
-                      <td className="px-5 py-3 text-xs text-gray-500 whitespace-nowrap">{it.code}</td>
-                      <td className="px-3 py-3">
-                        <p className="font-medium text-gray-900">
-                          {it.name}
-                          {it.ownership === 'rental' && <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-medium align-middle">ของเช่า</span>}
-                          {it.ownership === 'partner' && <span className="ml-2 px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-medium align-middle">พาร์ทเนอร์</span>}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {[it.brand, it.model].filter(Boolean).join(' ')}
-                          {it.serialNumber ? ` · S/N ${it.serialNumber}` : ''}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 text-gray-700">
-                          <span className="w-2 h-2 rounded-full" style={{ background: CATEGORY_COLORS[it.category] }} />
-                          {categoryLabel(it.category)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">{it.quantity}</td>
-                      <td className="px-3 py-3 text-right tabular-nums text-gray-600 whitespace-nowrap">{it.price ? formatCurrency(it.price) : <span className="text-gray-300">—</span>}</td>
-                      <td className="px-3 py-3 text-gray-600">
-                        {it.ownership === 'rental'
-                          ? <>{it.rentalVendor || '—'}<span className="block text-xs text-gray-400">{formatCurrency(it.rentalRate ?? 0)} / ชิ้น / วัน</span></>
-                          : it.ownership === 'partner'
-                            ? <>{it.partnerName || '—'}<span className="block text-xs text-gray-400">{it.rentalRate ? `${formatCurrency(it.rentalRate)} / ชิ้น / วัน` : 'ไม่มีค่าใช้จ่าย'}</span></>
-                            : it.storageLocation || '—'}
-                      </td>
-                      <td className="px-3 py-3">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-medium ${status?.color ?? ''}`}>{status?.label ?? it.status}</span>
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button title="ทำสำเนา" onClick={() => setForm({ mode: 'duplicate', item: it })} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-                            <DocumentDuplicateIcon className="w-4 h-4" />
-                          </button>
-                          <button title="แก้ไข" onClick={() => setForm({ mode: 'edit', item: it })} className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors">
-                            <PencilIcon className="w-4 h-4" />
-                          </button>
-                          <button title="ลบ" onClick={() => setDeleteTarget(it)} className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className={`${ROW} hidden border-b border-gray-200 py-2.5 text-sm text-gray-500 lg:grid`}>
+              <span>อุปกรณ์</span><span>หมวด</span><span>ที่เก็บ / เจ้าของ</span><span className="text-right">จำนวน</span><span className="text-right">ราคา/ชิ้น</span><span>สถานะ</span><span />
+            </div>
+            <ul className="divide-y divide-gray-100">
+              {filtered.map((it) => {
+                const status = EQUIPMENT_STATUSES.find((s) => s.value === it.status)
+                const own = it.ownership ?? 'owned'
+                const place = own === 'rental' ? it.rentalVendor : own === 'partner' ? it.partnerName : it.storageLocation
+                const rate = own === 'owned' ? '' : it.rentalRate ? `${formatCurrency(it.rentalRate)} / ชิ้น / วัน` : own === 'partner' ? 'ไม่มีค่าใช้จ่าย' : 'ยังไม่ระบุราคาเช่า'
+                const detail = [it.code, [it.brand, it.model].filter(Boolean).join(' '), it.serialNumber && `S/N ${it.serialNumber}`].filter(Boolean).join(' · ')
+                return (
+                  <li key={it.id} className={`${ROW} relative grid py-3.5 hover:bg-gray-50`}>
+                    <div className="min-w-0 max-lg:col-span-2 max-lg:pr-10">
+                      <button type="button" onClick={() => setForm({ mode: 'edit', item: it })} className="text-left font-semibold text-gray-900 hover:text-brand">{it.name}</button>
+                      <p className="break-words text-sm text-gray-500">{detail}</p>
+                    </div>
+                    <span className="flex items-center gap-2 text-sm text-gray-700">
+                      <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: CATEGORY_COLORS[it.category] }} />{categoryLabel(it.category)}
+                    </span>
+                    <div className="min-w-0 text-sm text-gray-700 max-lg:order-last max-lg:col-span-2">
+                      <p className="break-words">
+                        {own !== 'owned' && <span className="text-gray-500">{own === 'rental' ? 'เช่าจาก ' : 'พาร์ทเนอร์ '}</span>}
+                        {place || <span className="text-gray-400">ไม่ระบุ</span>}
+                      </p>
+                      {rate && <p className="text-gray-500">{rate}</p>}
+                    </div>
+                    <span className="text-right tabular-nums text-gray-900"><b>{it.quantity.toLocaleString()}</b><span className="text-sm text-gray-500 lg:hidden"> ชิ้น</span></span>
+                    <span className={`text-right text-sm tabular-nums text-gray-700 ${it.price ? 'max-lg:order-last max-lg:col-start-2' : 'max-lg:hidden'}`}>{it.price ? formatCurrency(it.price) : '-'}</span>
+                    <span className="max-lg:order-last"><Dot label={status?.label ?? it.status} dot={status?.dot ?? 'bg-gray-400'} /></span>
+                    <div className="max-lg:absolute max-lg:right-1 max-lg:top-2.5">
+                      <ActionMenu
+                        label={`คำสั่งของ ${it.name}`}
+                        items={[
+                          { label: 'แก้ไข', icon: PencilIcon, onClick: () => setForm({ mode: 'edit', item: it }) },
+                          { label: 'ทำสำเนา', icon: DocumentDuplicateIcon, onClick: () => setForm({ mode: 'duplicate', item: it }) },
+                          { label: 'ลบ', icon: TrashIcon, onClick: () => setDeleteTarget(it), danger: true },
+                        ]}
+                      />
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
         )}
       </div>
 

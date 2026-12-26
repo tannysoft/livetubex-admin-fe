@@ -161,8 +161,8 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
         type="button"
         onClick={() => toggleDate(it.id)}
         className={partial
-          ? 'inline-flex items-center gap-1 px-1.5 py-px rounded bg-violet-100 text-violet-700 text-[11px] font-medium hover:bg-violet-200'
-          : `inline-flex items-center gap-1 text-[11px] text-gray-400 hover:text-gray-700 ${dateOpen.has(it.id) ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
+          ? 'inline-flex items-center gap-1 px-1.5 py-px rounded bg-violet-100 text-violet-700 text-xs font-medium hover:bg-violet-200'
+          : `inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 ${dateOpen.has(it.id) ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
       >
         <CalendarDaysIcon className="w-3 h-3" /> {partial ? rangeText(it) : 'ใช้ทั้งงาน — กำหนดวัน'}
       </button>
@@ -173,7 +173,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
   const pairControls = (it: PlanItem, child: boolean) => {
     if (child) {
       return (
-        <button type="button" onClick={() => attach(it, '')} className="inline-flex items-center gap-1 text-[11px] text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus:opacity-100">
+        <button type="button" onClick={() => attach(it, '')} className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-red-500 opacity-0 group-hover:opacity-100 focus:opacity-100">
           <LinkSlashIcon className="w-3 h-3" /> ถอดออกจากกล้อง
         </button>
       )
@@ -181,7 +181,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
     if (it.category === 'camera' && onAddKit) {
       // เลนส์ ขาตั้ง converter ฯลฯ เลือกจากหน้าต่างเดียวกัน (ทุกหมวด ทุกที่มา + เช่าเพิ่มนอกสต็อก)
       return (
-        <button type="button" onClick={() => onAddKit(it)} className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline">
+        <button type="button" onClick={() => onAddKit(it)} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline">
           <PlusIcon className="w-3 h-3" /> เพิ่มของ
         </button>
       )
@@ -194,7 +194,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
             value=""
             onChange={(v) => v && attach(it, v)}
             options={[{ value: '', label: 'ยังไม่จับคู่ — ใส่กับกล้อง…' }, ...cameras.map((c) => ({ value: c.id, label: cameraLabel(c) }))]}
-            buttonClassName="!py-0.5 !text-xs !shadow-none"
+            buttonClassName="field-sm !min-h-0 !py-0.5 !text-xs !shadow-none"
           />
         </div>
       )
@@ -208,16 +208,16 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
    */
   const metaLine = (it: PlanItem, child: boolean, badge = true) => (
     <div className="flex items-center gap-x-2 gap-y-1 flex-wrap mt-0.5 min-h-[18px]">
-      {it.code && <span className="text-[11px] text-gray-400">{it.code}</span>}
+      {it.code && <span className="text-xs text-gray-500">{it.code}</span>}
       {badge && costBadge(it)}
       {!it.equipmentId && !it.expenseId && onPickFromStock && (
-        <button type="button" onClick={() => onPickFromStock(it)} className="inline-flex items-center gap-1 px-1.5 py-px rounded border border-dashed border-gray-300 text-[11px] font-medium text-gray-600 hover:border-brand hover:text-brand">
+        <button type="button" onClick={() => onPickFromStock(it)} className="inline-flex items-center gap-1 px-1.5 py-px rounded border border-dashed border-gray-300 text-xs font-medium text-gray-600 hover:border-brand hover:text-brand">
           <ArrowsRightLeftIcon className="w-3 h-3" /> เลือกจากสต็อก (เช่า / พาร์ทเนอร์)
         </button>
       )}
       {/* เปลี่ยนเป็นของตัวอื่น (เจ้าอื่น / ของบริษัท) — คงตำแหน่ง ปลายทาง ของในชุด และกล่องในผังไว้ · แถวที่ลงบัญชีแล้วเปลี่ยนไม่ได้ */}
       {it.equipmentId && !it.expenseId && onPickFromStock && (
-        <button type="button" onClick={() => onPickFromStock(it)} title="เปลี่ยนเป็นของตัวอื่น / เจ้าอื่น" className="inline-flex items-center gap-1 px-1.5 py-px rounded border border-gray-200 text-[11px] font-medium text-gray-500 hover:border-brand hover:text-brand">
+        <button type="button" onClick={() => onPickFromStock(it)} title="เปลี่ยนเป็นของตัวอื่น / เจ้าอื่น" className="inline-flex items-center gap-1 px-1.5 py-px rounded border border-gray-200 text-xs font-medium text-gray-500 hover:border-brand hover:text-brand">
           <ArrowsRightLeftIcon className="w-3 h-3" /> เปลี่ยน
         </button>
       )}
@@ -238,7 +238,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
         onClick={() => toggleCost(it.id)}
         disabled={costIncomplete(it)}
         title={showCostRow(it) ? 'ซ่อนแถวค่าใช้จ่าย' : partner ? 'แก้ชื่อพาร์ทเนอร์ / ใส่ค่าใช้จ่าย' : 'แก้ผู้ให้เช่า / ราคา / จำนวนวัน'}
-        className={`px-1.5 py-px rounded text-[11px] font-medium whitespace-nowrap disabled:cursor-default ${partner ? 'bg-sky-100 text-sky-700 hover:bg-sky-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'} ${className}`}
+        className={`px-1.5 py-px rounded text-xs font-medium whitespace-nowrap disabled:cursor-default ${partner ? 'bg-sky-100 text-sky-700 hover:bg-sky-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'} ${className}`}
       >
         {ORIGIN_LABEL[itemOrigin(it)]}{it.rentalVendor?.trim() ? ` · ${it.rentalVendor.trim()}` : ''}
         {(cost > 0 || !partner) && !costIncomplete(it) && ` · ${formatCurrency(cost)}`}
@@ -249,7 +249,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
 
   const renderRow = (it: PlanItem, child: boolean) => (
     <>
-    <tr className={`group ${it.packed ? 'bg-green-50/40' : child ? 'bg-gray-50/40' : ''}`}>
+    <tr className={`group ${it.packed ? 'bg-green-50/40' : ''}`}>
       <td className="pl-5 pr-2 py-1 text-center">
         <FormCheckbox size="sm" className="justify-center" checked={!!it.packed} onChange={(v) => patch(it.id, { packed: v })} />
       </td>
@@ -258,7 +258,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
         {it.equipmentId ? (
           <div className="px-2">
             <p className="font-medium text-gray-900 leading-snug">
-              {camTag(it, camLabels) && <span className="mr-1.5 px-1.5 py-0.5 rounded text-[11px] font-bold align-middle bg-gray-900 text-white tabular-nums">{camTag(it, camLabels)}</span>}
+              {camTag(it, camLabels) && <span className="mr-1.5 px-1.5 py-0.5 rounded text-xs font-bold align-middle bg-ink text-white tabular-nums">{camTag(it, camLabels)}</span>}
               {it.name}
             </p>
             {metaLine(it, child)}
@@ -267,14 +267,14 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
           // ของนอกสต็อก (เช่า/ยืม) — แก้ชื่อและหมวดได้เอง
           <div>
           <div className="flex items-center gap-1.5">
-            {camTag(it, camLabels) && <span className="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-bold bg-gray-900 text-white tabular-nums">{camTag(it, camLabels)}</span>}
+            {camTag(it, camLabels) && <span className="shrink-0 px-1.5 py-0.5 rounded text-xs font-bold bg-ink text-white tabular-nums">{camTag(it, camLabels)}</span>}
             <input className={`${cellInput} font-medium`} value={it.name} placeholder="ชื่ออุปกรณ์ (นอกสต็อก)" onChange={(e) => patch(it.id, { name: e.target.value })} />
             <div className={`${child ? 'w-28' : 'w-36'} shrink-0`}>
               <FormListbox
                 value={it.category}
                 onChange={(v) => patch(it.id, { category: v as EquipmentCategory })}
                 options={EQUIPMENT_CATEGORIES}
-                buttonClassName="!py-1.5 !shadow-none"
+                buttonClassName="field-sm !shadow-none"
               />
             </div>
           </div>
@@ -315,14 +315,14 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
       const r = rangeOf(it)!
       const opts = planDays.map((d) => ({ value: d, label: formatDatePill(d) }))
       return (
-        <tr className="bg-violet-50/40">
+        <tr>
           <td />
           <td colSpan={8} className="px-2 pb-2 pt-0.5">
-            <div className="flex items-center gap-2 flex-wrap px-2 text-xs text-gray-600">
+            <div className="flex items-center gap-2 flex-wrap px-2 text-sm text-gray-600">
               <span className="font-semibold text-violet-700">ใช้วันที่</span>
-              <div className="w-32"><FormListbox value={r.start} onChange={(v) => setItemDates(it, v, r.end < v ? v : r.end)} options={opts} buttonClassName="!py-1 !text-xs !shadow-none" /></div>
+              <div className="w-32"><FormListbox value={r.start} onChange={(v) => setItemDates(it, v, r.end < v ? v : r.end)} options={opts} buttonClassName="field-sm !min-h-0 !py-1 !text-xs !shadow-none" /></div>
               <span>ถึง</span>
-              <div className="w-32"><FormListbox value={r.end} onChange={(v) => setItemDates(it, r.start, v)} options={opts.filter((o) => o.value >= r.start)} buttonClassName="!py-1 !text-xs !shadow-none" /></div>
+              <div className="w-32"><FormListbox value={r.end} onChange={(v) => setItemDates(it, r.start, v)} options={opts.filter((o) => o.value >= r.start)} buttonClassName="field-sm !min-h-0 !py-1 !text-xs !shadow-none" /></div>
               {isPartial(it) && (
                 <button type="button" onClick={() => setItemDates(it, pr!.start, pr!.end)} className="text-gray-500 underline underline-offset-2 hover:text-gray-800">ใช้ทั้งงาน</button>
               )}
@@ -335,10 +335,10 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
     })()}
     {showCostRow(it) && (
       // ของเช่า/นอกสต็อก → แถวต้นทุน: ยอด = ราคา × จำนวน × วัน (ก่อน VAT)
-      <tr className={itemOrigin(it) === 'partner' ? 'bg-sky-50/40' : 'bg-amber-50/40'}>
+      <tr >
         <td />
         <td colSpan={8} className="px-2 pb-2 pt-0.5">
-          <div className="flex items-center gap-2 flex-wrap px-2 text-xs text-gray-600">
+          <div className="flex items-center gap-2 flex-wrap px-2 text-sm text-gray-600">
             <span className={`font-semibold ${itemOrigin(it) === 'partner' ? 'text-sky-700' : 'text-amber-700'}`}>{itemOrigin(it) === 'partner' ? 'พาร์ทเนอร์' : 'ค่าเช่า'}</span>
             <div className="w-44">
               <SuggestInput
@@ -369,7 +369,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
             <span>วัน =</span>
             <b className="text-gray-900 tabular-nums">{formatCurrency(itemCost(it))}</b>
             {it.expenseId && (
-              <Link href={`/admin/accounting/expenses/new?id=${it.expenseId}`} className="ml-auto px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium hover:underline">
+              <Link href={`/admin/accounting/expenses/new?id=${it.expenseId}`} className="ml-auto text-green-700 font-medium underline underline-offset-4">
                 ลงบัญชีแล้ว {it.expenseCode}
               </Link>
             )}
@@ -383,7 +383,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
   return (
     <div>
       {emptyToCount > 0 && (
-        <div className="flex items-center gap-2 flex-wrap px-5 py-3 bg-gray-50 border-b border-gray-100 text-sm">
+        <div className="flex items-center gap-2 flex-wrap py-3 border-t border-gray-100 text-sm">
           <span className="text-gray-600">ยังไม่ระบุปลายทาง {emptyToCount} รายการ — ตั้งทั้งหมดเป็น</span>
           <div className="w-52">
             <SuggestInput
@@ -402,7 +402,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
       <div className="overflow-x-auto">
         <table className="w-full text-sm min-w-[860px]">
           <thead>
-            <tr className="text-left text-xs font-semibold text-gray-500 border-b border-gray-100">
+            <tr className="text-left text-sm text-gray-500 border-b border-gray-200 [&>th]:font-normal [&>th]:whitespace-nowrap">
               <th className="pl-5 pr-2 py-3 w-14 text-center">จัดแล้ว</th>
               <th className="px-2 py-3">อุปกรณ์</th>
               <th className="px-2 py-3 w-16 text-right">จำนวน</th>
@@ -415,17 +415,17 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
             </tr>
           </thead>
           {groups.map((group) => (
-            <tbody key={group.value} className="divide-y divide-gray-50">
-              <tr className="bg-gray-50/70">
-                <td colSpan={9} className="px-5 py-1.5 text-xs font-semibold text-gray-600">
-                  <span className="inline-block w-2 h-2 rounded-full mr-2" style={{ background: CATEGORY_COLORS[group.value] }} />
-                  {group.label} <span className="text-gray-400 font-normal">({group.rows.length})</span>
+            <tbody key={group.value} className="divide-y divide-gray-100">
+              <tr>
+                <td colSpan={9} className="px-2 pt-6 pb-2 text-base font-bold text-gray-900">
+                  <span className="inline-block w-2.5 h-2.5 rounded-[2px] mr-2" style={{ background: CATEGORY_COLORS[group.value] }} />
+                  {group.label} <span className="text-gray-500 font-normal">{group.rows.length}</span>
                 </td>
               </tr>
               {group.rows.map((it) => (
                 <Fragment key={it.id}>
                   {/* แถวแม่ที่ไม่ใช่เจ้าที่กรอง (โชว์เพราะของในชุดตรง) → จาง */}
-                  {matches(it) ? renderRow(it, false) : <tr className="opacity-45"><td colSpan={9} className="px-5 py-1.5 text-xs text-gray-500">{it.name}{it.code ? ` · ${it.code}` : ''}</td></tr>}
+                  {matches(it) ? renderRow(it, false) : <tr className="opacity-45"><td colSpan={9} className="px-5 py-1.5 text-sm text-gray-500">{it.name}{it.code ? ` · ${it.code}` : ''}</td></tr>}
                   {shownChildren(it.id).map((c) => <Fragment key={c.id}>{renderRow(c, true)}</Fragment>)}
                 </Fragment>
               ))}

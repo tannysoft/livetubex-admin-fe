@@ -2,7 +2,9 @@
 
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDaysIcon, CubeIcon, MagnifyingGlassIcon, PrinterIcon } from '@heroicons/react/24/outline'
+import { CubeIcon, MagnifyingGlassIcon, PrinterIcon } from '@heroicons/react/24/outline'
+import CountTabs from '@/components/ui/CountTabs'
+import { Dot } from '@/components/ui/StatusDot'
 import FormListbox from '@/components/ui/FormListbox'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import FormCheckbox from '@/components/ui/FormCheckbox'
@@ -106,9 +108,9 @@ export default function EquipmentAvailabilityPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-3 print:mb-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 print:text-xl">ของเหลือในสต็อก <span className="hidden print:inline font-semibold">· {rangeLabel(start, end)}</span></h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl print:text-xl">ของเหลือในสต็อก <span className="hidden print:inline font-semibold">· {rangeLabel(start, end)}</span></h1>
           <p className="text-gray-500 mt-1 print:hidden">เลือกวันที่ แล้วดูว่าหลังหักของที่แผนงานจองไว้ ยังเหลืออะไรบ้าง</p>
           <p className="hidden print:block text-xs text-gray-500 mt-0.5">
             {filterText ? `กรอง: ${filterText} · ` : ''}พิมพ์เมื่อ {formatDate(today)}
@@ -117,20 +119,20 @@ export default function EquipmentAvailabilityPage() {
         <button
           onClick={() => window.print()}
           disabled={loading}
-          className="print:hidden flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium bg-gray-900 text-white hover:bg-gray-800 disabled:opacity-40"
+          className="btn btn-line print:hidden"
         >
           <PrinterIcon className="w-4 h-4" /> พิมพ์
         </button>
       </div>
 
-      <div className="card p-5 space-y-4 print:hidden">
+      <div className="space-y-4 print:hidden">
         <div className="flex items-end gap-3 flex-wrap">
-          <div className="w-44">
-            <span className="block text-xs font-semibold text-gray-500 mb-1.5">ตั้งแต่วันที่</span>
+          <div className="w-[calc(50%-0.375rem)] sm:w-44">
+            <span className="field-label">ตั้งแต่วันที่</span>
             <FormDatePicker value={start} onChange={(v) => v && setRange(v, end)} />
           </div>
-          <div className="w-44">
-            <span className="block text-xs font-semibold text-gray-500 mb-1.5">ถึงวันที่</span>
+          <div className="w-[calc(50%-0.375rem)] sm:w-44">
+            <span className="field-label">ถึงวันที่</span>
             <FormDatePicker value={end} onChange={(v) => v && setRange(start, v)} minDate={start} />
           </div>
           <div className="flex gap-1.5 flex-wrap">
@@ -141,8 +143,8 @@ export default function EquipmentAvailabilityPage() {
         </div>
         {upcoming.length > 0 && (
           <div>
-            <span className="block text-xs font-semibold text-gray-500 mb-1.5">ดูตามวันงานที่กำลังจะมา</span>
-            <div className="flex gap-2 flex-wrap">
+            <span className="field-label">หรือเลือกจากงานที่กำลังจะมา</span>
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
               {upcoming.map((p) => {
                 const s = p.date!, e = p.endDate && p.endDate >= s ? p.endDate : s
                 const active = s === start && e === end
@@ -150,10 +152,10 @@ export default function EquipmentAvailabilityPage() {
                   <button
                     key={p.id}
                     onClick={() => setRange(s, e)}
-                    className={`text-left px-3 py-2 rounded-xl border text-sm transition-colors ${active ? 'border-brand bg-brand-soft' : 'border-gray-200 hover:bg-gray-50'}`}
+                    className={`shrink-0 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${active ? 'border-ink bg-ink text-white' : 'border-gray-200 text-gray-900 hover:bg-gray-50'}`}
                   >
-                    <span className="block font-medium text-gray-900 max-w-[220px] truncate">{p.title}</span>
-                    <span className="block text-xs text-gray-500">{rangeLabel(s, e)}</span>
+                    <span className="block max-w-[220px] truncate font-medium">{p.title}</span>
+                    <span className={`block ${active ? 'text-white/70' : 'text-gray-500'}`}>{rangeLabel(s, e)}</span>
                   </button>
                 )
               })}
@@ -166,7 +168,7 @@ export default function EquipmentAvailabilityPage() {
         <div className="space-y-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-3 print:gap-2">
+          <div className="flex flex-wrap gap-x-8 gap-y-2 border-t-2 border-ink pt-4 print:border-t print:pt-2">
             <Stat label="แผนงานในช่วงนี้" value={plans.length} />
             <Stat label="รายการที่ถูกจอง" value={bookedCount} />
             <Stat label="จองหมดแล้ว" value={outCount} tone={outCount > 0 ? 'amber' : undefined} />
@@ -174,32 +176,36 @@ export default function EquipmentAvailabilityPage() {
           </div>
 
           {plans.length > 0 ? (
-            <div className="flex gap-2 flex-wrap items-center text-sm">
-              <CalendarDaysIcon className="w-4 h-4 text-gray-400" />
-              {plans.map((p) => {
-                const st = PLAN_STATUSES.find((s) => s.value === p.status)
-                return (
-                  <Link key={p.id} href={`/admin/equipment/plans/edit?id=${p.id}`} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-gray-200 hover:border-brand">
-                    <span className="font-medium text-gray-800">{p.title}</span>
-                    <span className="text-xs text-gray-500">{rangeLabel(p.date!, p.endDate && p.endDate >= p.date! ? p.endDate : p.date!)}</span>
-                    {st && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${st.color}`}>{st.label}</span>}
-                  </Link>
-                )
-              })}
-              {outsideItems > 0 && <span className="text-xs text-gray-400">· ของนอกสต็อกในแผน {outsideItems} แถวไม่นับ</span>}
+            <div>
+              <ul className="divide-y divide-gray-100 border-y border-gray-100">
+                {plans.map((p) => {
+                  const st = PLAN_STATUSES.find((s) => s.value === p.status)
+                  return (
+                    <li key={p.id}>
+                      <Link href={`/admin/equipment/plans/edit?id=${p.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-0.5 px-3 py-2.5 hover:bg-gray-50 print:py-1">
+                        <span className="font-medium text-gray-900">{p.title}</span>
+                        <span className="text-sm text-gray-500">{rangeLabel(p.date!, p.endDate && p.endDate >= p.date! ? p.endDate : p.date!)}</span>
+                        {st && <span className="sm:ml-auto"><Dot label={st.label} dot={st.dot} /></span>}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+              {outsideItems > 0 && <p className="mt-2 text-sm text-gray-500">ไม่นับของนอกสต็อกในแผน {outsideItems} แถว</p>}
             </div>
           ) : (
             <p className="text-sm text-gray-500">ไม่มีแผนงานในช่วง {rangeLabel(start, end)} — ของทุกชิ้นว่าง</p>
           )}
 
           <div className="flex gap-3 flex-wrap items-center print:hidden">
-            <div className="flex gap-1 bg-gray-100 p-1 rounded-xl">
-              {([['', 'ทั้งหมด'], ['owned', 'ของบริษัท'], ['partner', 'พาร์ทเนอร์'], ['rental', 'ของเช่า']] as const).map(([key, label]) => (
-                <button key={key} onClick={() => { setOwnership(key); setOwner('*') }} className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${ownership === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <CountTabs
+              label="ที่มาของอุปกรณ์"
+              value={ownership}
+              onChange={(key) => { setOwnership(key); setOwner('*') }}
+              tabs={([['', 'ทั้งหมด'], ['owned', 'ของบริษัท'], ['partner', 'พาร์ทเนอร์'], ['rental', 'ของเช่า']] as const).map(([value, label]) => ({
+                value, label, count: rows.filter((r) => !value || (r.eq.ownership ?? 'owned') === value).length,
+              }))}
+            />
             <div className="relative flex-1 min-w-[200px]">
               <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -209,7 +215,7 @@ export default function EquipmentAvailabilityPage() {
                 className="field pl-9 pr-3"
               />
             </div>
-            <div className="w-60">
+            <div className="w-full sm:w-60">
               {/* รายชื่อบริษัทตามแท็บที่มา (ทั้งหมด/บริษัท/พาร์ทเนอร์/เช่า) */}
               <FormListbox
                 value={owner}
@@ -221,7 +227,7 @@ export default function EquipmentAvailabilityPage() {
                 ]}
               />
             </div>
-            <div className="w-52">
+            <div className="w-full sm:w-52">
               <FormListbox value={category} onChange={setCategory} options={[{ value: '', label: 'ทุกหมวด' }, ...EQUIPMENT_CATEGORIES]} />
             </div>
             <FormCheckbox checked={onlyBooked} onChange={setOnlyBooked} label="เฉพาะที่ถูกจอง" />
@@ -237,22 +243,22 @@ export default function EquipmentAvailabilityPage() {
               <div className="overflow-x-auto print:overflow-visible">
                 <table className="w-full text-sm print:text-xs">
                   <thead>
-                    <tr className="text-left text-xs font-semibold text-gray-500 border-b border-gray-100">
-                      <th className="px-5 py-3">อุปกรณ์</th>
-                      <th className="px-3 py-3 text-right">ทั้งหมด</th>
-                      <th className="px-3 py-3 text-right">จอง</th>
-                      <th className="px-3 py-3 text-right">เหลือ</th>
-                      <th className="px-3 py-3 w-40 print:w-24" />
-                      <th className="px-5 py-3">แผนที่ใช้</th>
+                    <tr className="border-b border-gray-200 text-left text-sm text-gray-500 print:text-xs">
+                      <th className="px-3 py-2.5 font-normal">อุปกรณ์</th>
+                      <th className="px-3 py-2.5 text-right font-normal">ทั้งหมด</th>
+                      <th className="px-3 py-2.5 text-right font-normal">จอง</th>
+                      <th className="px-3 py-2.5 text-right font-normal">เหลือ</th>
+                      <th className="w-32 px-3 py-2.5 max-md:hidden print:table-cell print:w-24" />
+                      <th className="px-3 py-2.5 font-normal">แผนที่ใช้</th>
                     </tr>
                   </thead>
                   <tbody>
                     {groups.map((g) => (
                       <Fragment key={g.value}>
-                        <tr className="bg-gray-50/70">
-                          <td colSpan={6} className="px-5 py-2 text-xs font-semibold text-gray-600">
-                            <span className="inline-block w-2 h-2 rounded-full mr-2 align-middle" style={{ background: CATEGORY_COLORS[g.value] }} />
-                            {g.label} <span className="text-gray-400 font-normal">({g.rows.length})</span>
+                        <tr>
+                          <td colSpan={6} className="px-3 pb-2 pt-6 text-base font-bold text-gray-900 print:pt-3 print:text-xs">
+                            <span className="inline-block mr-2 h-2.5 w-2.5 rounded-sm align-middle" style={{ background: CATEGORY_COLORS[g.value] }} />
+                            {g.label} <span className="font-normal text-gray-500">{g.rows.length}</span>
                           </td>
                         </tr>
                         {g.rows.map((r) => <AvailabilityRow key={r.eq.id} row={r} multiDay={start !== end} />)}
@@ -264,7 +270,7 @@ export default function EquipmentAvailabilityPage() {
             )}
           </div>
           {start !== end && (
-            <p className="text-xs text-gray-400">ช่วงหลายวัน: &quot;จอง&quot; คือวันที่ใช้มากที่สุดในช่วง — แผนที่อยู่คนละวันไม่แย่งของกัน</p>
+            <p className="text-sm text-gray-500">ช่วงหลายวัน: &quot;จอง&quot; คือวันที่ใช้มากที่สุดในช่วง — แผนที่อยู่คนละวันไม่แย่งของกัน</p>
           )}
         </>
       )}
@@ -275,9 +281,9 @@ export default function EquipmentAvailabilityPage() {
 function Stat({ label, value, tone }: { label: string; value: number; tone?: 'amber' | 'red' }) {
   const color = tone === 'red' ? 'text-red-600' : tone === 'amber' ? 'text-amber-600' : 'text-gray-900'
   return (
-    <div className="card px-4 py-3 print:border print:border-gray-300 print:bg-white print:py-2">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className={`text-2xl print:text-lg font-bold tabular-nums ${color}`}>{value}</p>
+    <div className="flex items-baseline gap-2">
+      <p className="text-sm text-gray-600">{label}</p>
+      <p className={`text-lg font-bold tabular-nums ${color}`}>{value}</p>
     </div>
   )
 }
@@ -288,32 +294,29 @@ function AvailabilityRow({ row, multiDay }: { row: Row; multiDay: boolean }) {
   const repair = eq.status === 'repair'
   const pct = total > 0 ? Math.min(100, (booked / total) * 100) : 0
   const leftColor = left < 0 ? 'text-red-600' : left === 0 ? 'text-amber-600' : 'text-green-700'
-  const barColor = left < 0 ? 'bg-red-500' : left === 0 ? 'bg-amber-500' : 'bg-brand'
+  const barColor = left < 0 ? 'bg-red-500' : left === 0 ? 'bg-amber-500' : 'bg-ink'
   return (
-    <tr className="border-b border-gray-50 align-top break-inside-avoid print:border-gray-200">
-      <td className="px-5 py-2.5">
+    <tr className="border-b border-gray-100 align-top break-inside-avoid print:border-gray-200">
+      <td className="min-w-44 px-3 py-3">
         <p className="font-medium text-gray-900">
           {eq.name}
-          {own !== 'owned' && (
-            <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-medium align-middle ${own === 'partner' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'}`}>
-              {own === 'partner' ? `พาร์ทเนอร์${eq.partnerName ? ` · ${eq.partnerName}` : ''}` : `ของเช่า${eq.rentalVendor ? ` · ${eq.rentalVendor}` : ''}`}
-            </span>
-          )}
-          {repair && <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-medium align-middle bg-red-100 text-red-700">ส่งซ่อม</span>}
         </p>
-        <p className="text-[11px] text-gray-400">{eq.code}</p>
+        <p className="text-sm text-gray-500 print:text-[10px]">
+          {[eq.code, own === 'partner' ? `พาร์ทเนอร์ ${eq.partnerName ?? ''}` : own === 'rental' ? `เช่าจาก ${eq.rentalVendor || 'ไม่ระบุ'}` : ''].filter(Boolean).join(' · ')}
+          {repair && <span className="font-medium text-amber-700"> · ส่งซ่อม</span>}
+        </p>
       </td>
-      <td className="px-3 py-2.5 text-right tabular-nums text-gray-600">{total}</td>
-      <td className="px-3 py-2.5 text-right tabular-nums text-gray-600">{booked || '—'}</td>
-      <td className={`px-3 py-2.5 text-right tabular-nums font-semibold ${leftColor}`}>
+      <td className="px-3 py-3 text-right tabular-nums text-gray-600">{total}</td>
+      <td className="px-3 py-3 text-right tabular-nums text-gray-600">{booked || '-'}</td>
+      <td className={`px-3 py-3 text-right tabular-nums font-semibold ${leftColor}`}>
         {left < 0 ? `เกิน ${-left}` : left}
       </td>
-      <td className="px-3 py-3">
+      <td className="px-3 py-4 max-md:hidden print:table-cell">
         <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
           <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pct}%` }} />
         </div>
       </td>
-      <td className="px-5 py-2.5 text-xs text-gray-600">
+      <td className="min-w-48 px-3 py-3 text-sm text-gray-700 print:text-xs">
         {usage?.plans.length ? (
           <div className="space-y-0.5">
             {usage.plans.map((p) => (
@@ -322,7 +325,7 @@ function AvailabilityRow({ row, multiDay }: { row: Row; multiDay: boolean }) {
               </Link>
             ))}
           </div>
-        ) : <span className="text-gray-300">—</span>}
+        ) : <span className="text-gray-400">-</span>}
       </td>
     </tr>
   )

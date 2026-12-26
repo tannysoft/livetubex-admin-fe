@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  PlusIcon, TrashIcon, DocumentDuplicateIcon, PrinterIcon, ClipboardDocumentListIcon, MapPinIcon, ShareIcon, CubeIcon,
+  PlusIcon, TrashIcon, DocumentDuplicateIcon, PrinterIcon, ClipboardDocumentListIcon, MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ActionMenu from '@/components/ui/ActionMenu'
+import CountTabs from '@/components/ui/CountTabs'
+import { Dot } from '@/components/ui/StatusDot'
 import FormListbox from '@/components/ui/FormListbox'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -20,7 +23,7 @@ import { THAI_MONTHS_SHORT, formatDate, thaiYear } from '@/lib/utils'
 import VideoFormatPicker from '@/components/admin/equipment/VideoFormatPicker'
 import RecordingFormatsEditor from '@/components/admin/equipment/RecordingFormatsEditor'
 import { DEFAULT_VIDEO_FORMAT, formatShortLabel } from '@/lib/equipment/video-format'
-import type { EquipmentPlan, Job, RecordingSpec, VideoFormat } from '@/lib/types'
+import type { EquipmentPlan, EquipmentPlanStatus, Job, RecordingSpec, VideoFormat } from '@/lib/types'
 
 const inputCls = 'field'
 
@@ -32,6 +35,9 @@ export default function EquipmentPlansPage() {
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<EquipmentPlan | null>(null)
+
+  const [filter, setFilter] = useState<'' | EquipmentPlanStatus>('')
+  const [search, setSearch] = useState('')
 
   const [title, setTitle] = useState('')
   const [jobId, setJobId] = useState('')
@@ -116,9 +122,13 @@ export default function EquipmentPlansPage() {
     await load()
   }
 
+  const keyword = search.trim().toLowerCase()
+  const shown = plans.filter((p) => (!filter || p.status === filter)
+    && (!keyword || [p.title, p.location, p.jobTitle].some((v) => v?.toLowerCase().includes(keyword))))
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
+    <div className="space-y-5">
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">แผนจัดอุปกรณ์ / ผังระบบ</h1>
           <p className="text-gray-500 mt-1">รายการของที่ใช้ต่องาน จดว่าโยกไปไหน พร้อมผังระบบ</p>
@@ -131,80 +141,86 @@ export default function EquipmentPlansPage() {
         </button>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
+      <div className="flex flex-wrap items-center gap-3">
+        <CountTabs
+          label="สถานะแผน"
+          value={filter}
+          onChange={setFilter}
+          tabs={[
+            { value: '', label: 'ทั้งหมด', count: plans.length },
+            ...PLAN_STATUSES.map((s) => ({ value: s.value, label: s.label, count: plans.filter((p) => p.status === s.value).length })),
+          ]}
+        />
+        <div className="relative min-w-[220px] flex-1">
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อแผน งาน หรือสถานที่" className="field pl-9 pr-3" />
         </div>
-      ) : plans.length === 0 ? (
-        <div className="card py-16 text-center">
-          <ClipboardDocumentListIcon className="w-10 h-10 text-gray-300 mx-auto" />
-          <p className="text-gray-400 text-sm mt-3">ยังไม่มีแผนจัดอุปกรณ์</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {plans.map((plan) => {
-            const status = PLAN_STATUSES.find((s) => s.value === plan.status)
-            const packed = plan.items.filter((i) => i.packed).length
-            const total = plan.items.length
-            const pct = total ? Math.round((packed / total) * 100) : 0
-            const cal = calendarBadge(plan.date, plan.endDate)
-            const layouts = plan.layouts?.length ?? 0
-            const href = `/admin/equipment/plans/edit?id=${plan.id}`
-            return (
-              // ทั้งการ์ดกดเปิดแผนได้ (Link ซ้อนชั้นล่าง) — ปุ่มพิมพ์/สำเนา/ลบอยู่ชั้นบน
-              <div key={plan.id} className="card group relative hover:shadow-md hover:border-gray-200 transition-all p-4 flex gap-4">
-                <Link href={href} aria-label={`เปิดแผน ${plan.title}`} className="absolute inset-0 rounded-2xl" />
-                <div className={`shrink-0 w-16 rounded-xl text-center py-2 ${cal ? 'bg-brand-soft text-brand' : 'bg-gray-50 text-gray-400'}`}>
-                  {cal ? (
-                    <>
-                      <p className="text-[11px] font-semibold leading-none">{cal.month}</p>
-                      <p className={`font-bold leading-tight mt-1 tabular-nums ${cal.days.length > 2 ? 'text-base' : 'text-2xl'}`}>{cal.days}</p>
-                      <p className="text-[10px] opacity-70 leading-none mt-0.5">{cal.year}</p>
-                    </>
-                  ) : <p className="text-[11px] pt-3">ไม่มีวัน</p>}
-                </div>
+      </div>
 
-                <div className="flex-1 min-w-0 flex flex-col">
-                  <div className="flex items-start gap-2">
-                    <p className="flex-1 min-w-0 font-semibold text-gray-900 group-hover:text-brand line-clamp-2 leading-snug">{plan.title}</p>
-                    <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-medium ${status?.color ?? ''}`}>{status?.label}</span>
+      <div className="panel">
+        {loading ? (
+          <div className="space-y-3 py-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}</div>
+        ) : shown.length === 0 ? (
+          <div className="py-16 text-center">
+            <ClipboardDocumentListIcon className="mx-auto h-10 w-10 text-gray-300" />
+            <p className="mt-3 text-gray-500">{plans.length === 0 ? 'ยังไม่มีแผนจัดอุปกรณ์' : 'ไม่พบแผนที่ตรงกับเงื่อนไข'}</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {shown.map((plan) => {
+              const status = PLAN_STATUSES.find((s) => s.value === plan.status)
+              const packed = plan.items.filter((i) => i.packed).length
+              const total = plan.items.length
+              const pct = total ? Math.round((packed / total) * 100) : 0
+              const cal = calendarBadge(plan.date, plan.endDate)
+              const layouts = plan.layouts?.length ?? 0
+              const parts = [
+                plan.diagrams.length > 0 && 'ผังระบบ',
+                layouts > 0 && `ผังวาง 3D${layouts > 1 ? ` ${layouts} ผัง` : ''}`,
+                plan.videoFormat && `${formatShortLabel(plan.videoFormat)}${plan.videoFormat.range !== 'SDR' ? ` ${plan.videoFormat.range}` : ''}`,
+              ].filter(Boolean).join(' · ')
+              return (
+                // ทั้งแถวกดเปิดแผนได้ (Link ซ้อนชั้นล่าง) — เมนูคำสั่งอยู่ชั้นบน
+                <li key={plan.id} className="group relative grid grid-cols-[4.5rem_minmax(0,1fr)_2.25rem] items-center gap-x-4 gap-y-2 px-2 py-4 hover:bg-gray-50 lg:grid-cols-[5rem_minmax(0,1fr)_13rem_8rem_2.25rem]">
+                  <Link href={`/admin/equipment/plans/edit?id=${plan.id}`} aria-label={`เปิดแผน ${plan.title}`} className="absolute inset-0" />
+                  <div className="self-start text-gray-900">
+                    {cal ? (
+                      <>
+                        <p className={`whitespace-nowrap font-bold leading-none tabular-nums ${cal.days.length > 2 ? 'text-xl' : 'text-3xl'}`}>{cal.days}</p>
+                        <p className="mt-1 text-sm text-gray-500">{cal.month} {cal.year.slice(-2)}</p>
+                      </>
+                    ) : <p className="text-sm text-gray-500">ยังไม่ระบุวัน</p>}
                   </div>
-                  {plan.location && (
-                    <p className="flex items-center gap-1 text-xs text-gray-500 mt-0.5 truncate">
-                      <MapPinIcon className="w-3.5 h-3.5 shrink-0" />{plan.location}
-                    </p>
-                  )}
-
-                  <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
-                    <div className="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden">
-                      <div className={`h-full rounded-full ${pct === 100 ? 'bg-green-500' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <span className="tabular-nums shrink-0">จัดแล้ว <b className="text-gray-800">{packed}/{total}</b></span>
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug text-gray-900 group-hover:text-brand">{plan.title}</p>
+                    {plan.location && <p className="mt-0.5 text-sm text-gray-600">{plan.location}</p>}
+                    {parts && <p className="mt-0.5 text-sm text-gray-500">{parts}</p>}
                   </div>
-
-                  <div className="mt-3 flex items-center gap-1.5 flex-wrap text-[11px] text-gray-600">
-                    <Stat icon={<ClipboardDocumentListIcon className="w-3.5 h-3.5" />}>{total} รายการ</Stat>
-                    {plan.diagrams.length > 0 && <Stat icon={<ShareIcon className="w-3.5 h-3.5" />}>ผังระบบ</Stat>}
-                    {layouts > 0 && <Stat icon={<CubeIcon className="w-3.5 h-3.5" />}>3D{layouts > 1 ? ` ×${layouts}` : ''}</Stat>}
-                    {plan.videoFormat && <Stat>{formatShortLabel(plan.videoFormat)}{plan.videoFormat.range !== 'SDR' ? ` ${plan.videoFormat.range}` : ''}</Stat>}
-                    <div className="relative ml-auto flex items-center opacity-60 group-hover:opacity-100 transition-opacity">
-                      <Link title="พิมพ์" href={`/admin/equipment/plans/print?id=${plan.id}`} className="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg">
-                        <PrinterIcon className="w-4 h-4" />
-                      </Link>
-                      <button title="ทำสำเนา" onClick={() => handleDuplicate(plan)} className="p-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-lg">
-                        <DocumentDuplicateIcon className="w-4 h-4" />
-                      </button>
-                      <button title="ลบ" onClick={() => setDeleteTarget(plan)} className="p-1.5 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-lg">
-                        <TrashIcon className="w-4 h-4" />
-                      </button>
-                    </div>
+                  <div className="max-lg:col-start-2 max-lg:row-start-2">
+                    <p className="text-sm text-gray-600">{total ? <>จัดแล้ว <b className="tabular-nums text-gray-900">{packed}/{total}</b> รายการ</> : 'ยังไม่มีรายการ'}</p>
+                    {total > 0 && (
+                      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-gray-200">
+                        <div className={`h-full ${pct === 100 ? 'bg-green-600' : 'bg-ink'}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
                   </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+                  <div className="max-lg:col-start-2 max-lg:row-start-3"><Dot label={status?.label ?? plan.status} dot={status?.dot ?? 'bg-gray-400'} /></div>
+                  <div className="relative max-lg:col-start-3 max-lg:row-start-1 max-lg:self-start">
+                    <ActionMenu
+                      label={`คำสั่งของแผน ${plan.title}`}
+                      items={[
+                        { label: 'พิมพ์', icon: PrinterIcon, href: `/admin/equipment/plans/print?id=${plan.id}` },
+                        { label: 'ทำสำเนา', icon: DocumentDuplicateIcon, onClick: () => handleDuplicate(plan) },
+                        { label: 'ลบ', icon: TrashIcon, onClick: () => setDeleteTarget(plan), danger: true },
+                      ]}
+                    />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="สร้างแผนจัดอุปกรณ์" size="lg">
         <div className="space-y-4">
@@ -272,8 +288,4 @@ function calendarBadge(date?: string, endDate?: string) {
     days: a.getTime() === b.getTime() ? `${a.getDate()}` : `${a.getDate()}–${b.getDate()}`,
     year: String(thaiYear(b.getFullYear())),
   }
-}
-
-function Stat({ icon, children }: { icon?: React.ReactNode; children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-50 border border-gray-100">{icon}{children}</span>
 }

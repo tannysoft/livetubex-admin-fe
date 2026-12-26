@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -449,12 +450,19 @@ function PaymentsContent() {
     return []
   }
 
+  const avatarOf = (p: Payment, className: string) => {
+    const f = freelancersMap.get(p.freelancerId)
+    return f ? <FreelancerAvatar freelancer={f} className={className} /> : null
+  }
+
   /** แถวเดียวใช้ทั้งแบบตามงานและแบบรายการ — จอเล็กซ้อนลง ไม่เลื่อนแนวนอน */
   const renderRow = (p: Payment, showJob: boolean) => {
     const tax = paymentTax(p).tax
     return (
       <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-4 lg:grid-cols-[minmax(0,1fr)_150px_170px_132px] lg:items-start">
-        <div className="min-w-0">
+        <div className="flex min-w-0 gap-3">
+          {avatarOf(p, 'h-11 w-11 rounded-full text-base')}
+          <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="text-lg font-semibold leading-6 text-gray-900">{getFreelancerName(p)}</p>
             {filterStatus === 'all' && <PaymentStatusDot status={p.status} />}
@@ -465,6 +473,7 @@ function PaymentsContent() {
           </p>
           <p className="mt-0.5 text-xs text-gray-500">ขอเบิก {dayLabel(p.requestedAt)}</p>
           {p.notes && <p className="mt-1 text-sm text-gray-600">หมายเหตุ: {p.notes}</p>}
+          </div>
         </div>
 
         <div className="order-3 col-span-2 min-w-0 text-sm text-gray-600 lg:order-none lg:col-span-1">
@@ -612,9 +621,9 @@ function PaymentsContent() {
         {selectedPayment && (
           <div className="space-y-4">
             <div className="card p-4 space-y-2 text-sm">
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between">
                 <span className="text-gray-500">ทีมงาน</span>
-                <span className="font-medium">{getFreelancerName(selectedPayment)}</span>
+                <span className="flex items-center gap-2 font-medium">{avatarOf(selectedPayment, 'h-8 w-8 rounded-full text-sm')}{getFreelancerName(selectedPayment)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">รายละเอียด</span>
@@ -963,9 +972,7 @@ function PaymentsContent() {
           <div className="space-y-4">
             {/* Freelancer — readonly */}
             <div className="flex items-center gap-3 bg-gray-50 rounded-2xl px-4 py-3">
-              <div className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand font-bold text-sm shrink-0">
-                {getFreelancerName(editPayment).slice(0, 1)}
-              </div>
+              {avatarOf(editPayment, 'h-10 w-10 rounded-full text-base')}
               <div>
                 <p className="text-sm font-medium text-gray-900">{getFreelancerName(editPayment)}</p>
                 <p className="text-xs text-gray-400">{getBankName(editPayment)} · {getBankAccount(editPayment)}</p>

@@ -130,20 +130,20 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex w-fit divide-x divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
         {([['owned', 'ของบริษัท'], ['rental', 'ของเช่า'], ['partner', 'ของพาร์ทเนอร์']] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setOwnership(key)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${ownership === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+            className={`h-10 px-3.5 text-sm transition-colors ${ownership === key ? 'bg-ink font-medium text-white' : 'text-gray-600 hover:bg-gray-50'}`}
           >
             {label}
           </button>
         ))}
       </div>
       {ownership === 'partner' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-sky-50/60 border border-sky-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-l-2 border-ink pl-4">
           <Field label="พาร์ทเนอร์">
             <SuggestInput className={inputCls} value={partnerName} onChange={setPartnerName} options={partnerOptions} placeholder="เช่น Windblue" hint="จากพาร์ทเนอร์ที่เคยกรอก + ผู้ขายในระบบบัญชี" />
           </Field>
@@ -153,7 +153,7 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         </div>
       )}
       {ownership === 'rental' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-l-2 border-ink pl-4">
           <Field label="ผู้ให้เช่า">
             <SuggestInput className={inputCls} value={rentalVendor} onChange={setRentalVendor} options={vendorOptions} placeholder="ชื่อร้าน / บริษัท" hint="จากผู้ให้เช่าที่เคยกรอก + ผู้ขายในระบบบัญชี" />
           </Field>
@@ -190,14 +190,14 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
                       >
                         <span className="flex-1 min-w-0">
                           <span className="block text-sm text-gray-900 truncate">{pr.name}</span>
-                          <span className="block text-[11px] text-gray-400 truncate">{pr.brand} · {categoryLabel(pr.category)}{ports ? ` · ${ports} port` : ''}</span>
+                          <span className="block text-xs text-gray-500 truncate">{pr.brand} · {categoryLabel(pr.category)}{ports ? ` · ${ports} port` : ''}</span>
                         </span>
                         {pr.price != null && <span className="shrink-0 text-xs text-gray-500 tabular-nums">~{formatCurrency(pr.price)}</span>}
                       </button>
                     </li>
                   )
                 })}
-                <li className="px-3 pt-1.5 pb-1 text-[10px] text-gray-400 border-t border-gray-100 mt-1">{CATALOG_BRANDS.join(' · ')} — port และราคาเป็นค่าประมาณตั้งต้น ตรวจกับของจริงอีกครั้ง</li>
+                <li className="px-3 pt-1.5 pb-1 text-xs text-gray-500 border-t border-gray-100 mt-1">{CATALOG_BRANDS.join(' · ')} — port และราคาเป็นค่าประมาณตั้งต้น ตรวจกับของจริงอีกครั้ง</li>
               </ul>
             )}
           </div>
@@ -227,7 +227,7 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         </Field>
         <Field label={ownership === 'owned' ? 'ราคาซื้อ / มูลค่าต่อชิ้น (บาท)' : 'มูลค่าต่อชิ้น (บาท) — ไว้ประกัน/ประเมินความเสียหาย'}>
           <input className={inputCls} type="number" min={0} value={price} onChange={(e) => { setPrice(e.target.value); setPriceNote('') }} placeholder="0 = ไม่ระบุ" />
-          {priceNote && <p className="mt-1 text-[11px] text-amber-600">{priceNote}</p>}
+          {priceNote && <p className="mt-1 text-sm text-amber-700">{priceNote}</p>}
         </Field>
       </FormSection>
       <FormSection title="ช่องต่อสาย (Port)" hint="ใช้เป็นแม่แบบตอนวางลงผังระบบ แก้เฉพาะผังทีหลังได้">
@@ -246,7 +246,7 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
       </FormSection>
       </div>
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
       <FormActions onCancel={onCancel} saving={isLoading} />
     </form>

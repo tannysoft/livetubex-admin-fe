@@ -189,7 +189,7 @@ export default function AdminEarningsPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-bold text-ink sm:text-4xl">รายได้รายเดือน</h1>
+        <h1 className="text-3xl font-bold text-ink sm:text-4xl">รายได้ทีมงานรายเดือน</h1>
         <div className="flex items-center gap-2">
           <div className="w-32">
             <FormListbox value={String(year)} onChange={(v) => { setYear(Number(v)); setMonth(null) }} options={yearOptions} />

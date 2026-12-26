@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircleIcon, ClipboardDocumentIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, PaperAirplaneIcon, UserGroupIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
@@ -196,6 +197,7 @@ export default function SendPlanModal({ plan, onClose, onOpenShare, flush }: {
                           onChange={() => toggle(setPickedPeople, f.id)}
                           className={`px-4 py-2 ${ok ? 'hover:bg-gray-50' : ''}`}
                           label={<span className="flex items-center gap-3">
+                            <FreelancerAvatar freelancer={f} className="h-9 w-9 rounded-full text-sm" />
                             <span className="flex-1 min-w-0">
                               <span className="block text-sm text-gray-900 truncate">{f.name || f.lineDisplayName}{f.nickname && <span className="text-gray-500"> ({f.nickname})</span>}</span>
                               {f.position && <span className="block text-xs text-gray-500 truncate">{f.position}</span>}

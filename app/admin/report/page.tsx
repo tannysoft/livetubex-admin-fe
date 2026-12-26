@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -423,6 +424,7 @@ export default function ReportPage() {
                 {/* Freelancer header */}
                 <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-50">
                   <FormCheckbox size="sm" checked={allGroupSelected} onChange={() => toggleGroup(fid, pmts)} />
+                  <FreelancerAvatar freelancer={freelancer} className="h-11 w-11 rounded-full text-base" />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-gray-900">{freelancer.name}</p>
                     <p className="text-xs text-gray-400 mt-0.5 truncate">

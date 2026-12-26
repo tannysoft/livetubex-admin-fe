@@ -10,7 +10,7 @@ interface LogoProps {
   width?: number
   height?: number
   href?: string
-  /** บนพื้นสีแบรนด์ — บังคับโลโก้เป็นสีขาวล้วน */
+  /** บนพื้นเข้ม — ส่วน currentColor เป็นขาว สีแบรนด์คงเดิม (โลโก้ที่ไม่มี currentColor = ขาวล้วน กันจมพื้น) */
   white?: boolean
 }
 
@@ -22,7 +22,8 @@ export default function Logo({ className = '', width = 160, height = 24, href = 
   const brand = useBrand()
 
   const svg = useMemo(() => {
-    const base = white ? monoLogoSvg(brand.logoSvg) : brand.logoSvg
+    const keepColors = /currentColor/i.test(brand.logoSvg)
+    const base = white && !keepColors ? monoLogoSvg(brand.logoSvg) : brand.logoSvg
     // บังคับขนาดจาก prop — โลโก้ที่ลูกค้าอัพโหลดอาจมี width/height/style ติดมาเอง
     // meet + xMinYMid = สเกลให้พอดีกล่องโดยไม่บิดสัดส่วน ไม่ว่าโลโก้จะอัตราส่วนไหน
     return base.replace(

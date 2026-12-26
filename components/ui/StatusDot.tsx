@@ -11,7 +11,8 @@ const PAYMENT: Record<PaymentStatus, { label: string; dot: string }> = {
   rejected: { label: 'ปฏิเสธ', dot: 'bg-red-500' },
 }
 
-function Dot({ label, dot }: { label: string; dot: string }) {
+/** จุด + คำ สำหรับสถานะอื่นๆ (อุปกรณ์, แผน) */
+export function Dot({ label, dot }: { label: string; dot: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-gray-700">
       <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />{label}

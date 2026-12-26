@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
@@ -221,6 +222,7 @@ export default function AdminDashboard() {
         <Panel title="คำขอเบิกล่าสุด" href={to('/admin/payments?status=all')} empty={latest.length === 0 ? 'ยังไม่มีการเบิกจ่าย' : null}>
           {latest.map((p) => (
             <Row key={p.id} href={to(`/admin/payments?status=${p.status}`)}>
+              {freelancersMap.has(p.freelancerId) && <FreelancerAvatar freelancer={freelancersMap.get(p.freelancerId)!} className="h-10 w-10 rounded-full text-base" />}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-gray-900">{freelancersMap.get(p.freelancerId)?.name ?? p.freelancerName ?? '-'}</p>
                 <p className="mt-0.5 truncate text-sm text-gray-500">{(p.jobId ? jobsMap.get(p.jobId)?.title : undefined) ?? p.workDescription ?? '-'}</p>
