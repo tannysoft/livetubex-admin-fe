@@ -39,7 +39,7 @@ export default function Logo({ className = '', width = 160, height = 24, href = 
       <span
         aria-label={brand.appName}
         role="img"
-        className={white ? 'text-white' : 'text-gray-900'}
+        className={white ? 'text-white' : 'text-black'}
         style={{ width, height, display: 'block' }}
         dangerouslySetInnerHTML={{ __html: svg }}
       />
