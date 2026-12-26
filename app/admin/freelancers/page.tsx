@@ -6,13 +6,15 @@ import {
   PencilIcon,
   MagnifyingGlassIcon,
   PhoneIcon,
-  BanknotesIcon,
-  UserCircleIcon,
   IdentificationIcon,
   ArrowPathIcon,
 } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import { bankInfo } from '@/lib/banks'
+import BankMark from '@/components/admin/BankMark'
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
+import CopyButton from '@/components/ui/CopyButton'
 import FreelancerForm from '@/components/admin/FreelancerForm'
 import {
   getFreelancers,
@@ -65,56 +67,6 @@ export default function FreelancersPage() {
     }
   }
 
-  // Avatar — ใช้รูปจาก Storage (profileImagePath) เป็นหลักเพื่อไม่พึ่ง LINE CDN
-  // ระหว่างรอ resolve URL → โชว์ skeleton (ไม่เปิด linePictureUrl ก่อนเพื่อกัน flicker)
-  // ถ้า Storage fail → fallback ไป linePictureUrl, ถ้า fail อีก → default icon
-  // — รูปใน Storage ถูก sync ตอน freelancer เปิด LIFF (ดูที่ app/freelancer/page.tsx)
-  const FreelancerAvatar = ({ freelancer }: { freelancer: Freelancer }) => {
-    const path = freelancer.profileImagePath
-    const [resolvedUrl, setResolvedUrl] = useState<string | null>(null)
-    const [resolving, setResolving] = useState(!!path)
-    const [storageFailed, setStorageFailed] = useState(false)
-    const [lineFailed, setLineFailed] = useState(false)
-
-    useEffect(() => {
-      if (!path) { setResolving(false); return }
-      let cancelled = false
-      setResolving(true)
-      setStorageFailed(false)
-      getStorageDownloadUrl(path)
-        .then((url) => { if (!cancelled) { setResolvedUrl(url); setResolving(false) } })
-        .catch(() => { if (!cancelled) { setStorageFailed(true); setResolving(false) } })
-      return () => { cancelled = true }
-    }, [path])
-
-    if (resolving) {
-      return <Skeleton className="w-12 h-12 rounded-full" />
-    }
-
-    // Priority: Storage URL (ถ้าโหลดสำเร็จ) → LINE URL (เป็น fallback) → default icon
-    const useStorage = resolvedUrl && !storageFailed
-    const url = useStorage ? resolvedUrl : (lineFailed ? null : freelancer.linePictureUrl)
-
-    if (url) {
-      return (
-        <img
-          src={url}
-          alt={freelancer.name}
-          onError={() => {
-            if (useStorage) setStorageFailed(true)
-            else setLineFailed(true)
-          }}
-          className="w-12 h-12 rounded-full object-cover bg-gray-100"
-        />
-      )
-    }
-    return (
-      <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center">
-        <UserCircleIcon className="w-8 h-8 text-gray-400" />
-      </div>
-    )
-  }
-
   // IdCardButton จัดการ loading state ของตัวเองต่อ card
   // เรียก getStorageDownloadUrl เพื่อขอ URL พร้อม token อัตโนมัติ (ต้อง login อยู่)
   const IdCardButton = ({ freelancer }: { freelancer: Freelancer }) => {
@@ -148,10 +100,11 @@ export default function FreelancersPage() {
         onClick={handleClick}
         disabled={loading}
         title="ดูสำเนาบัตรประชาชน"
-        className="p-1.5 text-blue-400 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40"
+        aria-label={`ดูสำเนาบัตรประชาชน ${freelancer.name}`}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-ink disabled:opacity-40"
       >
         {loading
-          ? <span className="w-4 h-4 border-2 border-blue-300 border-t-transparent rounded-full animate-spin inline-block" />
+          ? <span className="w-4 h-4 border-2 border-gray-300 border-t-transparent rounded-full animate-spin inline-block" />
           : <IdentificationIcon className="w-4 h-4" />
         }
       </button>
@@ -247,26 +200,17 @@ export default function FreelancersPage() {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="card p-5">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <Skeleton className="w-12 h-12 rounded-full" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-28 rounded-md" />
-                    <Skeleton className="h-3.5 w-14 rounded-full" />
-                  </div>
+            <div key={i} className="rounded-3xl border border-gray-200 p-5">
+              <div className="flex gap-4">
+                <Skeleton className="h-20 w-20 shrink-0 rounded-2xl" />
+                <div className="flex-1 space-y-2.5 pt-1">
+                  <Skeleton className="h-5 w-24 rounded-md" />
+                  <Skeleton className="h-3.5 w-36 rounded-md" />
+                  <Skeleton className="h-3.5 w-20 rounded-md" />
                 </div>
-                <Skeleton className="w-7 h-7 rounded-lg" />
               </div>
-              <div className="mt-4 space-y-2">
-                <Skeleton className="h-3.5 w-32 rounded-md" />
-                <Skeleton className="h-3.5 w-40 rounded-md" />
-                <Skeleton className="h-3.5 w-28 rounded-md" />
-              </div>
-              <div className="mt-4 pt-4 border-t border-gray-100 flex justify-between">
-                <Skeleton className="h-4 w-20 rounded-md" />
-                <Skeleton className="h-4 w-16 rounded-md" />
-              </div>
+              <Skeleton className="mt-5 h-20 w-full rounded-2xl" />
+              <Skeleton className="mt-4 h-10 w-full rounded-md" />
             </div>
           ))}
         </div>
@@ -276,64 +220,68 @@ export default function FreelancersPage() {
             <p className="col-span-full text-center text-gray-400 py-20">ไม่พบ Freelancer</p>
           ) : (
             filtered.map((f) => (
-              <div key={f.id} className="card flex flex-col p-5">
-                <div className="flex items-start gap-3">
-                  <FreelancerAvatar freelancer={f} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-lg font-bold leading-snug text-gray-900">
-                      {f.nickname || f.name}
-                    </p>
-                    {f.nickname && <p className="text-sm text-gray-500">{f.name}</p>}
+              <section key={f.id} className="flex flex-col rounded-3xl border border-gray-200 bg-white p-5">
+                <div className="flex items-start gap-4">
+                  <FreelancerAvatar freelancer={f} className={`h-20 w-20 rounded-2xl text-3xl ${f.isActive ? '' : 'opacity-50 grayscale'}`} />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <h2 className="text-xl font-bold leading-snug text-gray-900">{f.nickname || f.name}</h2>
+                    {f.nickname && <p className="text-sm leading-snug text-gray-500">{f.name}</p>}
+                    {(f.position || !f.isActive) && (
+                      <p className="mt-1.5 flex flex-wrap gap-x-2.5 text-sm font-semibold">
+                        {f.position && <span className="text-brand">{f.position}</span>}
+                        {!f.isActive && <span className="text-gray-500">ปิดใช้งาน</span>}
+                      </p>
+                    )}
                   </div>
-                  <div className="-mr-1.5 -mt-1 flex shrink-0 items-center">
+                  <div className="-mr-2 -mt-2 flex shrink-0 items-center">
                     <IdCardButton freelancer={f} />
                     <button
                       onClick={() => setEditFreelancer(f)}
                       aria-label={`แก้ไข ${f.name}`}
-                      className="rounded-full p-2 text-gray-500 transition-colors hover:bg-white hover:text-ink"
+                      title="แก้ไข"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-ink"
                     >
                       <PencilIcon className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-gray-700">
-                    <span className={`h-2 w-2 rounded-full ${f.isActive ? 'bg-green-500' : 'bg-gray-300'}`} />
-                    {f.isActive ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}
-                  </span>
-                  {f.position && <span className="text-gray-500">{f.position}</span>}
-                </div>
-
-                <div className="mt-4 space-y-2 text-sm text-gray-600">
-                  <div className="flex items-center gap-2">
-                    <PhoneIcon className="h-4 w-4 shrink-0 text-gray-400" />
-                    <span className="tabular-nums">{f.phone}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <BanknotesIcon className="h-4 w-4 shrink-0 text-gray-400" />
-                    <span className="min-w-0 truncate tabular-nums">{f.bankName} · {f.bankAccount}</span>
-                  </div>
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-gray-700">
+                  {f.phone && (
+                    <a href={`tel:${f.phone.replace(/[^\d+]/g, '')}`} className="inline-flex items-center gap-2 tabular-nums hover:text-brand">
+                      <PhoneIcon className="h-4 w-4 shrink-0 text-gray-400" />
+                      {f.phone}
+                    </a>
+                  )}
                   {f.lineDisplayName && (
-                    <div className="flex items-center gap-2">
-                      <svg className="h-4 w-4 shrink-0 text-green-500" viewBox="0 0 24 24" fill="currentColor">
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      <svg aria-label="LINE" className="h-4 w-4 shrink-0 text-green-500" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.281.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
                       </svg>
                       <span className="min-w-0 truncate">{f.lineDisplayName}</span>
-                    </div>
+                    </span>
                   )}
                 </div>
 
-                <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-                  <div>
-                    <p className="text-xs text-gray-500">รายได้รวม</p>
-                    <p className="text-2xl font-bold leading-tight tabular-nums text-gray-900">{formatCurrency(f.totalEarned)}</p>
+                {/* mt-auto = แถวเดียวกันเส้นและตัวเลขตรงกัน แม้ชื่อบางคนยาว 2 บรรทัด */}
+                <div className="mt-auto pt-4">
+                  <div className="flex items-center gap-2.5 border-t border-gray-200 py-2">
+                    <BankMark bankName={f.bankName} />
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium tabular-nums text-gray-900">{bankInfo(f.bankName).code === 'BANK' && `${bankInfo(f.bankName).label} `}{f.bankAccount || 'ไม่มีเลขบัญชี'}</span>
+                    <CopyButton text={(f.bankAccount ?? '').replace(/\D/g, '')} label={`คัดลอกเลขบัญชี ${f.name}`} className="-mr-2" />
                   </div>
-                  {f.ratePerQueue ? (
-                    <p className="whitespace-nowrap pb-0.5 text-sm tabular-nums text-gray-500">{formatCurrency(f.ratePerQueue)}/คิว</p>
-                  ) : null}
+                  <dl className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-3">
+                    <div>
+                      <dt className="text-xs text-gray-500">รายได้รวม</dt>
+                      <dd className="text-xl font-bold leading-snug tabular-nums text-gray-900">{formatCurrency(f.totalEarned)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-gray-500">ราคาต่อคิว</dt>
+                      <dd className="text-xl font-bold leading-snug tabular-nums text-gray-900">{f.ratePerQueue ? formatCurrency(f.ratePerQueue) : <span className="text-base font-medium text-gray-400">ยังไม่ตั้ง</span>}</dd>
+                    </div>
+                  </dl>
                 </div>
-              </div>
+              </section>
             ))
           )}
         </div>

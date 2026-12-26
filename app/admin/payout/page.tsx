@@ -1,20 +1,54 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BanknotesIcon, CheckCircleIcon, PhotoIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { CheckCircleIcon, PhotoIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
 import { getPayments, getJobs, getFreelancers, markPaymentPaid, sendPayoutNotification } from '@/lib/firebase-utils'
 import { syncExpenseFromPayment } from '@/lib/accounting/payment-expense-bridge'
 import { uploadPayoutSlip } from '@/lib/firebase-storage'
 import type { Freelancer, Job, Payment } from '@/lib/types'
-import { PAYMENT_TAX_DECIMALS, paymentTax, paymentPayout, formatCurrency, formatDate } from '@/lib/utils'
+import { PAYMENT_TAX_DECIMALS, paymentTax, paymentPayout, formatCurrency } from '@/lib/utils'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import FormCheckbox from '@/components/ui/FormCheckbox'
+import CopyButton from '@/components/ui/CopyButton'
+import BankMark from '@/components/admin/BankMark'
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
+import { bankInfo } from '@/lib/banks'
+import { dateRuns, formatDateRuns } from '@/lib/job-dates'
 
 interface FreelancerGroup {
   freelancer: Freelancer
   payments: Payment[]
   totalNet: number
+}
+
+/** ยอดไว้วางในแอปธนาคาร — ไม่มีลูกน้ำ ไม่มี ฿ */
+const plainAmount = (n: number) => String(Math.round(n * 100) / 100)
+
+/** บัญชีปลายทาง + ยอด = ของที่ต้องใช้ตอนโอน อยู่ด้วยกันและคัดลอกได้ทั้งคู่ · พื้นอมสีธนาคาร */
+function TransferBlock({ freelancer, amount, label }: { freelancer: Freelancer; amount: number; label: string }) {
+  const bank = bankInfo(freelancer.bankName)
+  return (
+    <div className="rounded-2xl py-1 pl-4 pr-2" style={{ backgroundColor: `color-mix(in srgb, ${bank.color} 8%, #fff)` }}>
+      <div className="flex items-center gap-2 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-sm text-gray-700">
+            <BankMark bankName={freelancer.bankName} />
+            <span className="min-w-0 truncate">{bank.label}</span>
+          </p>
+          <p className="mt-1.5 break-all text-xl font-semibold leading-tight tabular-nums text-gray-900">{freelancer.bankAccount || 'ไม่มีเลขบัญชี'}</p>
+        </div>
+        <CopyButton text={(freelancer.bankAccount ?? '').replace(/\D/g, '')} label={`คัดลอกเลขบัญชี ${freelancer.name}`} />
+      </div>
+      <div className="flex items-center gap-2 border-t border-black/10 py-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-gray-700">{label}</p>
+          <p className="text-3xl font-bold leading-tight tabular-nums text-gray-900">{formatCurrency(amount)}</p>
+        </div>
+        <CopyButton text={plainAmount(amount)} label={`คัดลอกยอดโอน ${freelancer.name}`} />
+      </div>
+    </div>
+  )
 }
 
 export default function PayoutPage() {
@@ -146,26 +180,20 @@ export default function PayoutPage() {
         </div>
       </div>
 
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">เตรียมจ่ายเงิน</h1>
-        <p className="text-gray-500 mt-1">รายการที่อนุมัติแล้วและรอโอนเงิน</p>
-      </div>
-
-      {!loading && groups.length > 0 && (
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 rounded-3xl bg-ink px-6 py-6 text-white">
-          <div>
-            <p className="text-sm text-white/70">ยอดโอนรวม</p>
-            <p className="mt-1 text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatCurrency(grandTotal)}</p>
-          </div>
-          <div>
-            <p className="text-sm text-white/70">รายการรอโอน</p>
-            <p className="mt-0.5 text-xl font-bold">
-              {selectedCount} รายการ · {selectedPeople} คน
-            </p>
-            {selectedCount < allCount && <p className="text-xs text-white/60 mt-0.5">เลือกไว้ {selectedCount} จาก {allCount} รายการ</p>}
-          </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">เตรียมจ่ายเงิน</h1>
+          <p className="text-gray-500 mt-1">รายการที่อนุมัติแล้วและรอโอนเงิน</p>
         </div>
-      )}
+        {!loading && groups.length > 0 && (
+          <div className="sm:text-right">
+            <p className="text-3xl font-bold leading-tight tabular-nums text-gray-900 sm:text-4xl">{formatCurrency(grandTotal)}</p>
+            <p className="mt-1 text-gray-500">
+              ต้องโอน {selectedPeople} คน · {selectedCount < allCount ? `เลือกไว้ ${selectedCount} จาก ${allCount}` : selectedCount} รายการ
+            </p>
+          </div>
+        )}
+      </div>
 
       {loading ? (
         <div className="space-y-4">
@@ -178,103 +206,82 @@ export default function PayoutPage() {
           <p className="text-sm text-gray-400 mt-1">ทุกรายการที่อนุมัติแล้วได้รับการโอนเงินแล้ว</p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid items-start gap-5 lg:grid-cols-2 2xl:grid-cols-3">
           {groups.map(({ freelancer, payments: pmts, totalNet: allNet }) => {
             const split = pmts.length > 1
             const chosen = pmts.filter((p) => !skipped.has(p.id))
             const totalNet = chosen.reduce((s, p) => s + netOf(p), 0)
             const partial = chosen.length < pmts.length
             return (
-            <div key={freelancer.id} className="card overflow-hidden">
-              <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink">
-                    <span className="text-base font-bold text-white">{(freelancer.nickname || freelancer.firstName || freelancer.name).slice(0, 1)}</span>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold leading-snug text-gray-900">{freelancer.name}</p>
-                    <p className="text-sm tabular-nums text-gray-500">{freelancer.bankName} · {freelancer.bankAccount}</p>
+              <section key={freelancer.id} className="flex flex-col rounded-3xl border border-gray-200 bg-white p-5">
+                <div className="flex items-center gap-3.5">
+                  <FreelancerAvatar freelancer={freelancer} className="h-14 w-14 rounded-2xl text-2xl" />
+                  <div className="min-w-0">
+                    <h2 className="text-xl font-bold leading-snug text-gray-900">{freelancer.nickname || freelancer.name}</h2>
+                    {freelancer.nickname && <p className="text-sm text-gray-500">{freelancer.name}</p>}
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-5">
-                  <div className="sm:text-right">
-                    <p className="text-xs text-gray-500 whitespace-nowrap">{partial ? `โอนรอบนี้ ${chosen.length}/${pmts.length}` : 'ยอดโอนรวม'}</p>
-                    <p className="whitespace-nowrap text-2xl font-bold leading-tight tabular-nums text-gray-900">{formatCurrency(totalNet)}</p>
-                  </div>
-                  <button
-                    onClick={() => openConfirm({ freelancer, payments: pmts, totalNet: allNet })}
-                    disabled={chosen.length === 0}
-                    className="btn btn-primary shrink-0"
-                  >
-                    <BanknotesIcon className="w-4 h-4" />
-                    {partial ? `โอนแล้ว (${chosen.length})` : 'โอนแล้ว'}
-                  </button>
-                </div>
-              </div>
 
-              {split && (
-                <div className="px-5 pb-3 flex items-center justify-between gap-3">
-                  <FormCheckbox
-                    size="sm"
-                    align="center"
-                    checked={!partial}
-                    onChange={(on) => setSkipped((s) => { const n = new Set(s); for (const p of pmts) { if (on) n.delete(p.id); else n.add(p.id) } return n })}
-                    label={<span className="text-xs text-gray-600">เลือกทั้งหมด — เอาติ๊กออกเพื่อแบ่งโอน (ที่ไม่ติ๊กรอโอนรอบหน้า)</span>}
-                  />
+                <div className="mt-4">
+                  <TransferBlock freelancer={freelancer} amount={totalNet} label={partial ? `โอนรอบนี้ ${chosen.length} จาก ${pmts.length} รายการ` : 'ยอดโอน'} />
                 </div>
-              )}
-              <div className="mx-2 mb-2 divide-y divide-gray-100 rounded-2xl bg-white">
-                {pmts.map((p) => {
-                  const job = p.jobId ? jobsMap.get(p.jobId) : undefined
-                  const { tax, net } = paymentTax(p)
-                  const transferTotal = paymentPayout(p)
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={split ? () => toggleSkip(p.id) : undefined}
-                      className={`px-4 py-3.5 grid ${split ? 'grid-cols-[auto_1fr_auto] cursor-pointer hover:bg-gray-50/80' : 'grid-cols-[1fr_auto]'} gap-4 items-start ${split && skipped.has(p.id) ? 'opacity-50' : ''}`}
-                    >
-                      {split && (
-                        <span onClick={(e) => e.stopPropagation()} className="pt-0.5">
-                          <FormCheckbox size="sm" checked={!skipped.has(p.id)} onChange={() => toggleSkip(p.id)} />
-                        </span>
-                      )}
-                      <div>
-                        <p className="text-sm font-medium text-gray-800">{job?.title ?? '-'}</p>
-                        <div className="flex flex-wrap gap-x-3 mt-0.5">
-                          {p.position && (
-                            <span className="text-xs font-medium text-gray-700">{p.position}</span>
-                          )}
-                          {p.workDates && p.workDates.length > 0 && (
-                            <span className="text-xs text-gray-400">{p.workDates.map((d) => formatDate(d)).join(', ')}</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(p.amount)}</p>
-                        {p.expenseAmount && (
-                          <p className="text-xs text-gray-600">+{formatCurrency(p.expenseAmount)} ค่าใช้จ่าย</p>
+
+                {split && (
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <FormCheckbox
+                      size="sm"
+                      align="center"
+                      checked={!partial}
+                      onChange={(on) => setSkipped((s) => { const n = new Set(s); for (const p of pmts) { if (on) n.delete(p.id); else n.add(p.id) } return n })}
+                      label={<span className="text-sm text-gray-700">เลือกทั้งหมด</span>}
+                    />
+                    <p className="text-right text-xs text-gray-500">
+                      {partial ? <>รอโอนรอบหน้า <span className="font-semibold tabular-nums text-gray-700">{formatCurrency(allNet - totalNet)}</span></> : 'เอาติ๊กออกเพื่อแบ่งโอน'}
+                    </p>
+                  </div>
+                )}
+
+                <ul className={`divide-y divide-gray-100 ${split ? 'mt-1' : 'mt-2'}`}>
+                  {pmts.map((p) => {
+                    const job = p.jobId ? jobsMap.get(p.jobId) : undefined
+                    const { tax } = paymentTax(p)
+                    const meta = [p.position, p.workDates?.length ? formatDateRuns(dateRuns(p.workDates)) : ''].filter(Boolean).join(' · ')
+                    return (
+                      <li
+                        key={p.id}
+                        onClick={split ? () => toggleSkip(p.id) : undefined}
+                        className={`flex items-start gap-2.5 py-3 ${split ? 'cursor-pointer' : ''} ${split && skipped.has(p.id) ? 'opacity-50' : ''}`}
+                      >
+                        {split && (
+                          <span onClick={(e) => e.stopPropagation()}>
+                            <FormCheckbox size="sm" checked={!skipped.has(p.id)} onChange={() => toggleSkip(p.id)} />
+                          </span>
                         )}
-                        <p className="text-xs tabular-nums text-gray-500">
-                          ภาษี {formatCurrency(tax)} · โอน{' '}
-                          <span className="font-medium text-gray-900">{formatCurrency(transferTotal)}</span>
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-4">
+                            <p className="min-w-0 text-sm font-semibold text-gray-900">{job?.title ?? '-'}</p>
+                            {split && <p className="shrink-0 text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(paymentPayout(p))}</p>}
+                          </div>
+                          {meta && <p className="mt-0.5 text-xs text-gray-500">{meta}</p>}
+                          <p className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-gray-600">
+                            <span className="whitespace-nowrap">ค่าจ้าง {formatCurrency(p.amount)}</span>
+                            <span className="whitespace-nowrap">หักภาษี {formatCurrency(tax)}</span>
+                            {!!p.expenseAmount && <span className="whitespace-nowrap">บวกค่าใช้จ่าย {formatCurrency(p.expenseAmount)}</span>}
+                          </p>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
 
-              {pmts.length > 1 && (
-                <div className="flex justify-end px-6 pb-4 pt-1">
-                  <p className="text-sm text-gray-500 whitespace-nowrap">
-                    {partial ? 'โอนรอบนี้ ' : 'รวมโอน '}<span className="font-bold text-gray-900 tabular-nums">{formatCurrency(totalNet)}</span>
-                    {/* ยอดคงค้างอยู่บรรทัดเดียวกับยอดรวมด้านล่าง ไม่ให้หัวการ์ดสูงขึ้น */}
-                    {partial && <span className="text-gray-400"> · คงค้าง <span className="tabular-nums">{formatCurrency(allNet - totalNet)}</span></span>}
-                  </p>
-                </div>
-              )}
-            </div>
+                <button
+                  onClick={() => openConfirm({ freelancer, payments: pmts, totalNet: allNet })}
+                  disabled={chosen.length === 0}
+                  className="btn btn-primary mt-2 w-full"
+                >
+                  {partial ? `โอนแล้ว ${chosen.length} รายการ` : 'โอนแล้ว'}
+                </button>
+              </section>
             )
           })}
         </div>
@@ -290,24 +297,14 @@ export default function PayoutPage() {
         {confirmGroup && (
           <div className="space-y-4">
             {/* Summary */}
-            <div className="rounded-2xl bg-ink p-5 space-y-2 text-sm text-white">
-              <div className="flex justify-between gap-4">
-                <span className="shrink-0 text-white/70">Freelancer</span>
-                <span className="font-medium">{confirmGroup.freelancer.name}</span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="shrink-0 text-white/70">บัญชี</span>
-                <span className="text-right font-medium tabular-nums">{confirmGroup.freelancer.bankName} {confirmGroup.freelancer.bankAccount}</span>
-              </div>
-              <div className="flex justify-between gap-4">
-                <span className="shrink-0 text-white/70">จำนวนรายการ</span>
-                <span className="font-medium">{confirmGroup.payments.length} รายการ</span>
-              </div>
-              <div className="flex items-baseline justify-between border-t border-white/20 pt-3">
-                <span className="shrink-0 text-white/70">ยอดโอนรวม</span>
-                <span className="text-3xl font-bold tabular-nums">{formatCurrency(confirmGroup.totalNet)}</span>
+            <div className="flex items-center gap-3">
+              <FreelancerAvatar freelancer={confirmGroup.freelancer} className="h-12 w-12 rounded-2xl text-xl" />
+              <div className="min-w-0">
+                <p className="font-bold leading-snug text-gray-900">{confirmGroup.freelancer.name}</p>
+                <p className="text-sm text-gray-500">{confirmGroup.payments.length} รายการ</p>
               </div>
             </div>
+            <TransferBlock freelancer={confirmGroup.freelancer} amount={confirmGroup.totalNet} label="ยอดโอน" />
 
             {/* Slip upload */}
             <div>
