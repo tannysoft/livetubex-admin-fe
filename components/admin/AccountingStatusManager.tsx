@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import Modal from '@/components/ui/Modal'
 import { ACCOUNTING_COLOR_PRESETS, DEFAULT_ACCOUNTING_STATUSES, saveAccountingStatuses, type AccountingStatusDef } from '@/lib/job-accounting'
 import { AccountingPill } from './AccountingStatusMenu'
@@ -33,14 +34,13 @@ export function AccountingStatusEditor({ statuses, usage, onSaved, onCancel }: {
   const [colorOpen, setColorOpen] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
+  const [removeTarget, setRemoveTarget] = useState<AccountingStatusDef | null>(null)
 
   const patch = (id: string, p: Partial<AccountingStatusDef>) => setList((l) => l.map((s) => (s.id === id ? { ...s, ...p } : s)))
   const move = (i: number, d: number) => setList((l) => { const n = [...l]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n })
-  const remove = (s: AccountingStatusDef) => {
-    const n = usage.get(s.id) ?? 0
-    if (n > 0 && !confirm(`มี ${n} งานใช้สถานะ "${s.label}" อยู่ — ลบแล้วงานเหล่านั้นจะเป็น "ไม่ระบุ" ต่อไหม`)) return
-    setList((l) => l.filter((x) => x.id !== s.id))
-  }
+  const drop = (id: string) => setList((l) => l.filter((x) => x.id !== id))
+  /** มีงานใช้อยู่ = ถามก่อน */
+  const remove = (s: AccountingStatusDef) => ((usage.get(s.id) ?? 0) > 0 ? setRemoveTarget(s) : drop(s.id))
   const add = () => {
     const color = ACCOUNTING_COLOR_PRESETS.find((c) => !list.some((s) => s.color === c)) ?? ACCOUNTING_COLOR_PRESETS[0]
     setList((l) => [...l, { id: Math.random().toString(36).slice(2, 10), label: '', color }])
@@ -62,63 +62,94 @@ export function AccountingStatusEditor({ statuses, usage, onSaved, onCancel }: {
     }
   }
 
+  const dirty = JSON.stringify(list) !== JSON.stringify(statuses)
+  const iconBtn = 'rounded-lg p-2.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:pointer-events-none disabled:opacity-30'
+
   return (
-      <div className="space-y-3">
-        <ul className="space-y-2">
-          {list.map((s, i) => (
-            <li key={s.id} className="rounded-xl border border-gray-100 p-2">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setColorOpen(colorOpen === s.id ? null : s.id)}
-                  className="w-8 h-8 rounded-lg shrink-0 ring-1 ring-black/10"
-                  style={{ background: s.color }}
-                  title="เปลี่ยนสี"
-                />
-                <input
-                  value={s.label}
-                  onChange={(e) => { patch(s.id, { label: e.target.value }); setErr('') }}
-                  placeholder="ชื่อสถานะ เช่น วางบิลแล้ว"
-                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
-                />
-                <span className="hidden sm:inline text-[11px] text-gray-400 w-12 text-right tabular-nums">{usage.get(s.id) ?? 0} งาน</span>
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30" aria-label="เลื่อนขึ้น"><ArrowUpIcon className="w-4 h-4" /></button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30" aria-label="เลื่อนลง"><ArrowDownIcon className="w-4 h-4" /></button>
-                <button type="button" onClick={() => remove(s)} className="p-1 text-gray-400 hover:text-red-600" aria-label="ลบ"><TrashIcon className="w-4 h-4" /></button>
+    <div>
+      <ul className="divide-y divide-gray-100 border-y border-gray-200">
+        {list.map((s, i) => (
+          <li key={s.id} className="py-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+              <button
+                type="button"
+                onClick={() => setColorOpen(colorOpen === s.id ? null : s.id)}
+                className="h-11 w-11 shrink-0 rounded-xl ring-1 ring-inset ring-black/10"
+                style={{ background: s.color }}
+                aria-label={`เปลี่ยนสีของ ${s.label || 'สถานะใหม่'}`}
+                aria-expanded={colorOpen === s.id}
+              />
+              <input
+                value={s.label}
+                onChange={(e) => { patch(s.id, { label: e.target.value }); setErr('') }}
+                placeholder="เช่น วางบิลแล้ว"
+                aria-label={`ชื่อสถานะลำดับที่ ${i + 1}`}
+                aria-invalid={!!err && !s.label.trim()}
+                className="field w-0 min-w-0 flex-1"
+              />
+              <div className="flex w-full items-center pl-14 sm:w-auto sm:pl-0">
+                <span className="mr-auto whitespace-nowrap text-sm tabular-nums text-gray-600 sm:mr-2 sm:w-14 sm:text-right">{usage.get(s.id) ?? 0} งาน</span>
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className={iconBtn} aria-label={`เลื่อน ${s.label} ขึ้น`}><ArrowUpIcon className="h-5 w-5" /></button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1} className={iconBtn} aria-label={`เลื่อน ${s.label} ลง`}><ArrowDownIcon className="h-5 w-5" /></button>
+                <button type="button" onClick={() => remove(s)} className="rounded-lg p-2.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600" aria-label={`ลบ ${s.label}`}><TrashIcon className="h-5 w-5" /></button>
               </div>
-              {colorOpen === s.id && (
-                <div className="flex items-center gap-1.5 flex-wrap mt-2 pl-10">
-                  {ACCOUNTING_COLOR_PRESETS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => patch(s.id, { color: c })}
-                      className={`w-6 h-6 rounded-full ring-offset-2 ${s.color === c ? 'ring-2 ring-gray-900' : ''}`}
-                      style={{ background: c }}
-                    />
-                  ))}
-                  <label className="relative w-6 h-6 rounded-full border border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-500 cursor-pointer" title="เลือกสีเอง">
-                    +
-                    <input type="color" value={s.color} onChange={(e) => patch(s.id, { color: e.target.value })} className="absolute inset-0 opacity-0 cursor-pointer" />
-                  </label>
-                  <span className="ml-2"><AccountingPill status={{ ...s, label: s.label || 'ตัวอย่าง' }} /></span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={add} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-gray-300 text-sm text-gray-600 hover:border-brand hover:text-brand">
-          <PlusIcon className="w-4 h-4" /> เพิ่มสถานะ
+            </div>
+            {colorOpen === s.id && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 sm:pl-14">
+                {ACCOUNTING_COLOR_PRESETS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => patch(s.id, { color: c })}
+                    aria-label={`ใช้สี ${c}`}
+                    aria-pressed={s.color === c}
+                    className={`h-8 w-8 rounded-full ring-offset-2 ${s.color === c ? 'ring-2 ring-gray-900' : ''}`}
+                    style={{ background: c }}
+                  />
+                ))}
+                <label className="relative flex h-8 cursor-pointer items-center rounded-full border border-gray-300 px-3 text-sm text-gray-700 focus-within:ring-2 focus-within:ring-gray-900">
+                  เลือกสีเอง
+                  <input type="color" value={s.color} onChange={(e) => patch(s.id, { color: e.target.value })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+                </label>
+                <AccountingPill status={{ ...s, label: s.label || 'ตัวอย่าง' }} />
+              </div>
+            )}
+          </li>
+        ))}
+        {list.length === 0 && <li className="py-8 text-center text-gray-600">ยังไม่มีสถานะ</li>}
+      </ul>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={add} className="btn btn-quiet">
+          <PlusIcon className="h-4 w-4" />
+          เพิ่มสถานะ
         </button>
-        {err && <p className="text-sm text-red-600">{err}</p>}
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setList(DEFAULT_ACCOUNTING_STATUSES)} className="text-xs text-gray-400 hover:text-gray-700">คืนค่าเริ่มต้น</button>
-          <div className="flex-1" />
-          {onCancel && <button onClick={onCancel} className="px-4 py-2 rounded-xl text-sm text-gray-600 hover:bg-gray-100">ยกเลิก</button>}
-          <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
-            {saving ? 'กำลังบันทึก...' : 'บันทึก'}
-          </button>
-        </div>
+        <button type="button" onClick={() => { setList(DEFAULT_ACCOUNTING_STATUSES); setErr('') }} className="btn text-gray-600 hover:bg-gray-100">
+          ใช้ค่าเริ่มต้น
+        </button>
       </div>
+
+      <div className="mt-6 flex items-center gap-2 border-t border-gray-200 pt-5">
+        <p role="status" className={`mr-auto text-sm ${err ? 'text-red-600' : 'text-gray-600'}`}>
+          {err || (dirty ? 'มีการแก้ไขที่ยังไม่บันทึก' : 'บันทึกครบแล้ว')}
+        </p>
+        {onCancel
+          ? <button type="button" onClick={onCancel} className="btn btn-quiet">ยกเลิก</button>
+          : dirty && <button type="button" onClick={() => { setList(statuses); setErr('') }} className="btn btn-quiet">ยกเลิก</button>}
+        <button type="button" onClick={save} disabled={saving || !dirty} className="btn btn-primary">
+          {saving ? 'กำลังบันทึก…' : 'บันทึก'}
+        </button>
+      </div>
+
+      <ConfirmDialog
+        isOpen={!!removeTarget}
+        title={`ลบสถานะ "${removeTarget?.label ?? ''}"`}
+        message={`มี ${usage.get(removeTarget?.id ?? '') ?? 0} งานใช้สถานะนี้อยู่ ลบและบันทึกแล้ว งานเหล่านั้นจะเป็น "ไม่ระบุ"`}
+        confirmLabel="ลบ"
+        onConfirm={() => { if (removeTarget) drop(removeTarget.id); setRemoveTarget(null) }}
+        onClose={() => setRemoveTarget(null)}
+        danger
+      />
+    </div>
   )
 }

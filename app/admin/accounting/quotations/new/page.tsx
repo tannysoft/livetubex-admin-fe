@@ -105,7 +105,7 @@ function QuotationEditor() {
           ใบเสนอราคา
         </Link>
         <div className="flex items-start justify-between gap-3 flex-wrap">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">
             {editId ? `แก้ไขใบเสนอราคา${existing?.docNumber ? ` — ${existing.docNumber}` : ''}` : 'สร้างใบเสนอราคา'}
           </h1>
           {existing && (

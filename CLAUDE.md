@@ -1157,7 +1157,7 @@ lib/equipment/item-groups.ts # groupItems (ตามหมวด/ปลายท
 
 6. **Payment flow**: Freelancer ไม่ต้องมี JobAssignment — เลือก Job จาก dropdown แล้วขอเบิกได้เลย ชื่องานดึงจาก `jobId` → `jobs` collection · ตัวเลือกงานใน LIFF = เฉพาะงานที่ถึงวันสุดท้ายแล้ว (`endDate`/`date` ≤ วันนี้ ตามเวลาท้องถิ่น — ไม่ดูสถานะงาน) และไม่ได้ซ่อน (`isClaimableJob()` ใน `lib/utils.ts` — ใช้ทั้ง 2 หน้า + ลิงก์ `?claim=`)
 
-7. **Logo white mode**: บนพื้นสีแบรนด์ ต้องส่ง `white` prop → ระบบแทน `fill` ทุกตัวด้วย `currentColor` ให้เอง ไม่ต้องทำโลโก้เวอร์ชันขาวแยก
+7. **Logo white mode**: บนพื้นเข้มต้องส่ง `white` prop → ส่วนที่เป็น `currentColor` กลายเป็นขาว ส่วนสีแบรนด์ (`var(--brand)`) คงสีไว้ตามไฟล์ต้นฉบับ · โลโก้ที่ไม่มี `currentColor` เลย = แทน `fill` ทุกตัวเป็นขาวให้เอง
 
 7.2 **ไม่ใช้ฟอนต์ monospace** — ห้าม `font-mono` / `font-family: monospace` (รวมในอีเมล) · `--font-mono` ใน `globals.css` ชี้เป็นฟอนต์หลัก เพื่อให้ `<code>/<pre>` ไม่เป็น mono ด้วย · ตัวเลขให้ตรงคอลัมน์ใช้ `tabular-nums`
 

@@ -1,8 +1,9 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import { useMemo, useState } from 'react'
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react'
-import { CheckIcon, ChevronDownIcon, UserIcon } from '@heroicons/react/20/solid'
+import { CheckIcon, ChevronDownIcon } from '@heroicons/react/20/solid'
 import type { Freelancer } from '@/lib/types'
 
 /** ค้นได้ทั้งชื่อจริง / ชื่อเล่น / ชื่อ LINE / เบอร์ — ไม่สนตัวพิมพ์และช่องว่าง */
@@ -39,9 +40,9 @@ export default function FreelancerSelect({ freelancers, value, onChange, placeho
       onClose={() => setQuery('')}
     >
       <div className="relative">
-        <div className="relative flex items-center rounded-xl border border-gray-200 bg-white shadow-sm transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30">
+        <div className="relative">
           <ComboboxInput
-            className="w-full px-3 py-2.5 pr-10 rounded-xl text-sm bg-transparent focus:outline-none placeholder:text-gray-400"
+            className="field pr-10"
             displayValue={(f: Freelancer | null) => (f ? labelOf(f) : '')}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={placeholder}
@@ -54,7 +55,7 @@ export default function FreelancerSelect({ freelancers, value, onChange, placeho
         <ComboboxOptions
           transition
           anchor="bottom start"
-          className="z-[200] max-h-72 w-[var(--input-width)] overflow-auto rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
+          className="z-[200] max-h-72 w-[var(--input-width)] overflow-auto rounded-2xl border border-gray-200 bg-white py-1 text-sm shadow-lg [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
         >
           {filtered.length === 0 ? (
             <div className="px-3 py-4 text-center text-gray-400 text-xs">ไม่พบชื่อ &quot;{query.trim()}&quot;</div>
@@ -65,14 +66,7 @@ export default function FreelancerSelect({ freelancers, value, onChange, placeho
                 value={f}
                 className="group flex items-center gap-3 px-3 py-2 cursor-pointer data-focus:bg-brand-soft"
               >
-                {f.linePictureUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={f.linePictureUrl} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0 bg-gray-100" />
-                ) : (
-                  <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                    <UserIcon className="w-4 h-4 text-gray-400" />
-                  </span>
-                )}
+                <FreelancerAvatar freelancer={f} className="h-8 w-8 rounded-full text-sm" />
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-gray-900 truncate">
                     {f.name}

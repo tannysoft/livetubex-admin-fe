@@ -8,7 +8,7 @@ interface StatCardProps {
 
 export default function StatCard({ title, value, icon, color, sub }: StatCardProps) {
   return (
-    <div className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+    <div className="card p-4 sm:p-5 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between gap-2">
         {/* min-w-0 + ยอดย่อลงบนจอเล็ก — ยอดหลักล้านไม่ดันไอคอนหลุดการ์ด */}
         <div className="min-w-0">

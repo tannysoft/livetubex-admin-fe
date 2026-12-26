@@ -63,7 +63,7 @@ export default function PdfButtons({ buildPdfElement, filename }: Props) {
         <button
           onClick={handlePreview}
           disabled={previewing || downloading}
-          className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+          className="btn btn-quiet"
         >
           {previewing
             ? <span className="w-4 h-4 border-2 border-gray-500 border-t-transparent rounded-full animate-spin" />

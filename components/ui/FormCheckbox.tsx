@@ -9,6 +9,8 @@ interface FormCheckboxProps {
   onChange: (checked: boolean) => void
   label?: ReactNode
   description?: ReactNode
+  /** ชื่อสำหรับโปรแกรมอ่านจอ เมื่อไม่มี label ที่มองเห็น */
+  ariaLabel?: string
   disabled?: boolean
   invalid?: boolean
   /** ขนาด — default 'md' */
@@ -25,7 +27,7 @@ interface FormCheckboxProps {
  *   - layout: [checkbox] [label + description]
  */
 const FormCheckbox = forwardRef<HTMLButtonElement, FormCheckboxProps>(function FormCheckbox(
-  { checked, onChange, label, description, disabled, invalid, size = 'md', align = 'start', className = '' },
+  { checked, onChange, label, description, ariaLabel, disabled, invalid, size = 'md', align = 'start', className = '' },
   ref,
 ) {
   const boxSize = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5'
@@ -35,6 +37,7 @@ const FormCheckbox = forwardRef<HTMLButtonElement, FormCheckboxProps>(function F
     <Field disabled={disabled} className={`flex ${align === 'center' ? 'items-center' : 'items-start'} gap-2.5 ${disabled ? 'opacity-60' : ''} ${className}`}>
       <Checkbox
         ref={ref}
+        aria-label={ariaLabel}
         checked={checked}
         onChange={onChange}
         className={[

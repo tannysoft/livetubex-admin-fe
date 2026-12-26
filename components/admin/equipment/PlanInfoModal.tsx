@@ -23,7 +23,7 @@ interface PlanInfoModalProps {
   onSave: (patch: PlanInfo) => void
 }
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 const labelCls = 'block text-xs font-semibold text-gray-500 mb-1.5'
 
 function pickInfo(p: EquipmentPlan): PlanInfo {
@@ -115,7 +115,7 @@ export default function PlanInfoModal({ isOpen, onClose, plan, jobs, onSave }: P
         </div>
         <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
           <button onClick={onClose} className="px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl">ยกเลิก</button>
-          <button onClick={save} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark">บันทึก</button>
+          <button onClick={save} className="btn btn-primary">บันทึก</button>
         </div>
       </div>
     </Modal>

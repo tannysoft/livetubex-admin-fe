@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import FormDatePicker from '@/components/ui/FormDatePicker'
+import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import VendorSelect from './VendorSelect'
@@ -153,28 +154,26 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
     })
   }
 
-  const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
+  const inputCls = 'field'
+  const labelCls = 'field-label'
 
   const locked = !!lockedReason
 
   return (
-    <div className="space-y-6">
+    <div>
       {locked && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800">
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-6 text-xs text-amber-800">
           ⚠️ {lockedReason}
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h2 className="font-semibold text-gray-900 mb-4">ข้อมูลค่าใช้จ่าย</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormSection title="ข้อมูลค่าใช้จ่าย">
           <div>
-            <label className={labelCls}>วันที่ *</label>
+            <label className={labelCls}>วันที่ <span className="req">*</span></label>
             <FormDatePicker value={date} onChange={setDate} buttonClassName={inputCls} disabled={locked} />
           </div>
           <div>
-            <label className={labelCls}>หมวดค่าใช้จ่าย *</label>
+            <label className={labelCls}>หมวดค่าใช้จ่าย <span className="req">*</span></label>
             <FormListbox
               value={categoryId}
               onChange={handleCategoryChange}
@@ -192,14 +191,14 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
               buttonClassName={inputCls}
               disabled={locked}
             />
-            <p className="text-xs text-gray-400 mt-1">ผูกค่าใช้จ่ายกับงาน เพื่อให้สรุปต้นทุนต่อโปรเจกต์ได้</p>
+            <p className="field-hint">ผูกค่าใช้จ่ายกับงาน เพื่อให้สรุปต้นทุนต่อโปรเจกต์ได้</p>
           </div>
           <div className="sm:col-span-2">
             <label className={labelCls}>ผู้ขาย / ผู้รับเงิน {selectedCategory?.isFixed ? '' : '(ถ้ามี)'}</label>
             <VendorSelect value={vendor?.id ?? null} onChange={setVendor} allowEmpty />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelCls}>รายละเอียด *</label>
+            <label className={labelCls}>รายละเอียด <span className="req">*</span></label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -209,14 +208,11 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
               disabled={locked}
             />
           </div>
-        </div>
-      </div>
+      </FormSection>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h2 className="font-semibold text-gray-900 mb-4">จำนวนเงิน</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormSection title="จำนวนเงิน">
           <div>
-            <label className={labelCls}>จำนวนเงิน (ก่อน VAT) *</label>
+            <label className={labelCls}>จำนวนเงิน (ก่อน VAT) <span className="req">*</span></label>
             <input
               type="number"
               value={amount}
@@ -242,7 +238,7 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
                   onChange={(e) => setVatRate(Number(e.target.value) || 0)}
                   min={0}
                   max={100}
-                  className={`${inputCls} w-16 text-right text-xs`}
+                  className="field field-sm w-16 text-right"
                   disabled={locked}
                 />
                 <span className="text-xs">%</span>
@@ -287,42 +283,39 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
               disabled={locked}
             />
           </div>
-        </div>
 
         {/* Summary */}
-        <div className="mt-5 bg-gray-50 rounded-xl p-4">
+        <div className="rounded-2xl bg-ink p-5 text-white sm:col-span-2">
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <dt className="text-gray-600">ยอดก่อน VAT</dt>
+              <dt className="text-white/70">ยอดก่อน VAT</dt>
               <dd className="tabular-nums">{formatCurrency(totals.amount)}</dd>
             </div>
             {hasVat && (
               <div className="flex justify-between">
-                <dt className="text-gray-600">VAT {vatRate}%</dt>
+                <dt className="text-white/70">VAT {vatRate}%</dt>
                 <dd className="tabular-nums">{formatCurrency(totals.vatAmount)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-gray-200 pt-2 font-medium">
-              <dt className="text-gray-700">รวม (ราคา + VAT)</dt>
+            <div className="flex justify-between border-t border-white/15 pt-2 font-medium">
+              <dt className="text-white/80">รวม (ราคา + VAT)</dt>
               <dd className="tabular-nums">{formatCurrency(totals.totalAmount)}</dd>
             </div>
             {totals.whtAmount && (
-              <div className="flex justify-between text-red-600">
+              <div className="flex justify-between text-white/80">
                 <dt>หัก ณ ที่จ่าย {whtRate}%</dt>
                 <dd className="tabular-nums">- {formatCurrency(totals.whtAmount)}</dd>
               </div>
             )}
-            <div className="flex justify-between border-t border-gray-300 pt-2 text-base font-bold text-brand">
+            <div className="flex justify-between border-t border-white/25 items-baseline pt-3 text-base font-bold">
               <dt>เงินที่จ่ายจริง</dt>
-              <dd className="tabular-nums">{formatCurrency(totals.paidAmount)}</dd>
+              <dd className="text-3xl tabular-nums">{formatCurrency(totals.paidAmount)}</dd>
             </div>
           </dl>
         </div>
-      </div>
+      </FormSection>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h2 className="font-semibold text-gray-900 mb-4">สถานะ + หมายเหตุ</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormSection title="สถานะและหมายเหตุ">
           <div>
             <label className={labelCls}>สถานะ</label>
             <FormListbox
@@ -337,35 +330,15 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
             <label className={labelCls}>หมายเหตุ</label>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={inputCls} disabled={locked} />
           </div>
-        </div>
-      </div>
+      </FormSection>
 
       {error && (
-        <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
+        <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">
           {error}
         </div>
       )}
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
-        >
-          {locked ? 'ปิด' : 'ยกเลิก'}
-        </button>
-        {!locked && (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isLoading}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
-          >
-            {isLoading && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-            บันทึก
-          </button>
-        )}
-      </div>
+      <FormActions onCancel={onCancel} onSave={handleSubmit} saving={isLoading} cancelLabel={locked ? 'ปิด' : 'ยกเลิก'} hideSave={locked} />
     </div>
   )
 }

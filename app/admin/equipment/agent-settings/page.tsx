@@ -1,18 +1,18 @@
 'use client'
 
 import FormListbox from '@/components/ui/FormListbox'
-import { Radio, RadioGroup } from '@headlessui/react'
+import { Disclosure, DisclosureButton, DisclosurePanel, RadioGroup } from '@headlessui/react'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeftIcon, ArrowUturnLeftIcon, CheckCircleIcon, SparklesIcon } from '@heroicons/react/24/outline'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { ArrowLeftIcon, ArrowUturnLeftIcon, ChevronDownIcon } from '@heroicons/react/24/outline'
+import FormSection from '@/components/ui/FormSection'
+import { Note, RadioCard, SaveBar, SettingsHeader, SettingsSkeleton } from '@/components/admin/settings/SettingsUI'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
   AGENT_EFFORTS, AGENT_MODELS, AGENT_TOOL_NAMES, DEFAULT_AGENT_EFFORT, type AgentEffort, DEFAULT_AGENT_RULES, DEFAULT_SYSTEM_PROMPT, MODEL_ID_PATTERN,
   getAgentSettings, saveAgentSettings, type AgentSettings,
 } from '@/lib/equipment/agent-settings'
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
 const MAX_PROMPT = 30000
 const MAX_RULES = 8000
 
@@ -33,19 +33,25 @@ export default function AgentSettingsPage() {
   const [error, setError] = useState('')
   const [confirmReset, setConfirmReset] = useState<'prompt' | 'rules' | null>(null)
 
+  /** เติมฟอร์มจากค่าที่บันทึกไว้ — ใช้ตอนโหลดและตอนกดยกเลิก */
+  const applySettings = (s: AgentSettings) => {
+    setPrompt(s.systemPrompt.trim() || DEFAULT_SYSTEM_PROMPT)
+    setRules(s.rules)
+    const known = AGENT_MODELS.some((m) => m.id === s.defaultModel)
+    setModel(known ? s.defaultModel : 'custom')
+    setCustomModel(known ? '' : s.defaultModel)
+    setEffort(s.defaultEffort)
+    setPhaseModels(s.phaseModels)
+    setError('')
+  }
+
   useEffect(() => {
     let alive = true
     getAgentSettings()
       .then((s) => {
         if (!alive) return
         setSettings(s)
-        setPrompt(s.systemPrompt.trim() || DEFAULT_SYSTEM_PROMPT)
-        setRules(s.rules)
-        const known = AGENT_MODELS.some((m) => m.id === s.defaultModel)
-        setModel(known ? s.defaultModel : 'custom')
-        setCustomModel(known ? '' : s.defaultModel)
-        setEffort(s.defaultEffort)
-        setPhaseModels(s.phaseModels)
+        applySettings(s)
       })
       .catch((e) => { if (alive) setError(e instanceof Error ? e.message : 'โหลดตั้งค่าไม่สำเร็จ') })
     return () => { alive = false }
@@ -85,138 +91,94 @@ export default function AgentSettingsPage() {
   }
 
   if (!settings) {
-    return (
-      <div className="space-y-4">
-        {error ? <p className="text-sm text-red-600">{error}</p> : Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
-      </div>
-    )
+    return error ? <Note tone="danger">{error}</Note> : <SettingsSkeleton rows={4} />
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div>
-        <Link href="/admin/equipment/plans" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-2">
-          <ArrowLeftIcon className="w-4 h-4" /> แผนจัดอุปกรณ์
-        </Link>
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><SparklesIcon className="w-6 h-6 text-brand" /> ตั้งค่าผู้ช่วย AI</h1>
-            <p className="text-gray-500 mt-1">รุ่นที่ใช้, กฎการต่อสายของทีม และ system prompt ของผู้ช่วยจัดอุปกรณ์ + ร่างผังระบบ</p>
-          </div>
-          <div className="flex items-center gap-3">
-            {saved && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircleIcon className="w-4 h-4" /> บันทึกแล้ว</span>}
-            <button onClick={save} disabled={saving || !dirty} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50">
-              {saving ? 'กำลังบันทึก...' : 'บันทึก'}
-            </button>
-          </div>
-        </div>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      </div>
+    <div>
+      <Link href="/admin/equipment/plans" className="mb-2 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800">
+        <ArrowLeftIcon className="h-4 w-4" /> แผนจัดอุปกรณ์
+      </Link>
+      <SettingsHeader title="ตั้งค่าผู้ช่วยจัดอุปกรณ์" hint="เลือกรุ่น AI และบอกวิธีต่อสายของทีม ให้ผู้ช่วยจัดของและร่างผังระบบได้ตรงใจ" />
 
-      {/* รุ่น */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-        <div>
-          <h2 className="font-semibold text-gray-900">รุ่นเริ่มต้น</h2>
-          <p className="text-xs text-gray-500 mt-0.5">ใช้ทุกครั้งที่เปิดผู้ช่วย — เปลี่ยนเฉพาะครั้งได้จาก dropdown ในหน้าต่างผู้ช่วย</p>
-        </div>
-        <RadioGroup value={model} onChange={setModel} aria-label="รุ่นเริ่มต้น" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {[...AGENT_MODELS.map((m) => ({ id: m.id, label: m.label, hint: m.hint })), { id: 'custom', label: 'รุ่นอื่น (ใส่ model ID เอง)', hint: 'สำหรับรุ่นใหม่ที่ยังไม่อยู่ในรายการ' }].map((m) => (
-            <RadioCard key={m.id} value={m.id} label={m.label} hint={m.hint} mono={m.id !== 'custom' ? m.id : undefined} />
-          ))}
+      <FormSection title="รุ่นเริ่มต้น" hint="ใช้ทุกครั้งที่เปิดผู้ช่วย เปลี่ยนเฉพาะครั้งได้ในหน้าต่างผู้ช่วย">
+        <RadioGroup value={model} onChange={setModel} aria-label="รุ่นเริ่มต้น" className="grid gap-2.5 sm:col-span-2 sm:grid-cols-2">
+          {AGENT_MODELS.map((m) => <RadioCard key={m.id} value={m.id} title={m.label} detail={m.hint} />)}
+          <RadioCard value="custom" title="รุ่นอื่น" detail="ใส่รหัสรุ่นเอง สำหรับรุ่นใหม่ที่ยังไม่อยู่ในรายการ" />
         </RadioGroup>
         {model === 'custom' && (
-          <input className={`${inputCls}`} value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="เช่น claude-sonnet-5" />
+          <label className="block sm:col-span-2">
+            <span className="field-label">รหัสรุ่น (model ID)</span>
+            <input className="field" value={customModel} onChange={(e) => setCustomModel(e.target.value)} placeholder="เช่น claude-sonnet-5" aria-invalid={!!customModel && !MODEL_ID_PATTERN.test(customModel.trim())} />
+          </label>
         )}
-      </section>
+      </FormSection>
 
-      {/* รุ่นต่อขั้น */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-        <div>
-          <h2 className="font-semibold text-gray-900">รุ่นแยกตามขั้น (โหมดแบ่ง 2 ขั้น)</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
-            ใช้รุ่นเร็วจัดของ + วางผัง 3D แล้วใช้รุ่นแม่นโยงผัง — “ตามที่เลือก” = ใช้รุ่นใน dropdown ของหน้าต่างผู้ช่วย · คำสั่งแก้ร่างต่อใช้รุ่นใน dropdown เสมอ
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {([['items', 'ขั้น 1 — จัดของ + วางผัง 3D'], ['wiring', 'ขั้น 2 — โยงผัง']] as const).map(([key, label]) => (
-            <div key={key}>
-              <span className="block text-sm font-medium text-gray-700 mb-1">{label}</span>
-              <FormListbox
-                value={phaseModels[key]}
-                onChange={(v) => setPhaseModels((p) => ({ ...p, [key]: v }))}
-                options={[
-                  { value: '', label: 'ตามที่เลือกในหน้าต่างผู้ช่วย' },
-                  ...AGENT_MODELS.map((m) => ({ value: m.id, label: m.label })),
-                  // model ID ที่ไม่อยู่ในรายการ (ตั้งไว้ก่อน) — ยังโชว์ค่าเดิม
-                  ...(phaseModels[key] && !AGENT_MODELS.some((m) => m.id === phaseModels[key]) ? [{ value: phaseModels[key], label: phaseModels[key] }] : []),
-                ]}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ระดับความคิด */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-        <div>
-          <h2 className="font-semibold text-gray-900">ระดับความคิดเริ่มต้น</h2>
-          <p className="text-xs text-gray-500 mt-0.5">ยิ่งคิดละเอียดยิ่งช้า — ส่วนใหญ่ “สมดุล” พอ ใช้ “ละเอียด” เมื่อผลออกมาพลาด · Haiku 4.5 ไม่มีตัวเลือกนี้</p>
-        </div>
-        <RadioGroup value={effort} onChange={setEffort} aria-label="ระดับความคิดเริ่มต้น" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {AGENT_EFFORTS.map((e) => <RadioCard key={e.id} value={e.id} label={e.label} hint={e.hint} />)}
-        </RadioGroup>
-      </section>
-
-      {/* กฎของทีม */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h2 className="font-semibold text-gray-900">กฎการต่อสายของทีม</h2>
-            <p className="text-xs text-gray-500 mt-0.5">ต่อท้าย system prompt ทุกครั้ง และสั่งให้มาก่อนแนวทางทั่วไป — เขียนเป็นข้อๆ ขึ้นต้นด้วย “-” อ้างชื่ออุปกรณ์ให้ตรงกับชื่อในสต็อก</p>
+      <FormSection title="รุ่นแยกตามขั้น" hint="ใช้เมื่อแบ่งงานเป็น 2 ขั้น ส่วนคำสั่งแก้ร่างต่อใช้รุ่นที่เลือกในหน้าต่างผู้ช่วยเสมอ">
+        {([['items', 'ขั้น 1: จัดของและวางผัง 3D'], ['wiring', 'ขั้น 2: โยงผังระบบ']] as const).map(([key, label]) => (
+          <div key={key}>
+            <span className="field-label">{label}</span>
+            <FormListbox
+              value={phaseModels[key]}
+              onChange={(v) => setPhaseModels((p) => ({ ...p, [key]: v }))}
+              options={[
+                { value: '', label: 'ตามที่เลือกในหน้าต่างผู้ช่วย' },
+                ...AGENT_MODELS.map((m) => ({ value: m.id, label: m.label })),
+                // model ID ที่ไม่อยู่ในรายการ (ตั้งไว้ก่อน) — ยังโชว์ค่าเดิม
+                ...(phaseModels[key] && !AGENT_MODELS.some((m) => m.id === phaseModels[key]) ? [{ value: phaseModels[key], label: phaseModels[key] }] : []),
+              ]}
+            />
           </div>
-          {rules !== DEFAULT_AGENT_RULES && (
-            <button onClick={() => setConfirmReset('rules')} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg">
-              <ArrowUturnLeftIcon className="w-3.5 h-3.5" /> ใช้กฎตั้งต้น
-            </button>
-          )}
-        </div>
-        <textarea className={`${inputCls} text-[13px] leading-relaxed`} rows={8} value={rules} onChange={(e) => setRules(e.target.value)} placeholder="- กล้อง … ต้องต่อผ่าน … ก่อนเข้าสวิตเชอร์" />
-        <p className="text-[11px] text-gray-400 text-right">{rules.length.toLocaleString()} / {MAX_RULES.toLocaleString()}</p>
-      </section>
+        ))}
+      </FormSection>
 
-      {/* system prompt */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
+      <FormSection title="ระดับความคิด" hint="ยิ่งคิดละเอียดยิ่งช้า ส่วนใหญ่ใช้ “สมดุล” ก็พอ รุ่น Haiku 4.5 ไม่มีตัวเลือกนี้">
+        <RadioGroup value={effort} onChange={setEffort} aria-label="ระดับความคิดเริ่มต้น" className="grid gap-2.5 sm:col-span-2 sm:grid-cols-3">
+          {AGENT_EFFORTS.map((e) => <RadioCard key={e.id} value={e.id} title={e.label} detail={e.hint} />)}
+        </RadioGroup>
+      </FormSection>
+
+      <FormSection title="กฎการต่อสายของทีม" hint="มาก่อนแนวทางทั่วไปเสมอ เขียนเป็นข้อ ขึ้นต้นด้วย “-” และเรียกชื่ออุปกรณ์ให้ตรงกับในสต็อก">
+        <div className="sm:col-span-2">
+          <textarea aria-label="กฎการต่อสายของทีม" className="field leading-relaxed" rows={8} value={rules} onChange={(e) => setRules(e.target.value)} aria-invalid={rules.length > MAX_RULES} placeholder="- กล้อง … ต้องต่อผ่าน … ก่อนเข้าสวิตเชอร์" />
+          <TextFooter length={rules.length} max={MAX_RULES} resetLabel="ใช้กฎตั้งต้น" onReset={rules !== DEFAULT_AGENT_RULES ? () => setConfirmReset('rules') : undefined} />
+        </div>
+      </FormSection>
+
+      <FormSection title="คำสั่งหลักของผู้ช่วย" hint="System prompt สำหรับผู้ดูแลระบบ ระบบเติมข้อมูลแผนและคำสั่งผู้ใช้ให้เอง ถ้าไม่แก้จะได้เวอร์ชันใหม่อัตโนมัติ">
+        <div className="space-y-3 sm:col-span-2">
           <div>
-            <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-              System prompt
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${promptIsDefault ? 'bg-gray-100 text-gray-600' : 'bg-amber-100 text-amber-700'}`}>
+            <div className="mb-1.5 flex items-center justify-between gap-3">
+              <span className="field-label !mb-0">System prompt</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${promptIsDefault ? 'bg-gray-100 text-gray-600' : 'bg-amber-100 text-amber-800'}`}>
                 {promptIsDefault ? 'ค่าเริ่มต้น' : 'แก้ไขแล้ว'}
               </span>
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5">ข้อมูลแผน, ร่างปัจจุบัน และคำสั่งของผู้ใช้ถูกต่อให้เองทุกครั้ง ไม่ต้องใส่ในนี้ · ถ้าไม่แก้ จะได้ค่าเริ่มต้นเวอร์ชันใหม่อัตโนมัติเมื่ออัปเดตระบบ</p>
+            </div>
+            <textarea aria-label="System prompt" className="field leading-relaxed" rows={18} value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-invalid={!prompt.trim() || prompt.length > MAX_PROMPT} spellCheck={false} />
+            <TextFooter length={prompt.length} max={MAX_PROMPT} resetLabel="คืนค่าเริ่มต้น" onReset={!promptIsDefault ? () => setConfirmReset('prompt') : undefined} />
           </div>
-          {!promptIsDefault && (
-            <button onClick={() => setConfirmReset('prompt')} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg">
-              <ArrowUturnLeftIcon className="w-3.5 h-3.5" /> คืนค่าเริ่มต้น
-            </button>
+          {missingTools.length > 0 && (
+            <Note tone="warn">ข้อความที่แก้ไม่ได้พูดถึง {missingTools.join(', ')} ผู้ช่วยอาจข้ามขั้นตอนนั้น โดยเฉพาะ validate และ finish ที่ใช้ตรวจและส่งร่าง</Note>
           )}
+          <Disclosure>
+            <DisclosureButton className="group flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900">
+              <ChevronDownIcon className="h-4 w-4 transition-transform group-data-open:rotate-180" />
+              เครื่องมือที่ผู้ช่วยเรียกได้ {AGENT_TOOL_NAMES.length} อย่าง
+            </DisclosureButton>
+            <DisclosurePanel className="flex flex-wrap gap-1.5">
+              {AGENT_TOOL_NAMES.map((t) => <code key={t} className="break-all rounded-md bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{t}</code>)}
+            </DisclosurePanel>
+          </Disclosure>
         </div>
-        <textarea className={`${inputCls} text-[13px] leading-relaxed`} rows={28} value={prompt} onChange={(e) => setPrompt(e.target.value)} spellCheck={false} />
-        <div className="flex items-start justify-between gap-3 text-[11px]">
-          {/* ชื่อ tool ติดกันไม่มีช่องว่าง = คำเดียวยาวทั้งแถว ตัดบรรทัดไม่ได้ → ต้องเป็น flex-wrap */}
-          <div className="flex flex-wrap items-center gap-1 min-w-0 text-gray-400">
-            <span className="mr-0.5">tool ที่ผู้ช่วยเรียกได้:</span>
-            {AGENT_TOOL_NAMES.map((t) => <code key={t} className="px-1 py-0.5 rounded bg-gray-100 text-gray-600 break-all">{t}</code>)}
-          </div>
-          <p className="text-gray-400 shrink-0 tabular-nums">{prompt.length.toLocaleString()} / {MAX_PROMPT.toLocaleString()}</p>
-        </div>
-        {missingTools.length > 0 && (
-          <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">
-            prompt ที่แก้ไม่ได้พูดถึง {missingTools.join(', ')} — ผู้ช่วยอาจข้ามขั้นตอนนั้น (โดยเฉพาะ validate / finish ที่ใช้ตรวจและส่งร่าง)
-          </p>
-        )}
-      </section>
+      </FormSection>
+
+      <SaveBar
+        dirty={dirty}
+        saving={saving}
+        result={error ? { type: 'fail', message: error } : saved ? { type: 'ok', message: 'บันทึกแล้ว' } : null}
+        onSave={save}
+        onReset={() => applySettings(settings)}
+      />
 
       <ConfirmDialog
         isOpen={!!confirmReset}
@@ -234,21 +196,16 @@ export default function AgentSettingsPage() {
   )
 }
 
-/** ตัวเลือกแบบการ์ด (HeadlessUI Radio) — วงกลมซ้าย + ชื่อ + คำอธิบาย */
-function RadioCard({ value, label, hint, mono }: { value: string; label: string; hint: string; mono?: string }) {
+/** แถวใต้ช่องข้อความยาว — ปุ่มคืนค่า + จำนวนตัวอักษร */
+function TextFooter({ length, max, resetLabel, onReset }: { length: number; max: number; resetLabel: string; onReset?: () => void }) {
   return (
-    <Radio
-      value={value}
-      className="group flex items-start gap-3 rounded-xl border border-gray-200 p-3 cursor-pointer transition-colors hover:border-gray-300 data-checked:border-brand data-checked:bg-brand-soft focus:outline-none data-focus:ring-2 data-focus:ring-brand/30"
-    >
-      <span className="mt-0.5 flex w-4 h-4 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white group-data-checked:border-brand">
-        <span className="w-2 h-2 rounded-full bg-brand opacity-0 group-data-checked:opacity-100" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-gray-900">{label}</span>
-        <span className="block text-xs text-gray-500">{hint}</span>
-        {mono && <span className="block text-[11px] text-gray-400 mt-0.5">{mono}</span>}
-      </span>
-    </Radio>
+    <div className="mt-1.5 flex min-h-7 items-center justify-between gap-3">
+      {onReset ? (
+        <button type="button" onClick={onReset} className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900">
+          <ArrowUturnLeftIcon className="h-4 w-4" /> {resetLabel}
+        </button>
+      ) : <span />}
+      <span className={`text-xs tabular-nums ${length > max ? 'text-red-600' : 'text-gray-500'}`}>{length.toLocaleString()} / {max.toLocaleString()}</span>
+    </div>
   )
 }

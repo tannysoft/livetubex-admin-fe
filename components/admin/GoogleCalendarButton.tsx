@@ -31,7 +31,7 @@ export default function GoogleCalendarButton({ job, addedAt, onChange, variant =
   }
   if (variant === 'button') {
     return (
-      <a {...common} className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors">
+      <a {...common} className="btn btn-primary w-full">
         <CalendarDaysIcon className="w-4 h-4" />
         {addedAt ? 'เปิด Google Calendar อีกครั้ง' : 'เพิ่มลง Google Calendar'}
       </a>

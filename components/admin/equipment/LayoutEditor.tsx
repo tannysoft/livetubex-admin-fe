@@ -54,7 +54,7 @@ type Three = {
 /** สายที่กำลังลาก: เริ่มจากวัตถุ from แล้วเก็บจุดหักเลี้ยวที่คลิกบนพื้น */
 type CableDraft = { from: string; points: { x: number; z: number }[] }
 
-const inputCls = 'w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field py-2'
 
 /** ตัวแก้ผังวางอุปกรณ์ 3D — ลากวัตถุบนพื้น/เวที/อัฒจันทร์, Shift+ลาก = หันหน้า, มองจากกล้องได้ */
 export default function LayoutEditor({ planId, layout, onChange, planItems, onRequestAdd }: LayoutEditorProps) {
@@ -710,7 +710,7 @@ export default function LayoutEditor({ planId, layout, onChange, planItems, onRe
 
   return (
     <div className="flex flex-col lg:flex-row gap-4">
-      <div className="relative flex-1 min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel relative flex-1 min-w-0">
         <div ref={mountRef} className="w-full h-[68vh] min-h-[420px]" />
 
         <div className="absolute top-3 left-3 flex items-center gap-1 bg-white/95 border border-gray-200 rounded-xl shadow-sm p-1">
@@ -772,7 +772,7 @@ export default function LayoutEditor({ planId, layout, onChange, planItems, onRe
         </p>
       </div>
 
-      <div className="w-full lg:w-80 shrink-0 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 lg:h-[68vh] lg:min-h-[420px] overflow-y-auto">
+      <div className="card w-full lg:w-80 shrink-0 p-4 lg:h-[68vh] lg:min-h-[420px] overflow-y-auto">
         {selectedCable && !selected ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -894,7 +894,7 @@ export default function LayoutEditor({ planId, layout, onChange, planItems, onRe
               <textarea className={inputCls} rows={2} value={selected.note ?? ''} onChange={(e) => patchObject(selected.id, { note: e.target.value })} />
             </Field>
             <div className="flex gap-2">
-              <button onClick={duplicateSelected} className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors">
+              <button onClick={duplicateSelected} className="btn btn-quiet flex-1">
                 <DocumentDuplicateIcon className="w-4 h-4" /> สำเนา
               </button>
               <button onClick={removeSelected} className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm text-red-600 hover:bg-red-50 transition-colors">
@@ -1167,7 +1167,7 @@ function Num({ label, value, step, onChange }: { label: string; value: number; s
         step={step}
         value={Number.isFinite(value) ? value : 0}
         onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) onChange(n) }}
-        className="w-full px-2 py-1.5 rounded-lg border border-gray-200 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+        className="field field-sm tabular-nums"
       />
     </div>
   )

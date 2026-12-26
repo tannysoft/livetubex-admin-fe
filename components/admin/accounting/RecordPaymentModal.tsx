@@ -84,8 +84,8 @@ export default function RecordPaymentModal({ invoice, taxInvoices = [], isOpen, 
     }
   }
 
-  const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
+  const inputCls = 'field'
+  const labelCls = 'field-label'
   const netReceived = round2(amount - (hasWht && whtAmount > 0 ? whtAmount : 0))
 
   return (
@@ -93,11 +93,11 @@ export default function RecordPaymentModal({ invoice, taxInvoices = [], isOpen, 
       <div className="space-y-4">
         {/* Summary bar */}
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-gray-50 rounded-xl p-3 text-center">
+          <div className="bg-gray-50 rounded-2xl p-3 text-center">
             <p className="text-xs text-gray-500">ยอดรวมใบแจ้งหนี้</p>
             <p className="text-sm font-semibold tabular-nums mt-0.5">{formatCurrency(invoice.grandTotal)}</p>
           </div>
-          <div className="bg-gray-50 rounded-xl p-3 text-center">
+          <div className="bg-gray-50 rounded-2xl p-3 text-center">
             <p className="text-xs text-gray-500">ชำระแล้ว</p>
             <p className="text-sm font-semibold tabular-nums mt-0.5">{formatCurrency(invoice.paidAmount ?? 0)}</p>
           </div>
@@ -109,11 +109,11 @@ export default function RecordPaymentModal({ invoice, taxInvoices = [], isOpen, 
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>วันที่รับเงิน *</label>
+            <label className={labelCls}>วันที่รับเงิน <span className="req">*</span></label>
             <FormDatePicker value={issueDate} onChange={setIssueDate} buttonClassName={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>จำนวนที่รับ (gross) *</label>
+            <label className={labelCls}>จำนวนที่รับ (gross) <span className="req">*</span></label>
             <input
               type="number"
               value={amount}
@@ -124,7 +124,7 @@ export default function RecordPaymentModal({ invoice, taxInvoices = [], isOpen, 
             />
           </div>
           <div>
-            <label className={labelCls}>วิธีรับชำระ *</label>
+            <label className={labelCls}>วิธีรับชำระ <span className="req">*</span></label>
             <FormListbox
               value={paymentMethod}
               onChange={(v) => setPaymentMethod(v as PaymentMethod)}
@@ -200,12 +200,12 @@ export default function RecordPaymentModal({ invoice, taxInvoices = [], isOpen, 
           </div>
         )}
 
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="form-actions">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+            className="btn btn-quiet"
           >
             ยกเลิก
           </button>
@@ -213,7 +213,7 @@ export default function RecordPaymentModal({ invoice, taxInvoices = [], isOpen, 
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
+            className="btn btn-primary"
           >
             {submitting && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             ออกใบเสร็จ

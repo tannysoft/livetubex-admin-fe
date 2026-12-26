@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
 import SuggestInput from '@/components/ui/SuggestInput'
 import type { Equipment, EquipmentCategory, EquipmentStatus } from '@/lib/types'
@@ -22,7 +23,7 @@ interface EquipmentFormProps {
   isLoading: boolean
 }
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 
 const toLines = (ports?: string[]) => (ports ?? []).join('\n')
 const fromLines = (text: string) => text.split('\n').map((s) => s.trim()).filter(Boolean)
@@ -129,20 +130,20 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex w-fit divide-x divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
         {([['owned', 'ของบริษัท'], ['rental', 'ของเช่า'], ['partner', 'ของพาร์ทเนอร์']] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setOwnership(key)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${ownership === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+            className={`h-10 px-3.5 text-sm transition-colors ${ownership === key ? 'bg-ink font-medium text-white' : 'text-gray-600 hover:bg-gray-50'}`}
           >
             {label}
           </button>
         ))}
       </div>
       {ownership === 'partner' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-sky-50/60 border border-sky-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-l-2 border-ink pl-4">
           <Field label="พาร์ทเนอร์">
             <SuggestInput className={inputCls} value={partnerName} onChange={setPartnerName} options={partnerOptions} placeholder="เช่น Windblue" hint="จากพาร์ทเนอร์ที่เคยกรอก + ผู้ขายในระบบบัญชี" />
           </Field>
@@ -152,7 +153,7 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         </div>
       )}
       {ownership === 'rental' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-l-2 border-ink pl-4">
           <Field label="ผู้ให้เช่า">
             <SuggestInput className={inputCls} value={rentalVendor} onChange={setRentalVendor} options={vendorOptions} placeholder="ชื่อร้าน / บริษัท" hint="จากผู้ให้เช่าที่เคยกรอก + ผู้ขายในระบบบัญชี" />
           </Field>
@@ -161,7 +162,8 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
           </Field>
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="pt-2">
+      <FormSection title="ข้อมูลอุปกรณ์">
         <Field label="ชื่ออุปกรณ์ *" className="sm:col-span-2">
           <div ref={nameBoxRef} className="relative">
             <input
@@ -188,14 +190,14 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
                       >
                         <span className="flex-1 min-w-0">
                           <span className="block text-sm text-gray-900 truncate">{pr.name}</span>
-                          <span className="block text-[11px] text-gray-400 truncate">{pr.brand} · {categoryLabel(pr.category)}{ports ? ` · ${ports} port` : ''}</span>
+                          <span className="block text-xs text-gray-500 truncate">{pr.brand} · {categoryLabel(pr.category)}{ports ? ` · ${ports} port` : ''}</span>
                         </span>
                         {pr.price != null && <span className="shrink-0 text-xs text-gray-500 tabular-nums">~{formatCurrency(pr.price)}</span>}
                       </button>
                     </li>
                   )
                 })}
-                <li className="px-3 pt-1.5 pb-1 text-[10px] text-gray-400 border-t border-gray-100 mt-1">{CATALOG_BRANDS.join(' · ')} — port และราคาเป็นค่าประมาณตั้งต้น ตรวจกับของจริงอีกครั้ง</li>
+                <li className="px-3 pt-1.5 pb-1 text-xs text-gray-500 border-t border-gray-100 mt-1">{CATALOG_BRANDS.join(' · ')} — port และราคาเป็นค่าประมาณตั้งต้น ตรวจกับของจริงอีกครั้ง</li>
               </ul>
             )}
           </div>
@@ -212,6 +214,8 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         <Field label="รุ่น">
           <input className={inputCls} value={model} onChange={(e) => setModel(e.target.value)} />
         </Field>
+      </FormSection>
+      <FormSection title="จำนวนและที่เก็บ">
         <Field label="Serial Number">
           <input className={inputCls} value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
         </Field>
@@ -223,8 +227,10 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         </Field>
         <Field label={ownership === 'owned' ? 'ราคาซื้อ / มูลค่าต่อชิ้น (บาท)' : 'มูลค่าต่อชิ้น (บาท) — ไว้ประกัน/ประเมินความเสียหาย'}>
           <input className={inputCls} type="number" min={0} value={price} onChange={(e) => { setPrice(e.target.value); setPriceNote('') }} placeholder="0 = ไม่ระบุ" />
-          {priceNote && <p className="mt-1 text-[11px] text-amber-600">{priceNote}</p>}
+          {priceNote && <p className="mt-1 text-sm text-amber-700">{priceNote}</p>}
         </Field>
+      </FormSection>
+      <FormSection title="ช่องต่อสาย (Port)" hint="ใช้เป็นแม่แบบตอนวางลงผังระบบ แก้เฉพาะผังทีหลังได้">
         <Field label="Port ขาเข้า (บรรทัดละ 1 port)">
           <textarea className={`${inputCls}`} rows={4} value={inputs} onChange={(e) => setInputs(e.target.value)} />
         </Field>
@@ -234,20 +240,15 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         <Field label="Port เข้า-ออกในตัวเดียว ⇄ (บรรทัดละ 1 port)" className="sm:col-span-2">
           <textarea className={`${inputCls}`} rows={2} value={ios} onChange={(e) => setIos(e.target.value)} placeholder="เช่น 12G-SDI 1, LAN 1 — port ที่รับและส่งได้ในช่องเดียว" />
         </Field>
-        <p className="sm:col-span-2 -mt-2 text-xs text-gray-400">Port ใช้เป็นแม่แบบตอนวางอุปกรณ์ลงผังระบบ — แก้เฉพาะผังทีหลังได้ · port เข้า-ออกโยงได้ทั้งสองทาง</p>
         <Field label="หมายเหตุ" className="sm:col-span-2">
           <textarea className={inputCls} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
+      </FormSection>
       </div>
 
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">ยกเลิก</button>
-        <button type="submit" disabled={isLoading} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60">
-          {isLoading ? 'กำลังบันทึก...' : 'บันทึก'}
-        </button>
-      </div>
+      <FormActions onCancel={onCancel} saving={isLoading} />
     </form>
   )
 }
@@ -255,7 +256,10 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
 function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
+      <label className="field-label">
+        {label.replace(/ \*$/, '')}
+        {label.endsWith(' *') && <span className="req"> *</span>}
+      </label>
       {children}
     </div>
   )

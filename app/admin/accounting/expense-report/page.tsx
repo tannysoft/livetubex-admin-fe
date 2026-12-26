@@ -112,12 +112,12 @@ export default function ExpenseReportPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">รายงานรายจ่าย</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายงานรายจ่าย</h1>
         <p className="text-gray-500 mt-1">สรุปรายจ่ายของบริษัทรายเดือน แยกตามหมวด/ผู้ขาย</p>
       </div>
 
       {/* Period selector */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 items-center flex-wrap">
+      <div className="filter-bar gap-3 items-center flex-wrap">
         <span className="text-sm font-medium text-gray-700">งวด:</span>
         <div className="w-44">
           <FormListbox value={String(month)} onChange={(v) => setMonth(Number(v))} options={monthOptions} />
@@ -136,7 +136,7 @@ export default function ExpenseReportPage() {
       </div>
 
       {/* By Category */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <div className="p-2 bg-red-50 rounded-xl">
             <TagIcon className="w-5 h-5 text-brand" />
@@ -192,7 +192,7 @@ export default function ExpenseReportPage() {
       </div>
 
       {/* By Vendor */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <div className="p-2 bg-red-50 rounded-xl">
             <TruckIcon className="w-5 h-5 text-brand" />
@@ -227,7 +227,7 @@ export default function ExpenseReportPage() {
       </div>
 
       {/* Detail list */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">รายการทั้งหมดในงวด ({items.length})</h2>
         </div>
@@ -288,7 +288,7 @@ function StatCard({
 }) {
   const valueColor = color === 'red' ? 'text-red-600' : color === 'brand' ? 'text-brand' : 'text-gray-900'
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+    <div className="card p-5">
       <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
         <Icon className="w-4 h-4" />
         {label}

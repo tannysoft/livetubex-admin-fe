@@ -199,20 +199,20 @@ export default function ProfitLossPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">งบกำไรขาดทุน</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">งบกำไรขาดทุน</h1>
           <p className="text-gray-500 mt-1">สรุปรายได้-รายจ่าย-กำไรของบริษัทรายเดือน (ก่อน VAT)</p>
         </div>
         <button
           onClick={handleExport}
           disabled={!current}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+          className="btn btn-quiet"
         >
           <ArrowDownTrayIcon className="w-4 h-4" />
           ดาวน์โหลด CSV
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 items-center flex-wrap">
+      <div className="filter-bar gap-3 items-center flex-wrap">
         <span className="text-sm font-medium text-gray-700">งวด:</span>
         <div className="w-44"><FormListbox value={String(month)} onChange={(v) => setMonth(Number(v))} options={monthOptions} /></div>
         <div className="w-32"><FormListbox value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} /></div>
@@ -254,7 +254,7 @@ export default function ProfitLossPage() {
       </div>
 
       {/* Income Statement breakdown */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">รายละเอียดงวด {periodLabel}</h2>
         </div>
@@ -353,7 +353,7 @@ export default function ProfitLossPage() {
       </div>
 
       {/* Trend chart 6 months */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <div className="p-2 bg-red-50 rounded-xl">
             <ChartBarIcon className="w-5 h-5 text-brand" />
@@ -374,7 +374,7 @@ export default function ProfitLossPage() {
 
       {/* Comparison with previous month */}
       {previous && current && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <div className="panel overflow-x-auto">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
             <div className="p-2 bg-red-50 rounded-xl">
               <ChartBarIcon className="w-5 h-5 text-brand" />

@@ -8,6 +8,8 @@ import {
   ArrowLeftIcon, ArrowUturnLeftIcon, ArrowUturnRightIcon, PlusIcon, PrinterIcon, TrashIcon, CheckCircleIcon, ArrowPathIcon, ExclamationCircleIcon, SparklesIcon, ClockIcon, ShareIcon, PencilSquareIcon, PaperAirplaneIcon,
 } from '@heroicons/react/24/outline'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ActionMenu from '@/components/ui/ActionMenu'
+import { Dot } from '@/components/ui/StatusDot'
 import { Skeleton } from '@/components/ui/Skeleton'
 import PlanItemsTable from '@/components/admin/equipment/PlanItemsTable'
 import EquipmentPicker from '@/components/admin/equipment/EquipmentPicker'
@@ -420,9 +422,9 @@ function PlanEditor() {
           <ArrowLeftIcon className="w-4 h-4" /> แผนจัดอุปกรณ์
         </Link>
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h1 className="flex-1 min-w-[240px] text-2xl font-bold text-gray-900">{plan.title}</h1>
+          <h1 className="flex-1 min-w-[240px] text-3xl sm:text-4xl font-bold leading-tight text-gray-900">{plan.title}</h1>
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center rounded-xl border border-gray-200 bg-white">
+            <div className="flex items-center rounded-lg border border-gray-200 bg-white">
               <button onClick={undo} disabled={history.undo === 0} title="ย้อนกลับ (⌘Z)" className="p-2.5 text-gray-600 hover:bg-gray-50 rounded-l-xl disabled:opacity-30 disabled:hover:bg-transparent">
                 <ArrowUturnLeftIcon className="w-4 h-4" />
               </button>
@@ -432,44 +434,25 @@ function PlanEditor() {
               </button>
             </div>
             <SaveIndicator state={saveState} onRetry={save} />
-            <button
-              onClick={() => setShowRevisions(true)}
-              title="บันทึก / เทียบ / กู้คืน revision ของแผน"
-              className={`flex items-center gap-2 px-3.5 py-2.5 border text-sm font-medium rounded-xl transition-colors ${
-                plan.revision && !isModifiedSinceRevision(plan)
-                  ? 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <ClockIcon className="w-4 h-4" />
-              {plan.revision ? `Rev ${plan.revision.number}${isModifiedSinceRevision(plan) ? ' · แก้แล้ว' : ''}` : 'Revision'}
-            </button>
-            <button
-              onClick={() => setShowAgent(true)}
-              className="flex items-center gap-2 px-4 py-2.5 border border-brand text-brand text-sm font-medium rounded-xl hover:bg-brand-soft transition-colors"
-            >
+            {plan.revision && (
+              <button onClick={() => setShowRevisions(true)} title="บันทึก / เทียบ / กู้คืน revision ของแผน" className="text-sm text-gray-600 underline underline-offset-4 hover:text-gray-900">
+                Rev {plan.revision.number}{isModifiedSinceRevision(plan) ? ' · แก้แล้ว' : ''}
+              </button>
+            )}
+            <button onClick={() => setShowAgent(true)} className="btn btn-line">
               <SparklesIcon className="w-4 h-4" /> ผู้ช่วย AI
             </button>
-            <button
-              onClick={() => setShowShare(true)}
-              title="ส่งลิงก์ + รหัสผ่านให้ทีมงานดูแผนบนมือถือ"
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 bg-white text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
-            >
-              <ShareIcon className="w-4 h-4" /> แชร์ทีมงาน
+            <button onClick={openPrint} className="btn btn-primary">
+              <PrinterIcon className="w-4 h-4" /> พิมพ์
             </button>
-            <button
-              onClick={() => setShowSend(true)}
-              title="ส่งแผน / ผังระบบ เข้ากลุ่ม LINE หรือรายคน — เปิดดูใน LINE ได้เลย"
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 bg-white text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
-            >
-              <PaperAirplaneIcon className="w-4 h-4" /> ส่ง LINE
-            </button>
-            <button
-              onClick={openPrint}
-              className="flex items-center gap-2 px-4 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition-colors"
-            >
-              <PrinterIcon className="w-4 h-4" /> พิมพ์รายการ + ผัง
-            </button>
+            <ActionMenu
+              label="ตัวเลือกของแผน"
+              items={[
+                { label: 'ส่ง LINE', icon: PaperAirplaneIcon, onClick: () => setShowSend(true) },
+                { label: 'แชร์ทีมงาน', icon: ShareIcon, onClick: () => setShowShare(true) },
+                { label: 'Revision', icon: ClockIcon, onClick: () => setShowRevisions(true) },
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -525,9 +508,9 @@ function PlanEditor() {
       />
 
       {/* ข้อมูลแผน — อ่านอย่างเดียว แก้ผ่าน modal (กันพิมพ์โดนโดยไม่ตั้งใจ) */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <div className="flex items-start justify-between gap-3">
-          <dl className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 text-sm">
+      <div className="border-y border-gray-200 py-5">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
+          <dl className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 text-base">
             <InfoField label="งาน">{plan.jobTitle || <span className="text-gray-400">ไม่ผูกกับงาน</span>}</InfoField>
             <InfoField label="วันที่">
               {plan.date ? `${formatDate(plan.date)}${plan.endDate && plan.endDate !== plan.date ? ` – ${formatDate(plan.endDate)}` : ''}` : <span className="text-gray-400">ยังไม่ระบุ</span>}
@@ -536,22 +519,22 @@ function PlanEditor() {
             <InfoField label="สถานะ">
               {(() => {
                 const st = PLAN_STATUSES.find((x) => x.value === plan.status)
-                return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${st?.color ?? ''}`}>{st?.label ?? plan.status}</span>
+                return <Dot label={st?.label ?? plan.status} dot={st?.dot ?? 'bg-gray-400'} />
               })()}
             </InfoField>
             <InfoField label="ระบบภาพ">{plan.videoFormat ? formatFullLabel(plan.videoFormat) : <span className="text-gray-400">ยังไม่ระบุ</span>}</InfoField>
-            <InfoField label="format ไฟล์บันทึก" wide><RecordingList recordings={plan.recordings} main={plan.videoFormat} /></InfoField>
-            <InfoField label="ส่งภาพให้ทีม Visual (FOH)" wide>
+            <InfoField label="format ไฟล์บันทึก" wide={(plan.recordings?.length ?? 0) > 1}><RecordingList recordings={plan.recordings} main={plan.videoFormat} /></InfoField>
+            <InfoField label="ส่งภาพให้ทีม Visual (FOH)" wide={(plan.fohFeeds?.length ?? 0) > 1}>
               {fohSummary(plan.fohFeeds) || <span className="text-gray-400">ไม่มี</span>}
               {(plan.fohFeeds?.length ?? 0) > 0 && (
-                <button onClick={requestFohDiagram} className="ml-2 text-xs font-medium text-brand hover:underline">วาดลงผังระบบ</button>
+                <button onClick={requestFohDiagram} className="ml-2 text-sm font-medium text-brand hover:underline">วาดลงผังระบบ</button>
               )}
             </InfoField>
-            {plan.notes && <InfoField label="หมายเหตุของแผน" full><span className="whitespace-pre-wrap">{plan.notes}</span></InfoField>}
+            {plan.notes && <InfoField label="หมายเหตุของแผน" full={plan.notes.length > 60 || plan.notes.includes('\n')}><span className="whitespace-pre-wrap">{plan.notes}</span></InfoField>}
           </dl>
           <button
             onClick={() => { setInfoKey((k) => k + 1); setShowInfo(true) }}
-            className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 text-sm font-medium text-gray-700 rounded-xl hover:bg-gray-50"
+            className="btn btn-line shrink-0 px-3.5"
           >
             <PencilSquareIcon className="w-4 h-4" /> แก้ไขข้อมูลแผน
           </button>
@@ -561,21 +544,21 @@ function PlanEditor() {
       <PlanInfoModal key={infoKey} isOpen={showInfo} onClose={() => setShowInfo(false)} plan={plan} jobs={jobs} onSave={(patch) => change(patch)} />
 
       {/* Tabs + ตัวเลือกผัง (ผังระบบ/ผังวาง) อยู่แถวเดียวกัน ประหยัดที่ */}
-      <div className="flex items-center gap-3 flex-wrap">
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex items-end gap-x-6 gap-y-3 flex-wrap border-b border-gray-200">
+      <div className="flex gap-6 overflow-x-auto [scrollbar-width:none]">
         {([['items', `รายการอุปกรณ์ (${plan.items.length})`], ['diagrams', `ผังระบบ (${plan.diagrams.length})`], ['layouts', `ผังวาง 3D (${layouts.length})`]] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+            className={`shrink-0 whitespace-nowrap border-b-2 pb-3 text-base transition-colors ${tab === key ? 'border-brand font-bold text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`}
           >
             {label}
           </button>
         ))}
       </div>
         {tab === 'diagrams' ? (
-          <div className="flex items-center justify-end gap-2 flex-wrap flex-1 min-w-0">
-            {activeDiagram && <span className="text-xs text-gray-400 mr-auto">{activeDiagram.nodes.length} อุปกรณ์ · {activeDiagram.edges.length} สาย</span>}
+          <div className="flex items-center justify-end gap-2 flex-wrap flex-1 min-w-0 pb-2">
+            {activeDiagram && <span className="text-sm text-gray-500 mr-auto">{activeDiagram.nodes.length} อุปกรณ์ · {activeDiagram.edges.length} สาย</span>}
             {(() => {
               const switchers = activeDiagram?.nodes.filter((n) => n.category === 'switcher' && n.inputs.length > 0) ?? []
               if (switchers.length === 0) return null
@@ -583,16 +566,16 @@ function PlanEditor() {
                 <div className="relative">
                   <button
                     onClick={() => (switchers.length === 1 ? setAtemFor(switchers[0].id) : setAtemMenu((v) => !v))}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium bg-gray-900 text-white hover:bg-gray-800 transition-colors"
+                    className="btn btn-line px-3.5"
                   >
                     <ArrowDownTrayIcon className="w-4 h-4" /> Download XML ATEM
                   </button>
                   {atemMenu && switchers.length > 1 && (
                     <div className="absolute right-0 mt-1 z-20 w-64 bg-white border border-gray-200 rounded-xl shadow-lg py-1">
-                      <p className="px-3 py-1.5 text-[11px] text-gray-400">เลือกสวิตเชอร์</p>
+                      <p className="px-3 py-1.5 text-sm text-gray-500">เลือกสวิตเชอร์</p>
                       {switchers.map((n) => (
                         <button key={n.id} onClick={() => { setAtemFor(n.id); setAtemMenu(false) }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50">
-                          {n.label}{n.sub && <span className="block text-[11px] text-gray-400 truncate">{n.sub}</span>}
+                          {n.label}{n.sub && <span className="block text-sm text-gray-500 truncate">{n.sub}</span>}
                         </button>
                       ))}
                     </div>
@@ -604,25 +587,25 @@ function PlanEditor() {
               <button
                 key={d.id}
                 onClick={() => setActiveDiagramId(d.id)}
-                className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
-                  activeDiagram?.id === d.id ? 'bg-brand text-white border-brand' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                className={`h-9 px-3 rounded-lg text-sm font-medium border transition-colors ${
+                  activeDiagram?.id === d.id ? 'bg-ink text-white border-ink' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
                 }`}
               >
                 {d.name || 'ไม่มีชื่อ'}
               </button>
             ))}
             {plan.diagrams.length > 1 && (
-              <button onClick={() => setConfirmMerge(true)} className="px-3 py-1 rounded-full text-sm font-medium border border-dashed border-amber-400 text-amber-700 hover:bg-amber-50 transition-colors">
+              <button onClick={() => setConfirmMerge(true)} className="btn btn-line px-3.5">
                 รวมเป็นผังเดียว
               </button>
             )}
             {activeDiagram && (
               <>
-                <span className="text-xs font-semibold text-gray-500 ml-2">ชื่อผัง</span>
+                <span className="text-sm text-gray-500 ml-2">ชื่อผัง</span>
                 <input
                   value={activeDiagram.name}
                   onChange={(e) => updateDiagram({ ...activeDiagram, name: e.target.value })}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm w-40 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  className="field field-sm w-40"
                 />
                 <button onClick={() => setDeleteDiagram(activeDiagram)} title="ลบผังนี้" className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                   <TrashIcon className="w-4 h-4" />
@@ -631,29 +614,29 @@ function PlanEditor() {
             )}
           </div>
         ) : tab === 'layouts' ? (
-          <div className="flex items-center justify-end gap-2 flex-wrap flex-1 min-w-0">
-            {activeLayout && <span className="text-xs text-gray-400 mr-auto">{activeLayout.venue.name} · {activeLayout.objects.length} ชิ้น</span>}
+          <div className="flex items-center justify-end gap-2 flex-wrap flex-1 min-w-0 pb-2">
+            {activeLayout && <span className="text-sm text-gray-500 mr-auto">{activeLayout.venue.name} · {activeLayout.objects.length} ชิ้น</span>}
             {layouts.map((l) => (
               <button
                 key={l.id}
                 onClick={() => setActiveLayoutId(l.id)}
-                className={`px-3 py-1 rounded-full text-sm font-medium border transition-colors ${
-                  activeLayout?.id === l.id ? 'bg-brand text-white border-brand' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                className={`h-9 px-3 rounded-lg text-sm font-medium border transition-colors ${
+                  activeLayout?.id === l.id ? 'bg-ink text-white border-ink' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
                 }`}
               >
                 {l.name || 'ไม่มีชื่อ'}
               </button>
             ))}
-            <button onClick={addLayout} className="flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border border-dashed border-gray-300 text-gray-600 hover:border-brand hover:text-brand transition-colors">
+            <button onClick={addLayout} className="btn btn-line px-3.5">
               <PlusIcon className="w-4 h-4" /> เพิ่มผังวาง
             </button>
             {activeLayout && (
               <>
-                <span className="text-xs font-semibold text-gray-500 ml-2">ชื่อผัง</span>
+                <span className="text-sm text-gray-500 ml-2">ชื่อผัง</span>
                 <input
                   value={activeLayout.name}
                   onChange={(e) => updateLayout({ ...activeLayout, name: e.target.value })}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm w-40 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  className="field field-sm w-40"
                 />
                 <button onClick={() => setDeleteLayout(activeLayout)} title="ลบผังนี้" className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                   <TrashIcon className="w-4 h-4" />
@@ -667,11 +650,11 @@ function PlanEditor() {
       {tab === 'items' ? (
         <div className="space-y-5">
         {conflicts.length > 0 && (
-          <div className="flex gap-3 px-5 py-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-800">
-            <ExclamationTriangleIcon className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="flex gap-3 border-l-2 border-red-600 pl-4 text-sm text-gray-700">
+            <ExclamationTriangleIcon className="w-5 h-5 shrink-0 mt-0.5 text-red-600" />
             <div className="space-y-1">
-              <p className="font-semibold">อุปกรณ์ {conflicts.length} รายการถูกใช้ในงานอื่นที่วันชนกัน</p>
-              <ul className="text-xs space-y-0.5">
+              <p className="text-base font-bold text-red-700">อุปกรณ์ {conflicts.length} รายการถูกใช้ในงานอื่นที่วันชนกัน</p>
+              <ul className="space-y-1">
                 {conflicts.map((c) => (
                   <li key={c.item.id}>
                     <b>{c.item.name}</b> ต้องการ {c.need} แต่ว่าง {c.available}{c.day && plan.endDate && plan.endDate !== plan.date ? ` (วันที่ ${formatDatePill(c.day)})` : ''} —{' '}
@@ -679,32 +662,32 @@ function PlanEditor() {
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-red-700/80">แก้ได้โดยลดจำนวน, เปลี่ยนวันที่, กำหนดวันใช้ของแถวนั้น (ถ้าไม่ได้ใช้ทั้งงาน), เอาออกจากอีกแผน หรือใช้ของเช่า/พาร์ทเนอร์แทน</p>
+              <p className="text-gray-500">แก้ได้โดยลดจำนวน, เปลี่ยนวันที่, กำหนดวันใช้ของแถวนั้น (ถ้าไม่ได้ใช้ทั้งงาน), เอาออกจากอีกแผน หรือใช้ของเช่า/พาร์ทเนอร์แทน</p>
             </div>
           </div>
         )}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-4 border-b border-gray-100">
-            <div className="flex gap-4 text-sm text-gray-600">
+        <div className="panel">
+          <div className="flex items-center justify-between gap-3 flex-wrap py-4">
+            <div className="flex gap-5 text-base text-gray-600">
               <span>จัดแล้ว <b className="text-gray-900">{packed}/{plan.items.length}</b></span>
               <span>เก็บกลับ <b className="text-gray-900">{returned}/{plan.items.length}</b></span>
             </div>
             <div className="flex gap-2">
-              <button onClick={addExternalItem} className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">
+              <button onClick={addExternalItem} className="btn btn-quiet px-3.5">
                 <PlusIcon className="w-4 h-4" /> ของเช่า (พิมพ์เอง)
               </button>
-              <button onClick={() => setShowPicker(true)} className="flex items-center gap-1.5 px-3.5 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors">
-                <PlusIcon className="w-4 h-4" /> เลือกอุปกรณ์ (บริษัท / เช่า / พาร์ทเนอร์)
+              <button onClick={() => setShowPicker(true)} className="btn btn-primary px-3.5">
+                <PlusIcon className="w-4 h-4" /> เลือกอุปกรณ์
               </button>
             </div>
           </div>
           {(() => {
             const owners = ownerCounts(plan.items.map(itemOwner))
             if (owners.length < 2) return null
-            const chip = (active: boolean) => `shrink-0 px-3 py-1 rounded-full text-xs font-medium border transition-colors ${active ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`
+            const chip = (active: boolean) => `shrink-0 h-9 px-3 rounded-lg text-sm font-medium border transition-colors ${active ? 'bg-ink text-white border-ink' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`
             return (
-              <div className="flex items-center gap-1.5 overflow-x-auto px-5 py-2.5 border-b border-gray-100 [scrollbar-width:none]">
-                <span className="shrink-0 text-xs text-gray-400 mr-1">เจ้าของ</span>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-3 [scrollbar-width:none]">
+                <span className="shrink-0 text-sm text-gray-500 mr-1">เจ้าของ</span>
                 <button onClick={() => setOwnerFilter(null)} className={chip(ownerFilter == null)}>ทั้งหมด {plan.items.length}</button>
                 {owners.map((o) => (
                   <button key={o.key || '_none'} onClick={() => setOwnerFilter(o.key)} className={chip(ownerFilter === o.key)}>
@@ -721,17 +704,17 @@ function PlanEditor() {
           <PlanExtraCosts costs={plan.extraCosts ?? []} onChange={(extraCosts) => change({ extraCosts })} categoryNames={categoryNames} vendorOptions={knownVendors} />
 
           {rental.total > 0 && (
-            <div className="px-5 py-4 rounded-2xl border border-amber-200 bg-amber-50/60 flex items-center gap-x-6 gap-y-2 flex-wrap text-sm">
+            <div className="border-t-2 border-ink pt-5 flex items-center gap-x-8 gap-y-3 flex-wrap text-sm">
               <div>
-                <p className="text-xs text-gray-500">ต้นทุนของแผนรวม (ก่อน VAT)</p>
-                <p className="text-xl font-bold text-gray-900 tabular-nums">{formatCurrency(rental.total)}</p>
+                <p className="text-sm text-gray-500">ต้นทุนของแผนรวม (ก่อน VAT)</p>
+                <p className="text-3xl font-bold text-gray-900 tabular-nums">{formatCurrency(rental.total)}</p>
               </div>
-              <div className="text-xs text-gray-600 space-y-0.5">
+              <div className="text-sm text-gray-600 space-y-0.5">
                 <p>ค่าเช่าอุปกรณ์ <b className="tabular-nums">{formatCurrency(rental.rental)}</b> · ค่าใช้จ่ายอื่น <b className="tabular-nums">{formatCurrency(rental.extra)}</b></p>
                 <p>ลงบัญชีแล้ว <b className="tabular-nums">{formatCurrency(rental.recorded)}</b></p>
                 <p>ยังไม่ลงบัญชี <b className="tabular-nums">{formatCurrency(rental.pending)}</b></p>
               </div>
-              <div className="flex-1 min-w-[200px] text-xs">
+              <div className="flex-1 min-w-[200px] text-sm">
                 {!plan.jobId
                   ? <p className="text-amber-700">ยังไม่ได้ผูกแผนกับงาน — ต้นทุนนี้จะไม่ถูกนับเข้างานใด เลือก “งาน” ด้านบนก่อน</p>
                   : <p className="text-gray-500">นับเป็นต้นทุนของงาน “{plan.jobTitle}” ในหน้าต้นทุนต่อโปรเจกต์แล้ว</p>}
@@ -740,7 +723,7 @@ function PlanEditor() {
               <button
                 onClick={() => setConfirmRecord(true)}
                 disabled={recording || rental.pending <= 0}
-                className="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition-colors disabled:opacity-40"
+                className="btn btn-primary"
               >
                 {recording ? 'กำลังลงบัญชี...' : 'ลงบัญชีเป็นรายจ่าย'}
               </button>
@@ -754,8 +737,8 @@ function PlanEditor() {
               <LayoutEditor key={`${activeLayout.id}-${agentApplied}`} planId={plan.id} layout={activeLayout} onChange={updateLayout} planItems={plan.items} onRequestAdd={() => setShowPicker(true)} />
             </>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
-              <p className="text-gray-400 text-sm">ยังไม่มีผังวาง 3D — กด “เพิ่มผังวาง” แล้วเลือกสถานที่ (เช่น Impact Arena) เพื่อเริ่มวางกล้อง</p>
+            <div className="py-16 text-center">
+              <p className="text-gray-500 text-base">ยังไม่มีผังวาง 3D — กด “เพิ่มผังวาง” แล้วเลือกสถานที่ (เช่น Impact Arena) เพื่อเริ่มวางกล้อง</p>
             </div>
           )}
         </div>
@@ -773,9 +756,9 @@ function PlanEditor() {
               />
             </>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
-              <p className="text-gray-400 text-sm">ยังไม่มีผังระบบ — ภาพ เสียง ส่งจอ FOH และ Intercom อยู่ในผังเดียวกัน</p>
-              <button onClick={addDiagram} className="mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-sm font-medium border border-dashed border-gray-300 text-gray-600 hover:border-brand hover:text-brand transition-colors">
+            <div className="py-16 text-center">
+              <p className="text-gray-500 text-base">ยังไม่มีผังระบบ — ภาพ เสียง ส่งจอ FOH และ Intercom อยู่ในผังเดียวกัน</p>
+              <button onClick={addDiagram} className="btn btn-line mt-4">
                 <PlusIcon className="w-4 h-4" /> เริ่มวาดผังระบบ
               </button>
             </div>
@@ -943,7 +926,7 @@ export default function EquipmentPlanEditPage() {
 function InfoField({ label, children, wide, full }: { label: string; children: React.ReactNode; wide?: boolean; full?: boolean }) {
   return (
     <div className={full ? 'col-span-2 md:col-span-4' : wide ? 'col-span-2' : ''}>
-      <dt className="text-xs font-semibold text-gray-500">{label}</dt>
+      <dt className="text-sm text-gray-500">{label}</dt>
       <dd className="mt-0.5 text-gray-900">{children}</dd>
     </div>
   )

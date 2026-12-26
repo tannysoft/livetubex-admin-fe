@@ -146,7 +146,7 @@ function SharedPlanPage({ via }: { via: 'link' | 'liff' }) {
           <div className="flex justify-center mb-8"><Logo width={170} height={26} href="" /></div>
           <form
             onSubmit={(e) => { e.preventDefault(); void load(password) }}
-            className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4"
+            className="bg-white rounded-3xl border border-gray-200 p-5 space-y-4"
           >
             <div className="flex items-center gap-3">
               <span className="w-10 h-10 rounded-full bg-brand-soft text-brand flex items-center justify-center shrink-0">
@@ -164,14 +164,14 @@ function SharedPlanPage({ via }: { via: 'link' | 'liff' }) {
               autoComplete="current-password"
               autoFocus
               placeholder="รหัสผ่าน"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 text-base focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field"
             />
             {notice && !error && <p className="text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{notice}</p>}
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button
               type="submit"
               disabled={loading || !password}
-              className="w-full py-3 bg-brand text-white font-medium rounded-xl active:bg-brand-dark disabled:opacity-50"
+              className="btn btn-primary h-12 w-full"
             >
               {loading ? 'กำลังเปิด…' : 'เปิดดูแผน'}
             </button>
@@ -292,7 +292,7 @@ function ItemsTab({ plan }: { plan: SharedPlan }) {
   return (
     <div className="px-3 py-3 space-y-3 lg:px-6 lg:py-4">
       {(info.length > 0 || hasRecordings || plan.notes) && (
-        <section className="bg-white rounded-2xl border border-gray-100 px-4 py-3 space-y-1.5 text-sm lg:flex lg:flex-wrap lg:gap-x-8 lg:gap-y-1 lg:space-y-0">
+        <section className="bg-white rounded-3xl border border-gray-200 px-4 py-3 space-y-1.5 text-sm lg:flex lg:flex-wrap lg:gap-x-8 lg:gap-y-1 lg:space-y-0">
           {info.map((r) => (
             <p key={r.label}><span className="text-gray-500">{r.label}:</span> <b className="font-semibold">{r.value}</b></p>
           ))}
@@ -313,7 +313,7 @@ function ItemsTab({ plan }: { plan: SharedPlan }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาอุปกรณ์"
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-white text-base focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="field pl-9"
           />
         </label>
         <div className="flex rounded-xl border border-gray-200 bg-white p-0.5 text-xs font-medium shrink-0">
@@ -321,7 +321,7 @@ function ItemsTab({ plan }: { plan: SharedPlan }) {
             <button
               key={id}
               onClick={() => setGroupBy(id)}
-              className={`px-3 py-2 rounded-lg ${groupBy === id ? 'bg-brand-soft text-gray-900' : 'text-gray-500'}`}
+              className={`px-3 py-2 rounded-lg ${groupBy === id ? 'bg-ink text-white' : 'text-gray-500'}`}
             >
               {label}
             </button>
@@ -337,7 +337,7 @@ function ItemsTab({ plan }: { plan: SharedPlan }) {
             <button
               key={o.key ?? '*'}
               onClick={() => setOwner(o.key)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-sm border ${owner === o.key ? 'bg-brand text-white border-brand' : 'bg-white text-gray-600 border-gray-200'}`}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-sm border ${owner === o.key ? 'bg-ink text-white border-ink' : 'bg-white text-gray-600 border-gray-200'}`}
             >
               {o.label} <span className={owner === o.key ? 'text-white/80' : 'text-gray-400'}>{o.count}</span>
             </button>
@@ -349,7 +349,7 @@ function ItemsTab({ plan }: { plan: SharedPlan }) {
       {/* desktop: กลุ่มเรียงเป็นคอลัมน์ (masonry) ใช้ความกว้างแทนการเลื่อนยาว */}
       <div className="space-y-3 lg:space-y-0 lg:columns-2 2xl:columns-3 lg:gap-3">
       {groups.map((g) => (
-        <section key={g.title} className="bg-white rounded-2xl border border-gray-100 overflow-hidden lg:break-inside-avoid lg:mb-3">
+        <section key={g.title} className="bg-white rounded-3xl border border-gray-200 overflow-hidden lg:break-inside-avoid lg:mb-3">
           <h2 className="px-4 py-2.5 text-sm font-semibold bg-gray-50/80 border-b border-gray-100 flex justify-between">
             <span>{g.title}</span>
             <span className="text-gray-400 font-normal">{g.rows.reduce((s, r) => s + (r.item.quantity || 0), 0)} ชิ้น</span>
@@ -462,7 +462,7 @@ function Chips<T extends { id: string; name: string }>({ list, active, onPick }:
         <button
           key={d.id}
           onClick={() => onPick(d.id)}
-          className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border ${d.id === active ? 'bg-brand text-white border-brand' : 'bg-white text-gray-600 border-gray-200'}`}
+          className={`shrink-0 px-3.5 py-1.5 rounded-full text-sm border ${d.id === active ? 'bg-ink text-white border-ink' : 'bg-white text-gray-600 border-gray-200'}`}
         >
           {d.name}
         </button>
@@ -501,7 +501,7 @@ function DiagramsTab({ diagrams }: { diagrams: PlanDiagram[] }) {
       {atemNode && <AtemExportModal key={atemNode.id} isOpen onClose={() => setAtemFor(null)} diagram={diagram} switcher={atemNode} />}
       <div className="px-3 pt-2 lg:px-6">
         {/* key = รีเซ็ตซูมเมื่อเปลี่ยนผัง · ผังใหญ่ซูมได้ลึกขึ้น · desktop หัวเตี้ยกว่า ผังได้ความสูงเพิ่ม */}
-        <ZoomPan key={diagram.id} maxScale={Math.max(6, b.w / 250)} className="h-[calc(100dvh-190px)] lg:h-[calc(100dvh-150px)] min-h-[360px] bg-white rounded-2xl border border-gray-100">
+        <ZoomPan key={diagram.id} maxScale={Math.max(6, b.w / 250)} className="h-[calc(100dvh-190px)] lg:h-[calc(100dvh-150px)] min-h-[360px] bg-white rounded-3xl border border-gray-200">
           <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} preserveAspectRatio="xMidYMid meet" className="w-full h-full">
             <DiagramGraph diagram={diagram} />
           </svg>
@@ -524,7 +524,7 @@ function DiagramsTab({ diagrams }: { diagrams: PlanDiagram[] }) {
       )}
       </div>
       {longNotes.length > 0 && (
-        <section className="mx-3 lg:mx-6 mb-4 bg-white rounded-2xl border border-gray-100 px-4 py-3 text-sm space-y-1.5">
+        <section className="mx-3 lg:mx-6 mb-4 bg-white rounded-3xl border border-gray-200 px-4 py-3 text-sm space-y-1.5">
           <h3 className="font-semibold text-gray-900">หมายเหตุฉบับเต็ม</h3>
           <div className="space-y-1.5 lg:space-y-0 lg:columns-2 lg:gap-8">
             {longNotes.map((n) => <p key={n.id} className="whitespace-pre-wrap text-gray-700 lg:break-inside-avoid lg:mb-1.5"><b>{n.label}:</b> {n.note}</p>)}
@@ -564,7 +564,7 @@ function LayoutsTab({ layouts, shareId, password }: { layouts: PlanLayout[]; sha
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex rounded-xl border border-gray-200 bg-white p-0.5 text-xs font-medium w-fit">
             {([['top', 'มุมบน'], ['perspective', 'มุมเอียง']] as const).map(([id, label]) => (
-              <button key={id} onClick={() => setView(id)} className={`px-4 py-2 rounded-lg ${view === id ? 'bg-brand-soft text-gray-900' : 'text-gray-500'}`}>{label}</button>
+              <button key={id} onClick={() => setView(id)} className={`px-4 py-2 rounded-lg ${view === id ? 'bg-ink text-white' : 'text-gray-500'}`}>{label}</button>
             ))}
           </div>
           <button
@@ -590,7 +590,7 @@ function LayoutsTab({ layouts, shareId, password }: { layouts: PlanLayout[]; sha
           labelScale={LABEL_SCALE[labelSize]}
           realistic={realistic}
           loadModel={loadModel}
-          className="h-[calc(100dvh-230px)] lg:h-[calc(100dvh-190px)] min-h-[320px] bg-white rounded-2xl border border-gray-100"
+          className="h-[calc(100dvh-230px)] lg:h-[calc(100dvh-190px)] min-h-[320px] bg-white rounded-3xl border border-gray-200"
         />
         <p className="text-[11px] text-gray-400 text-center">
           {view === 'top' ? 'ลากเพื่อเลื่อน' : 'ลากเพื่อหมุน · 2 นิ้วเพื่อเลื่อน'} · บีบ/ล้อเมาส์เพื่อซูม · {layout.venue.name} · ขนาดสถานที่เป็นค่าประมาณ ใช้ดูตำแหน่งคร่าวๆ

@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -287,7 +288,7 @@ export default function ReportPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">รายงานการจ่ายเงิน</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายงานการจ่ายเงิน</h1>
           <p className="text-gray-500 mt-1">
             สรุปการจ่ายเงินรายเดือน
             {settingPeriod && (
@@ -303,7 +304,7 @@ export default function ReportPage() {
           <button
             onClick={handleSend}
             disabled={sending}
-            className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors shadow-md shadow-brand-tint disabled:opacity-60"
+            className="btn btn-primary shadow-md shadow-brand-tint"
           >
             <EnvelopeIcon className="w-4 h-4" />
             {sending ? 'กำลังส่ง...' : `ส่งอีเมลสรุป (${selectedCount} รายการ)`}
@@ -370,7 +371,7 @@ export default function ReportPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหาชื่อ / ชื่อเล่น"
-            className="w-56 pl-9 pr-8 py-2 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            className="field w-56 pl-9 pr-8 py-2"
           />
           {search && (
             <button
@@ -392,7 +393,7 @@ export default function ReportPage() {
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+            <div key={i} className="card p-5 space-y-3">
               <Skeleton className="h-5 w-48 rounded-md" />
               <Skeleton className="h-4 w-full rounded-md" />
               <Skeleton className="h-4 w-3/4 rounded-md" />
@@ -400,7 +401,7 @@ export default function ReportPage() {
           ))}
         </div>
       ) : groups.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
+        <div className="card py-16 text-center">
           <EnvelopeIcon className="w-10 h-10 text-gray-300 mx-auto" />
           <p className="text-gray-400 text-sm mt-3">{query && filtered.length > 0 ? `ไม่พบชื่อ "${search.trim()}" ในช่วงเวลานี้` : 'ไม่มีรายการที่จ่ายแล้วในช่วงเวลานี้'}</p>
         </div>
@@ -419,10 +420,11 @@ export default function ReportPage() {
             const selectedNet = r2(pmts.filter((p) => selected.has(p.id)).reduce((s, p) => s + paymentTax(p).net, 0))
 
             return (
-              <div key={fid} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div key={fid} className="panel">
                 {/* Freelancer header */}
                 <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-50">
                   <FormCheckbox size="sm" checked={allGroupSelected} onChange={() => toggleGroup(fid, pmts)} />
+                  <FreelancerAvatar freelancer={freelancer} className="h-11 w-11 rounded-full text-base" />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-gray-900">{freelancer.name}</p>
                     <p className="text-xs text-gray-400 mt-0.5 truncate">

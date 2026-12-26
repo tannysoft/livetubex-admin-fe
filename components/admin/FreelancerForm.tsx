@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Switch } from '@headlessui/react'
+import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
 import { getPositions } from '@/lib/firebase-utils'
 import type { Freelancer, Position } from '@/lib/types'
@@ -103,18 +104,16 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
   }
 
   const inputBaseCls =
-    'px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
+    'field w-auto'
   const inputCls = `w-full ${inputBaseCls}`
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
-  const errorCls = 'text-xs text-red-500 mt-1'
+  const labelCls = 'field-label'
+  const errorCls = 'field-error'
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-        {/* คำนำหน้า + ชื่อ — flex + w-full on sibling overflows grid; use flex-1 min-w-0 */}
+    <form onSubmit={handleSubmit(handleFormSubmit)}>
+      <FormSection title="ข้อมูลส่วนตัว">
         <div className="min-w-0">
-          <label className={labelCls}>ชื่อ *</label>
+          <label className={labelCls}>ชื่อ <span className="req">*</span></label>
           <div className="flex min-w-0 gap-2">
             <Controller
               name="namePrefix"
@@ -125,7 +124,7 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
                   value={field.value}
                   onChange={field.onChange}
                   options={namePrefixOptions}
-                  buttonClassName="w-28 shrink-0"
+                  buttonClassName="w-28"
                 />
               )}
             />
@@ -137,10 +136,8 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
           </div>
           {errors.firstName && <p className={errorCls}>{errors.firstName.message}</p>}
         </div>
-
-        {/* นามสกุล */}
         <div className="min-w-0">
-          <label className={labelCls}>นามสกุล *</label>
+          <label className={labelCls}>นามสกุล <span className="req">*</span></label>
           <input
             {...register('lastName', { required: 'กรุณากรอกนามสกุล' })}
             className={inputCls}
@@ -148,25 +145,22 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
           />
           {errors.lastName && <p className={errorCls}>{errors.lastName.message}</p>}
         </div>
-
-        {/* ชื่อเล่น */}
         <div className="min-w-0">
           <label className={labelCls}>ชื่อเล่น</label>
           <input {...register('nickname')} className={inputCls} placeholder="เช่น ต้น" maxLength={40} />
         </div>
-
         <div>
-          <label className={labelCls}>เบอร์โทรศัพท์ *</label>
+          <label className={labelCls}>เบอร์โทรศัพท์ <span className="req">*</span></label>
           <input {...register('phone')} className={inputCls} placeholder="0812345678" type="tel" />
           {errors.phone && <p className={errorCls}>{errors.phone.message}</p>}
         </div>
-
         <div>
           <label className={labelCls}>อีเมล</label>
           <input {...register('email')} className={inputCls} placeholder="email@example.com" type="email" />
           {errors.email && <p className={errorCls}>{errors.email.message}</p>}
         </div>
-
+      </FormSection>
+      <FormSection title="งานและค่าตัว" hint="ใช้เติมให้อัตโนมัติตอนขอเบิกเงิน">
         <div>
           <label className={labelCls}>ตำแหน่งงาน</label>
           <Controller
@@ -186,9 +180,8 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
               />
             )}
           />
-          <p className="text-xs text-gray-400 mt-1">เป็นค่าตั้งต้นตอนขอเบิกเงินใน LINE</p>
+          <p className="field-hint">เป็นค่าตั้งต้นตอนขอเบิกเงินใน LINE</p>
         </div>
-
         <div>
           <label className={labelCls}>ราคาต่อคิว (บาท)</label>
           <input
@@ -199,57 +192,8 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
             placeholder="ไม่ระบุ"
             className={`${inputCls} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
           />
-          {errors.ratePerQueue ? <p className={errorCls}>{errors.ratePerQueue.message}</p> : <p className="text-xs text-gray-400 mt-1">ใส่ไว้ = เติมให้ในฟอร์มเบิกอัตโนมัติ (แก้ตอนเบิกได้)</p>}
+          {errors.ratePerQueue ? <p className={errorCls}>{errors.ratePerQueue.message}</p> : <p className="field-hint">ใส่ไว้ = เติมให้ในฟอร์มเบิกอัตโนมัติ (แก้ตอนเบิกได้)</p>}
         </div>
-
-        <div>
-          <label className={labelCls}>ธนาคาร *</label>
-          <Controller
-            name="bankName"
-            control={control}
-            rules={{ required: 'กรุณาเลือกธนาคาร' }}
-            render={({ field }) => (
-              <FormListbox
-                value={field.value}
-                onChange={field.onChange}
-                options={bankListboxOptions}
-                placeholder="-- เลือกธนาคาร --"
-                buttonClassName={inputCls}
-                invalid={!!errors.bankName}
-              />
-            )}
-          />
-          {errors.bankName && <p className={errorCls}>{errors.bankName.message}</p>}
-        </div>
-
-        <div>
-          <label className={labelCls}>เลขบัญชีธนาคาร *</label>
-          <input {...register('bankAccount')} className={inputCls} placeholder="000-0-00000-0" />
-          {errors.bankAccount && <p className={errorCls}>{errors.bankAccount.message}</p>}
-        </div>
-
-        <div>
-          <label className={labelCls}>Line User ID</label>
-          <input
-            {...register('lineUserId')}
-            className={`${inputCls} ${isEditMode ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
-            placeholder="U1234..."
-            readOnly={isEditMode}
-          />
-          {isEditMode && <p className="text-xs text-gray-400 mt-1">Line User ID ไม่สามารถแก้ไขได้</p>}
-        </div>
-
-        <div>
-          <label className={labelCls}>Line Display Name</label>
-          <input
-            {...register('lineDisplayName')}
-            className={`${inputCls} ${isEditMode ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
-            placeholder="ชื่อใน Line"
-            readOnly={isEditMode}
-          />
-          {isEditMode && <p className="text-xs text-gray-400 mt-1">Line Display Name ไม่สามารถแก้ไขได้</p>}
-        </div>
-
         <div className="sm:col-span-2 flex items-center gap-3">
           <Controller
             name="isActive"
@@ -269,25 +213,56 @@ export default function FreelancerForm({ defaultValues, onSubmit, onCancel, isLo
             Active (สามารถรับงานได้)
           </label>
         </div>
-      </div>
-
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
-        >
-          ยกเลิก
-        </button>
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
-        >
-          {isLoading && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-          บันทึก
-        </button>
-      </div>
+      </FormSection>
+      <FormSection title="บัญชีรับเงิน">
+        <div>
+          <label className={labelCls}>ธนาคาร <span className="req">*</span></label>
+          <Controller
+            name="bankName"
+            control={control}
+            rules={{ required: 'กรุณาเลือกธนาคาร' }}
+            render={({ field }) => (
+              <FormListbox
+                value={field.value}
+                onChange={field.onChange}
+                options={bankListboxOptions}
+                placeholder="-- เลือกธนาคาร --"
+                buttonClassName={inputCls}
+                invalid={!!errors.bankName}
+              />
+            )}
+          />
+          {errors.bankName && <p className={errorCls}>{errors.bankName.message}</p>}
+        </div>
+        <div>
+          <label className={labelCls}>เลขบัญชีธนาคาร <span className="req">*</span></label>
+          <input {...register('bankAccount')} className={inputCls} placeholder="000-0-00000-0" />
+          {errors.bankAccount && <p className={errorCls}>{errors.bankAccount.message}</p>}
+        </div>
+      </FormSection>
+      <FormSection title="LINE">
+        <div>
+          <label className={labelCls}>Line User ID</label>
+          <input
+            {...register('lineUserId')}
+            className={`${inputCls} ${isEditMode ? 'text-gray-500 cursor-not-allowed' : ''}`}
+            placeholder="U1234..."
+            readOnly={isEditMode}
+          />
+          {isEditMode && <p className="field-hint">Line User ID ไม่สามารถแก้ไขได้</p>}
+        </div>
+        <div>
+          <label className={labelCls}>Line Display Name</label>
+          <input
+            {...register('lineDisplayName')}
+            className={`${inputCls} ${isEditMode ? 'text-gray-500 cursor-not-allowed' : ''}`}
+            placeholder="ชื่อใน Line"
+            readOnly={isEditMode}
+          />
+          {isEditMode && <p className="field-hint">Line Display Name ไม่สามารถแก้ไขได้</p>}
+        </div>
+      </FormSection>
+      <FormActions onCancel={onCancel} saving={isLoading} />
     </form>
   )
 }

@@ -43,7 +43,7 @@ type Drag =
 // หมวดที่ปกติไม่ได้อยู่ในผังสัญญาณ — ข้ามตอนกด "วางทุกชิ้น"
 const NON_SIGNAL = new Set(['cable', 'support', 'lens', 'lighting'])
 
-const inputCls = 'w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field py-2'
 
 export default function DiagramEditor({ diagram, onChange, planItems, equipmentById, onRequestAdd }: DiagramEditorProps) {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -372,7 +372,7 @@ export default function DiagramEditor({ diagram, onChange, planItems, equipmentB
   return (
     <div className="flex flex-col lg:flex-row gap-4">
       {/* Canvas */}
-      <div className="relative flex-1 min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel relative flex-1 min-w-0">
         <svg
           ref={svgRef}
           className="block w-full h-[68vh] min-h-[420px] touch-none select-none"
@@ -444,7 +444,7 @@ export default function DiagramEditor({ diagram, onChange, planItems, equipmentB
       </div>
 
       {/* Side panel */}
-      <div className="w-full lg:w-80 shrink-0 bg-white rounded-2xl border border-gray-100 shadow-sm p-4 lg:h-[68vh] lg:min-h-[420px] overflow-y-auto">
+      <div className="card w-full lg:w-80 shrink-0 p-4 lg:h-[68vh] lg:min-h-[420px] overflow-y-auto">
         {multi.length > 1 ? (
           <div className="space-y-3">
             <PanelHeader title={`เลือก ${multi.length} กล่อง`} onClose={clearSelection} />
@@ -524,7 +524,7 @@ export default function DiagramEditor({ diagram, onChange, planItems, equipmentB
             {selectedNode.category === 'switcher' && (
               <button
                 onClick={() => setAtemFor(selectedNode)}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors"
+                className="btn btn-line w-full"
               >
                 <ArrowDownTrayIcon className="w-4 h-4" /> Export ตั้งค่า ATEM (.xml)
               </button>

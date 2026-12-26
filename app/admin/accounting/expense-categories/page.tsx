@@ -132,13 +132,13 @@ export default function ExpenseCategoriesPage() {
     }
   }
 
-  const inputCls = 'px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+  const inputCls = 'field w-auto py-2'
 
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">หมวดค่าใช้จ่าย</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">หมวดค่าใช้จ่าย</h1>
           <p className="text-gray-500 mt-1">{items.length} หมวด — ใช้สำหรับจัดกลุ่ม Expense</p>
         </div>
         {items.length === 0 && !loading && (
@@ -183,7 +183,7 @@ export default function ExpenseCategoriesPage() {
       )}
 
       {/* Add */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="card p-5">
         <h2 className="text-sm font-semibold text-gray-700 mb-3">เพิ่มหมวดใหม่</h2>
         <div className="flex gap-3 flex-wrap">
           <input
@@ -205,7 +205,7 @@ export default function ExpenseCategoriesPage() {
           <button
             onClick={handleAdd}
             disabled={adding}
-            className="flex items-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60"
+            className="btn btn-primary"
           >
             <PlusIcon className="w-4 h-4" />
             {adding ? 'กำลังเพิ่ม...' : 'เพิ่ม'}
@@ -215,7 +215,7 @@ export default function ExpenseCategoriesPage() {
       </div>
 
       {/* List */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         {loading ? (
           <ul className="divide-y divide-gray-50">
             {Array.from({ length: 5 }).map((_, i) => (

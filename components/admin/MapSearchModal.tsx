@@ -38,7 +38,7 @@ export default function MapSearchModal({ initialQuery, onPick, onClose }: {
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); search() } }}
               placeholder="ชื่อสถานที่ หรือที่อยู่ เช่น อิมแพค อารีน่า"
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field pl-9 pr-3"
               autoFocus
             />
           </label>
@@ -65,7 +65,7 @@ export default function MapSearchModal({ initialQuery, onPick, onClose }: {
             <button
               type="button"
               onClick={() => { onPick(mapsSearchUrl(shown)); onClose() }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark"
+              className="btn btn-primary"
             >
               <MapPinIcon className="w-4 h-4" /> ใช้ตำแหน่งนี้
             </button>
@@ -85,7 +85,7 @@ export default function MapSearchModal({ initialQuery, onPick, onClose }: {
               onChange={(e) => setPasted(e.target.value)}
               placeholder="https://maps.app.goo.gl/..."
               inputMode="url"
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field flex-1 min-w-0 py-2"
             />
             <button type="button" onClick={() => { onPick(pastedOk, pastedPlace.name); onClose() }} disabled={!pastedOk} className="shrink-0 px-4 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">ใช้ลิงก์นี้</button>
           </div>

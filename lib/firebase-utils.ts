@@ -291,8 +291,14 @@ export async function updatePayment(id: string, data: Partial<Payment>): Promise
   await updateDoc(doc(db, 'payments', id), data)
 }
 
-export async function approvePayment(id: string, adminNotes?: string): Promise<void> {
+/** อนุมัติ + ค่าที่แอดมินปรับ (วัน/คิว/ยอด) เขียนครั้งเดียว — ไม่มีช่วงที่ยอดเปลี่ยนแล้วแต่ยังไม่อนุมัติ */
+export async function approvePayment(
+  id: string,
+  adminNotes?: string,
+  changes: Partial<Pick<Payment, 'workDates' | 'queueCount' | 'ratePerQueue' | 'amount'>> = {},
+): Promise<void> {
   await updateDoc(doc(db, 'payments', id), {
+    ...changes,
     status: 'approved',
     approvedAt: new Date().toISOString(),
     adminNotes: adminNotes || '',

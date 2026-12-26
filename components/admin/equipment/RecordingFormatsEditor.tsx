@@ -18,7 +18,7 @@ interface RecordingFormatsEditorProps {
   mainFormat?: VideoFormat
 }
 
-const inputCls = 'w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field py-2'
 
 /** format ไฟล์บันทึก — หลายรายการต่อแผน (PGM / ISO / สำรอง) */
 export default function RecordingFormatsEditor({ value, onChange, mainFormat }: RecordingFormatsEditorProps) {

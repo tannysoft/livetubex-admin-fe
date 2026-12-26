@@ -1,15 +1,19 @@
 import { AuthProvider } from '@/lib/auth-context'
 import AuthGuard from '@/components/admin/AuthGuard'
-import AdminSidebar from '@/components/admin/AdminSidebar'
+import AdminSidebar, { SectionTabs } from '@/components/admin/AdminSidebar'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <AuthGuard>
-        <div className="min-h-screen bg-gray-50 print:bg-white">
+        <div data-admin className="min-h-screen bg-white">
           <AdminSidebar />
-          <main className="lg:ml-64 print:ml-0 min-h-screen">
-            <div className="p-4 sm:p-6 lg:p-8 print:p-0">{children}</div>
+          <main className="min-h-screen lg:ml-24 print:ml-0">
+            {/* pb-24 บนมือถือ = เว้นที่ให้แถบเมนูล่าง */}
+            <div className="p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 print:p-0">
+              <SectionTabs />
+              {children}
+            </div>
           </main>
         </div>
       </AuthGuard>

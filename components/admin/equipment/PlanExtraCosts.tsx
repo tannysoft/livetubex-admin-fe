@@ -18,7 +18,7 @@ interface PlanExtraCostsProps {
   vendorOptions?: string[]
 }
 
-const cellInput = 'w-full px-2 py-1.5 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand disabled:bg-gray-50 disabled:text-gray-500'
+const cellInput = 'field field-sm disabled:bg-gray-50 disabled:text-gray-500'
 
 /** ค่าใช้จ่ายอื่นของงาน (รถตู้, ที่พัก, อาหาร…) — แยกจากรายการอุปกรณ์ จึงไม่ไปโผล่ในใบจัดของ */
 export default function PlanExtraCosts({ costs, onChange, categoryNames, vendorOptions = [] }: PlanExtraCostsProps) {
@@ -34,39 +34,39 @@ export default function PlanExtraCosts({ costs, onChange, categoryNames, vendorO
   const vendors = [...new Set([...costs.map((c) => c.vendor).filter((v): v is string => !!v), ...vendorOptions])].sort()
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-4 border-b border-gray-100">
+    <div className="panel">
+      <div className="flex items-center justify-between gap-3 flex-wrap py-4">
         <div>
-          <h2 className="font-semibold text-gray-900">ค่าใช้จ่ายอื่นของงาน</h2>
-          <p className="text-xs text-gray-500 mt-0.5">รถตู้ รถขนของ ที่พัก อาหาร ค่าทางด่วน ฯลฯ — ไม่แสดงในใบจัดของ</p>
+          <h2 className="text-lg font-bold text-gray-900">ค่าใช้จ่ายอื่นของงาน</h2>
+          <p className="text-sm text-gray-500 mt-0.5">รถตู้ รถขนของ ที่พัก อาหาร ค่าทางด่วน ฯลฯ — ไม่แสดงในใบจัดของ</p>
         </div>
-        <button onClick={add} className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">
+        <button onClick={add} className="btn btn-quiet px-3.5">
           <PlusIcon className="w-4 h-4" /> เพิ่มค่าใช้จ่าย
         </button>
       </div>
 
       {costs.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-400">ยังไม่มีค่าใช้จ่ายอื่น</p>
+        <p className="py-8 text-center text-sm text-gray-500">ยังไม่มีค่าใช้จ่ายอื่น</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[860px]">
             <thead>
-              <tr className="text-left text-xs font-semibold text-gray-500 border-b border-gray-100">
-                <th className="pl-5 pr-2 py-3">รายการ</th>
+              <tr className="text-left text-sm text-gray-500 border-b border-gray-200 [&>th]:font-normal [&>th]:whitespace-nowrap">
+                <th className="pl-0 pr-2 py-3">รายการ</th>
                 <th className="px-2 py-3 w-44">หมวดบัญชี</th>
                 <th className="px-2 py-3 w-[18%]">ผู้รับเงิน</th>
                 <th className="px-2 py-3 w-20 text-right">จำนวน</th>
                 <th className="px-2 py-3 w-32 text-right">ราคา/หน่วย</th>
                 <th className="px-2 py-3 w-28 text-right">รวม</th>
-                <th className="pr-5 w-32" />
+                <th className="pr-0 w-32" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-gray-100">
               {costs.map((c) => {
                 const locked = !!c.expenseId
                 return (
                   <tr key={c.id}>
-                    <td className="pl-5 pr-2 py-1.5">
+                    <td className="pl-0 pr-2 py-1.5">
                       <input className={cellInput} disabled={locked} value={c.description} placeholder="เช่น รถตู้ 2 คัน ไป-กลับ" onChange={(e) => patch(c.id, { description: e.target.value })} />
                     </td>
                     <td className="px-2 py-1.5">
@@ -76,7 +76,7 @@ export default function PlanExtraCosts({ costs, onChange, categoryNames, vendorO
                         disabled={locked}
                         // หมวดเดิมที่ถูกลบจากบัญชีไปแล้ว ยังต้องโชว์ได้
                         options={[...new Set([...categoryNames, c.categoryName])].map((n) => ({ value: n, label: n }))}
-                        buttonClassName="!py-1.5 !shadow-none"
+                        buttonClassName="field-sm !shadow-none"
                       />
                     </td>
                     <td className="px-2 py-1.5">
@@ -89,10 +89,10 @@ export default function PlanExtraCosts({ costs, onChange, categoryNames, vendorO
                       <input type="number" min={0} className={`${cellInput} text-right tabular-nums`} disabled={locked} value={c.unitCost || ''} placeholder="0" onChange={(e) => patch(c.id, { unitCost: Math.max(0, Number(e.target.value) || 0) })} />
                     </td>
                     <td className="px-2 py-1.5 text-right font-semibold tabular-nums text-gray-900">{formatCurrency(extraCostAmount(c))}</td>
-                    <td className="pr-5 py-1.5">
+                    <td className="pr-0 py-1.5">
                       <div className="flex items-center justify-end gap-1">
                         {locked && (
-                          <Link href={`/admin/accounting/expenses/new?id=${c.expenseId}`} className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-medium hover:underline whitespace-nowrap">
+                          <Link href={`/admin/accounting/expenses/new?id=${c.expenseId}`} className="text-green-700 text-sm font-medium underline underline-offset-4 whitespace-nowrap">
                             {c.expenseCode}
                           </Link>
                         )}

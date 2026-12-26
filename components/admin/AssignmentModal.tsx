@@ -64,7 +64,7 @@ export default function AssignmentModal({ isOpen, onClose, job, assignments, onR
     onRefresh()
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+  const inputCls = 'field py-2'
 
   return (
     <>
@@ -121,15 +121,15 @@ export default function AssignmentModal({ isOpen, onClose, job, assignments, onR
                     />
                   )}
                 />
-                {errors.freelancerId && <p className="text-xs text-red-500 mt-1">{errors.freelancerId.message}</p>}
+                {errors.freelancerId && <p className="field-error">{errors.freelancerId.message}</p>}
               </div>
               <div>
                 <input {...register('role')} className={inputCls} placeholder="หน้าที่ เช่น ช่างกล้อง" />
-                {errors.role && <p className="text-xs text-red-500 mt-1">{errors.role.message}</p>}
+                {errors.role && <p className="field-error">{errors.role.message}</p>}
               </div>
               <div>
                 <input type="number" {...register('fee', { valueAsNumber: true })} className={inputCls} placeholder="ค่าจ้าง (บาท)" min="0" />
-                {errors.fee && <p className="text-xs text-red-500 mt-1">{errors.fee.message}</p>}
+                {errors.fee && <p className="field-error">{errors.fee.message}</p>}
               </div>
               <div className="col-span-2">
                 <input {...register('notes')} className={inputCls} placeholder="หมายเหตุ (ถ้ามี)" />
@@ -139,7 +139,7 @@ export default function AssignmentModal({ isOpen, onClose, job, assignments, onR
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
+                className="btn btn-primary"
               >
                 {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                 เพิ่ม

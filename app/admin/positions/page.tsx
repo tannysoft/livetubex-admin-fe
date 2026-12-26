@@ -1,18 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import {
-  PlusIcon,
-  PencilIcon,
-  TrashIcon,
-  CheckIcon,
-  XMarkIcon,
-  BriefcaseIcon,
-} from '@heroicons/react/24/outline'
+import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { getPositions, createPosition, updatePosition, deletePosition } from '@/lib/firebase-utils'
 import type { Position } from '@/lib/types'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { SettingsHeader } from '@/components/admin/settings/SettingsUI'
 
 export default function PositionsPage() {
   const [positions, setPositions] = useState<Position[]>([])
@@ -23,7 +17,6 @@ export default function PositionsPage() {
   const [editName, setEditName] = useState('')
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Position | null>(null)
-  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
   const load = async () => {
@@ -77,123 +70,95 @@ export default function PositionsPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return
-    setDeleting(true)
     try {
       await deletePosition(deleteTarget.id)
       setDeleteTarget(null)
       await load()
     } finally {
-      setDeleting(false)
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">จัดการตำแหน่ง</h1>
-        <p className="text-gray-500 mt-1">{positions.length} ตำแหน่งทั้งหมด</p>
-      </div>
+    <div className="max-w-3xl">
+      <SettingsHeader title="ตำแหน่งงาน" hint="ตัวเลือกตำแหน่งตอนทีมงานสมัครและขอเบิกเงิน" />
 
-      {/* Add new */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">เพิ่มตำแหน่งใหม่</h2>
-        <div className="flex gap-3">
+      <form
+        onSubmit={(e) => { e.preventDefault(); handleAdd() }}
+        className="flex items-end gap-2"
+      >
+        <label className="min-w-0 flex-1">
+          <span className="field-label">เพิ่มตำแหน่งใหม่</span>
           <input
             type="text"
             value={newName}
             onChange={(e) => { setNewName(e.target.value); setError('') }}
-            onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
-            placeholder="เช่น ช่างภาพ, พิธีกร, ผู้ช่วยผู้กำกับ"
-            className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            placeholder="เช่น ช่างภาพ"
+            className="field"
           />
-          <button
-            onClick={handleAdd}
-            disabled={adding}
-            className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60"
-          >
-            <PlusIcon className="w-4 h-4" />
-            {adding ? 'กำลังเพิ่ม...' : 'เพิ่ม'}
-          </button>
+        </label>
+        <button type="submit" disabled={adding || !newName.trim()} className="btn btn-primary shrink-0">
+          <PlusIcon className="h-4 w-4" />
+          {adding ? 'กำลังเพิ่ม…' : 'เพิ่ม'}
+        </button>
+      </form>
+      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+
+      <div className="mt-8 flex items-baseline justify-between border-b border-gray-200 pb-3">
+        <h2 className="text-lg font-bold text-gray-900">ตำแหน่งทั้งหมด</h2>
+        {!loading && <span className="text-sm tabular-nums text-gray-600">{positions.length} ตำแหน่ง</span>}
+      </div>
+
+      {loading ? (
+        <div className="space-y-6 py-5">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-5 w-48 rounded-md" />)}
         </div>
-        {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
-      </div>
-
-      {/* List */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {loading ? (
-            <ul className="divide-y divide-gray-50">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <li key={i} className="flex items-center gap-3 px-5 py-3.5">
-                <Skeleton className="w-8 h-8 rounded-xl" />
-                <Skeleton className="flex-1 h-4 rounded-md" />
-                <Skeleton className="w-16 h-7 rounded-lg" />
-              </li>
-            ))}
-          </ul>
-        ) : positions.length === 0 ? (
-          <div className="py-16 text-center">
-            <BriefcaseIcon className="w-10 h-10 text-gray-300 mx-auto" />
-            <p className="text-gray-400 text-sm mt-3">ยังไม่มีตำแหน่ง</p>
-            <p className="text-gray-400 text-xs mt-1">เพิ่มตำแหน่งแรกด้านบน</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-gray-50">
-            {positions.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 px-5 py-3.5">
-                <div className="w-8 h-8 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <BriefcaseIcon className="w-4 h-4 text-brand" />
-                </div>
-
-                {editId === p.id ? (
-                  /* Edit mode */
-                  <div className="flex-1 flex items-center gap-2">
-                    <input
-                      autoFocus
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') handleSaveEdit(); if (e.key === 'Escape') cancelEdit() }}
-                      className="flex-1 px-3 py-1.5 rounded-xl border border-brand text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
-                    />
-                    <button
-                      onClick={handleSaveEdit}
-                      disabled={saving}
-                      className="p-1.5 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors disabled:opacity-60"
-                    >
-                      <CheckIcon className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={cancelEdit}
-                      className="p-1.5 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors"
-                    >
-                      <XMarkIcon className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  /* View mode */
-                  <>
-                    <span className="flex-1 text-sm font-medium text-gray-800">{p.name}</span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => startEdit(p)}
-                        className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
-                      >
-                        <PencilIcon className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => setDeleteTarget(p)}
-                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <TrashIcon className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      ) : positions.length === 0 ? (
+        <p className="py-10 text-center text-gray-600">ยังไม่มีตำแหน่ง เพิ่มตำแหน่งแรกได้จากช่องด้านบน</p>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {positions.map((p) => (
+            <li key={p.id} className="flex min-h-16 items-center gap-2 py-2">
+              {editId === p.id ? (
+                <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit() }} className="flex min-w-0 flex-1 items-center gap-2">
+                  <input
+                    autoFocus
+                    type="text"
+                    value={editName}
+                    onChange={(e) => { setEditName(e.target.value); setError('') }}
+                    onKeyDown={(e) => { if (e.key === 'Escape') cancelEdit() }}
+                    aria-label={`ชื่อใหม่ของ ${p.name}`}
+                    className="field min-w-0 flex-1"
+                  />
+                  <button type="submit" disabled={saving || !editName.trim()} className="btn btn-primary shrink-0">
+                    {saving ? 'กำลังบันทึก…' : 'บันทึก'}
+                  </button>
+                  <button type="button" onClick={cancelEdit} disabled={saving} className="btn btn-quiet shrink-0">ยกเลิก</button>
+                </form>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 break-words font-medium text-gray-900">{p.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(p)}
+                    aria-label={`แก้ชื่อ ${p.name}`}
+                    className="rounded-lg p-3 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
+                  >
+                    <PencilIcon className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(p)}
+                    aria-label={`ลบ ${p.name}`}
+                    className="rounded-lg p-3 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                  >
+                    <TrashIcon className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ConfirmDialog
         isOpen={!!deleteTarget}

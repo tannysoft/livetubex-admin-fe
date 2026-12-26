@@ -20,7 +20,7 @@ interface Props {
 
 type Section = 'inputs' | 'aux' | 'mv'
 
-const cellCls = 'w-full px-2 py-1 rounded-lg border border-gray-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const cellCls = 'field field-sm'
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/xml' }))

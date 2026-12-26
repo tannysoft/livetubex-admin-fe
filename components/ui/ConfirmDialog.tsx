@@ -48,26 +48,26 @@ export default function ConfirmDialog({
             leaveFrom="opacity-100 scale-100"
             leaveTo="opacity-0 scale-95"
           >
-            <Dialog.Panel className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6">
+            <Dialog.Panel className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-6">
               <div className="flex items-start gap-4">
                 <div className={`p-2 rounded-full ${danger ? 'bg-red-100' : 'bg-yellow-100'}`}>
                   <ExclamationTriangleIcon className={`w-6 h-6 ${danger ? 'text-red-600' : 'text-yellow-600'}`} />
                 </div>
                 <div className="flex-1">
-                  <Dialog.Title className="text-base font-semibold text-gray-900">{title}</Dialog.Title>
+                  <Dialog.Title className="text-lg font-bold text-gray-900">{title}</Dialog.Title>
                   <p className="mt-1 text-sm text-gray-500">{message}</p>
                 </div>
               </div>
               <div className="mt-6 flex gap-3 justify-end">
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="btn btn-quiet"
                 >
                   ยกเลิก
                 </button>
                 <button
                   onClick={() => { onConfirm(); onClose() }}
-                  className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors ${
+                  className={`btn text-white ${
                     danger ? 'bg-red-600 hover:bg-red-700' : 'bg-brand hover:bg-brand-dark'
                   }`}
                 >

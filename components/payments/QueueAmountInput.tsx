@@ -21,7 +21,7 @@ function stepQueue(v: number, dir: 1 | -1): number {
   return Math.max(STEP, Math.round(snapped * 2) / 2)
 }
 
-export default function QueueAmountInput({ queues, onQueues, rate, onRate, inputCls, labelCls, autoHint, taxDecimals = PAYMENT_TAX_DECIMALS }: {
+export default function QueueAmountInput({ queues, onQueues, rate, onRate, inputCls, labelCls, autoHint, taxDecimals = PAYMENT_TAX_DECIMALS, showTotal = true }: {
   queues: string
   onQueues: (v: string) => void
   rate: string
@@ -32,6 +32,8 @@ export default function QueueAmountInput({ queues, onQueues, rate, onRate, input
   autoHint?: string
   /** ทศนิยมของภาษีที่โชว์ — การเบิกใหม่ = ถึงสตางค์ · แก้ใบเก่าส่ง payment.taxDecimals ?? 0 */
   taxDecimals?: number
+  /** false = หน้าที่ใช้สรุปยอดเองแล้ว */
+  showTotal?: boolean
 }) {
   const { amount } = queueTotal(queues, rate)
   // ฐานของปุ่ม +/− (ช่องว่าง/พิมพ์ผิด = 0 → กด + ได้ 0.5)
@@ -42,9 +44,9 @@ export default function QueueAmountInput({ queues, onQueues, rate, onRate, input
     <div className="space-y-2">
       <div className="grid grid-cols-[1.3fr_auto_1.2fr] items-end gap-2">
         <div>
-          <label className={labelCls}>จำนวนคิว *</label>
+          <label className={labelCls}>จำนวนคิว <span className="req">*</span></label>
           {/* + / − ทีละครึ่งคิว (0.5) · พิมพ์เองได้ */}
-          <div className="flex items-stretch rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand transition-all">
+          <div className="flex h-[46px] items-stretch rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand transition-all">
             <button
               type="button"
               onClick={() => onQueues(String(stepQueue(current, -1)))}
@@ -75,9 +77,9 @@ export default function QueueAmountInput({ queues, onQueues, rate, onRate, input
             </button>
           </div>
         </div>
-        <span className="pb-3 text-gray-400">×</span>
+        <span className="flex h-[46px] items-center text-gray-400">×</span>
         <div>
-          <label className={labelCls}>ราคาต่อคิว (บาท) *</label>
+          <label className={labelCls}>ราคาต่อคิว (บาท) <span className="req">*</span></label>
           <input
             type="number"
             value={rate}
@@ -90,13 +92,13 @@ export default function QueueAmountInput({ queues, onQueues, rate, onRate, input
         </div>
       </div>
       {autoHint && <p className="-mt-1 text-[11px] text-gray-400">{autoHint}</p>}
-      <div className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2.5">
+      {showTotal && <div className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2.5">
         <span className="text-sm text-gray-600">รวมเป็นเงิน</span>
         <span className="text-right">
           <span className="block text-base font-bold text-gray-900 tabular-nums">{formatCurrency(amount)}</span>
           {amount > 0 && <span className="block text-[11px] text-gray-500 tabular-nums">หัก 3% {formatCurrency(tax.tax)} · ได้รับ {formatCurrency(tax.net)}</span>}
         </span>
-      </div>
+      </div>}
     </div>
   )
 }

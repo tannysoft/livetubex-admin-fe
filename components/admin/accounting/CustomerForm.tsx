@@ -1,6 +1,7 @@
 'use client'
 
 import { Controller, useForm } from 'react-hook-form'
+import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import type { Customer, CustomerType } from '@/lib/types'
@@ -54,15 +55,15 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
 
   const type = watch('type')
 
-  const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
-  const errorCls = 'text-xs text-red-500 mt-1'
+  const inputCls = 'field'
+  const labelCls = 'field-label'
+  const errorCls = 'field-error'
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <FormSection title="ข้อมูลลูกค้า" hint="ใช้บนเอกสารบัญชี">
         <div>
-          <label className={labelCls}>ประเภทลูกค้า *</label>
+          <label className={labelCls}>ประเภทลูกค้า <span className="req">*</span></label>
           <Controller
             name="type"
             control={control}
@@ -76,7 +77,6 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
             )}
           />
         </div>
-
         <div>
           <label className={labelCls}>
             {type === 'company' ? 'เลขประจำตัวผู้เสียภาษี' : 'เลขบัตรประชาชน'}
@@ -91,10 +91,9 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
           />
           {errors.taxId && <p className={errorCls}>{errors.taxId.message}</p>}
         </div>
-
         <div className="sm:col-span-2">
           <label className={labelCls}>
-            {type === 'company' ? 'ชื่อบริษัท *' : 'ชื่อ-นามสกุล *'}
+            {type === 'company' ? 'ชื่อบริษัท' : 'ชื่อ-นามสกุล'} <span className="req">*</span>
           </label>
           <input
             {...register('name', { required: 'กรุณากรอกชื่อ' })}
@@ -103,7 +102,6 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
           />
           {errors.name && <p className={errorCls}>{errors.name.message}</p>}
         </div>
-
         {type === 'company' && (
           <div className="sm:col-span-2">
             <label className={labelCls}>สาขา</label>
@@ -114,9 +112,8 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
             />
           </div>
         )}
-
         <div className="sm:col-span-2">
-          <label className={labelCls}>ที่อยู่ *</label>
+          <label className={labelCls}>ที่อยู่ <span className="req">*</span></label>
           <textarea
             {...register('address', { required: 'กรุณากรอกที่อยู่' })}
             rows={3}
@@ -125,27 +122,26 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
           />
           {errors.address && <p className={errorCls}>{errors.address.message}</p>}
         </div>
-
+      </FormSection>
+      <FormSection title="ช่องทางติดต่อ">
         <div>
           <label className={labelCls}>ผู้ติดต่อ</label>
           <input {...register('contactPerson')} className={inputCls} placeholder="ชื่อผู้ติดต่อ" />
         </div>
-
         <div>
           <label className={labelCls}>เบอร์โทร</label>
           <input {...register('phone')} className={inputCls} placeholder="02-xxx-xxxx" />
         </div>
-
         <div className="sm:col-span-2">
           <label className={labelCls}>อีเมล</label>
           <input type="email" {...register('email')} className={inputCls} placeholder="contact@company.com" />
         </div>
-
+      </FormSection>
+      <FormSection title="อื่นๆ">
         <div className="sm:col-span-2">
           <label className={labelCls}>หมายเหตุ</label>
           <textarea {...register('notes')} rows={2} className={inputCls} placeholder="หมายเหตุภายใน" />
         </div>
-
         <div className="sm:col-span-2">
           <Controller
             name="isActive"
@@ -159,25 +155,8 @@ export default function CustomerForm({ defaultValues, onSubmit, onCancel, isLoad
             )}
           />
         </div>
-      </div>
-
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
-        >
-          ยกเลิก
-        </button>
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
-        >
-          {isLoading && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-          บันทึก
-        </button>
-      </div>
+      </FormSection>
+      <FormActions onCancel={onCancel} saving={isLoading} />
     </form>
   )
 }

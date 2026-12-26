@@ -155,7 +155,7 @@ function ExpenseEditor() {
           รายจ่าย
         </Link>
         <div className="flex items-start justify-between gap-3 flex-wrap">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">
             {editId ? `แก้ไขรายจ่าย${existing?.code ? ` — ${existing.code}` : ''}` : 'บันทึกค่าใช้จ่าย'}
           </h1>
           {existing && existing.whtAmount && existing.whtAmount > 0 && (
@@ -200,7 +200,7 @@ function ExpenseEditor() {
 
           {/* Receipt upload — only after expense is saved */}
           {existing && (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <div className="card p-5">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 bg-red-50 rounded-xl">
                   <PaperClipIcon className="w-5 h-5 text-brand" />
@@ -213,7 +213,7 @@ function ExpenseEditor() {
 
               {receiptUrl ? (
                 <div className="space-y-3">
-                  <div className="inline-block bg-gray-50 rounded-xl p-3 border border-gray-200">
+                  <div className="inline-block bg-gray-50 rounded-2xl p-3 border border-gray-200">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={receiptUrl} alt="ใบเสร็จ" className="max-h-64 max-w-full object-contain" />
                   </div>
@@ -222,7 +222,7 @@ function ExpenseEditor() {
                       href={receiptUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors"
+                      className="btn btn-quiet"
                     >
                       <EyeIcon className="w-4 h-4" />
                       เปิดดู
@@ -230,7 +230,7 @@ function ExpenseEditor() {
                     <button
                       onClick={() => receiptInputRef.current?.click()}
                       disabled={uploadingReceipt}
-                      className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+                      className="btn btn-quiet"
                     >
                       <ArrowUpTrayIcon className="w-4 h-4" />
                       เปลี่ยนรูป
@@ -248,7 +248,7 @@ function ExpenseEditor() {
                 <button
                   onClick={() => receiptInputRef.current?.click()}
                   disabled={uploadingReceipt}
-                  className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60"
+                  className="btn btn-primary"
                 >
                   {uploadingReceipt
                     ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

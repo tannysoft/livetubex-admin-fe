@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import FormDatePicker from '@/components/ui/FormDatePicker'
+import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
 import CustomerSelect from './CustomerSelect'
 import DocumentItemsTable from './DocumentItemsTable'
@@ -131,20 +132,18 @@ export default function QuotationForm({ defaultValues, onSubmit, onCancel, isLoa
     })
   }
 
-  const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
+  const inputCls = 'field'
+  const labelCls = 'field-label'
 
   return (
     <div className="space-y-6">
       {/* Section: Customer + Dates */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h2 className="font-semibold text-gray-900 mb-4">ข้อมูลทั่วไป</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <FormSection title="ข้อมูลทั่วไป">
           <div className="sm:col-span-2">
-            <label className={labelCls}>ลูกค้า *</label>
+            <label className={labelCls}>ลูกค้า <span className="req">*</span></label>
             <CustomerSelect value={customer?.id ?? null} onChange={setCustomer} invalid={!!error && !customer} />
             {customer && customer.address && (
-              <div className="mt-2 px-3 py-2 bg-gray-50 rounded-lg text-xs text-gray-600">
+              <div className="mt-2 border-l-2 border-ink pl-3 text-xs text-gray-600">
                 <div className="font-medium text-gray-700">{customer.name} {customer.taxId && <span className="text-gray-500">— {customer.taxId}</span>}</div>
                 <div className="text-gray-500 mt-0.5 whitespace-pre-line">{customer.address}</div>
               </div>
@@ -152,12 +151,12 @@ export default function QuotationForm({ defaultValues, onSubmit, onCancel, isLoa
           </div>
 
           <div>
-            <label className={labelCls}>วันที่ออก *</label>
+            <label className={labelCls}>วันที่ออก <span className="req">*</span></label>
             <FormDatePicker value={issueDate} onChange={setIssueDate} buttonClassName={inputCls} />
           </div>
 
           <div>
-            <label className={labelCls}>ใช้ได้ถึงวันที่ *</label>
+            <label className={labelCls}>ใช้ได้ถึงวันที่ <span className="req">*</span></label>
             <FormDatePicker value={validUntil} onChange={setValidUntil} buttonClassName={inputCls} minDate={issueDate || undefined} />
           </div>
 
@@ -170,19 +169,18 @@ export default function QuotationForm({ defaultValues, onSubmit, onCancel, isLoa
               buttonClassName={inputCls}
             />
           </div>
-        </div>
-      </div>
+      </FormSection>
 
       {/* Section: Items */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <h2 className="font-semibold text-gray-900 mb-4">รายการ</h2>
+      <div className="panel pt-5">
+        <h2 className="mb-4 text-lg font-bold text-gray-900">รายการ</h2>
         <DocumentItemsTable items={items} onChange={setItems} />
       </div>
 
       {/* Section: Summary + Notes */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h2 className="font-semibold text-gray-900 mb-4">หมายเหตุ / เงื่อนไข</h2>
+      <div className="grid grid-cols-1 gap-8 border-t border-gray-200 pt-8 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <h2 className="mb-4 text-lg font-bold text-gray-900">หมายเหตุ / เงื่อนไข</h2>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -221,24 +219,7 @@ export default function QuotationForm({ defaultValues, onSubmit, onCancel, isLoa
         </div>
       )}
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors"
-        >
-          ยกเลิก
-        </button>
-        <button
-          type="button"
-          onClick={() => handleSubmit()}
-          disabled={isLoading}
-          className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
-        >
-          {isLoading && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-          บันทึก
-        </button>
-      </div>
+      <FormActions onCancel={onCancel} onSave={() => handleSubmit()} saving={isLoading} />
     </div>
   )
 }

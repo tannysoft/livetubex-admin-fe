@@ -122,7 +122,7 @@ export default function SuggestInput({ value, onChange, options, placeholder, cl
       {showing && pos && (
         <ul
           style={{ left: pos.left, width: pos.width, minWidth: 180, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}
-          className="fixed z-[210] overflow-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg text-sm"
+          className="fixed z-[210] overflow-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl text-sm"
         >
           {list.map((o, i) => (
             <li key={o}>
@@ -130,7 +130,7 @@ export default function SuggestInput({ value, onChange, options, placeholder, cl
                 type="button"
                 onMouseEnter={() => setIdx(i)}
                 onClick={() => pick(o)}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 text-left ${i === idx ? 'bg-brand-soft text-gray-900' : 'text-gray-700 hover:bg-gray-50'}`}
+                className={`w-full flex items-center gap-2 rounded-xl px-3 py-2 text-left ${i === idx ? 'bg-brand-soft text-gray-900' : 'text-gray-700 hover:bg-gray-50'}`}
               >
                 <span className="flex-1 min-w-0 truncate">{o}</span>
                 {badge?.(o)}

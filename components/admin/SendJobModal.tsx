@@ -1,5 +1,6 @@
 'use client'
 
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircleIcon, ExclamationTriangleIcon, MagnifyingGlassIcon, PaperAirplaneIcon, UserGroupIcon, UserIcon } from '@heroicons/react/24/outline'
@@ -187,7 +188,7 @@ export default function SendJobModal({ job, onClose, mode = 'details', onJobChan
           <p className="text-xs font-medium text-gray-700 pt-3 flex items-center gap-1.5"><UserIcon className="w-4 h-4" /> รายคน (Freelancer)</p>
           <label className="relative block">
             <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ, ชื่อเล่น, ชื่อ LINE, เบอร์โทร" className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ, ชื่อเล่น, ชื่อ LINE, เบอร์โทร" className="field pl-9 pr-3" />
           </label>
           <div className="flex items-center gap-3 text-xs">
             <button
@@ -215,6 +216,7 @@ export default function SendJobModal({ job, onClose, mode = 'details', onJobChan
                     onChange={() => toggle(f.id)}
                     className={`px-4 py-2.5 ${ok ? 'hover:bg-gray-50' : ''}`}
                     label={<span className="flex items-center gap-3">
+                    <FreelancerAvatar freelancer={f} className="h-9 w-9 rounded-full text-sm" />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-medium text-gray-900 truncate">{f.name || f.lineDisplayName}{f.nickname && <span className="font-normal text-gray-500"> ({f.nickname})</span>}</span>
                       <span className="block text-xs text-gray-500 truncate">{f.lineDisplayName ? `LINE: ${f.lineDisplayName}` : ''}{f.phone ? ` · ${f.phone}` : ''}</span>
@@ -268,7 +270,7 @@ export default function SendJobModal({ job, onClose, mode = 'details', onJobChan
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">ข้อความเพิ่มเติม (ไม่บังคับ)</label>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={4} placeholder={done ? 'เช่น เบิกภายในวันศุกร์นี้ รอบจ่ายกลางเดือน' : 'เช่น เข้างาน 06:00 ที่ประตู 3, แต่งกายชุดดำ'} className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={4} placeholder={done ? 'เช่น เบิกภายในวันศุกร์นี้ รอบจ่ายกลางเดือน' : 'เช่น เข้างาน 06:00 ที่ประตู 3, แต่งกายชุดดำ'} className="field py-2" />
           </div>
           {!done && plans.length === 0 && (
             <div className="rounded-xl border border-gray-100 px-3 py-2 text-[11px] text-gray-500">
@@ -309,12 +311,12 @@ export default function SendJobModal({ job, onClose, mode = 'details', onJobChan
           <button
             onClick={async () => { setSending(true); try { await applyJobChanges(); onClose() } catch (e) { setErr(e instanceof Error ? e.message : 'บันทึกไม่สำเร็จ') } finally { setSending(false) } }}
             disabled={sending}
-            className="px-4 py-2 rounded-xl text-sm text-gray-700 border border-gray-200 hover:bg-gray-50 disabled:opacity-40"
+            className="btn btn-line"
           >
             เสร็จสิ้นโดยไม่ส่ง LINE
           </button>
         )}
-        <button onClick={send} disabled={total === 0 || sending} className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
+        <button onClick={send} disabled={total === 0 || sending} className="btn btn-primary">
           <PaperAirplaneIcon className="w-4 h-4" />
           {sending ? 'กำลังส่ง…' : `ส่งทาง LINE${total ? ` (${[pickedGroups.size ? `${pickedGroups.size} กลุ่ม` : '', picked.size ? `${picked.size} คน` : ''].filter(Boolean).join(' + ')})` : ''}`}
         </button>

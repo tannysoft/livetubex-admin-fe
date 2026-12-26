@@ -291,7 +291,7 @@ export default function AgentPanel({ isOpen, onClose, plan, onApply }: AgentPane
             rows={3}
             disabled={running}
             placeholder={draft ? 'สั่งแก้ร่างต่อ เช่น "เปลี่ยน CAM 3 เป็นส่งไร้สาย", "ตอบ: เช่า HyperDeck เพิ่ม 1 ตัว"' : 'บอกโจทย์งาน เช่น จำนวนกล้อง สตรีม/บันทึก เสียง อินเตอร์คอม จุดวางกล้อง'}
-            className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand disabled:bg-gray-50"
+            className="field disabled:bg-gray-50"
           />
           {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex items-center gap-2 flex-wrap">
@@ -349,7 +349,7 @@ export default function AgentPanel({ isOpen, onClose, plan, onApply }: AgentPane
               {running ? `กำลังจัด…${phaseLabel ? ` (${phaseLabel})` : ''} ${elapsed} วิ` : draft ? 'สั่งแก้ต่อ' : 'ให้ผู้ช่วยจัด'}
             </button>
             {draft && !running && (
-              <button onClick={apply} className="px-5 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark">
+              <button onClick={apply} className="btn btn-primary">
                 ใช้ร่างนี้
               </button>
             )}

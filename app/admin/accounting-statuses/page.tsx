@@ -1,10 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CheckCircleIcon } from '@heroicons/react/24/outline'
-import { Skeleton } from '@/components/ui/Skeleton'
 import { AccountingStatusEditor } from '@/components/admin/AccountingStatusManager'
-import { AccountingPill } from '@/components/admin/AccountingStatusMenu'
+import { Note, SettingsHeader, SettingsSkeleton } from '@/components/admin/settings/SettingsUI'
 import { getJobsWithBudget } from '@/lib/firebase-utils'
 import { getAccountingStatuses, type AccountingStatusDef } from '@/lib/job-accounting'
 
@@ -15,7 +13,7 @@ import { getAccountingStatuses, type AccountingStatusDef } from '@/lib/job-accou
 export default function AccountingStatusesPage() {
   const [statuses, setStatuses] = useState<AccountingStatusDef[] | null>(null)
   const [usage, setUsage] = useState<Map<string, number>>(new Map())
-  const [saved, setSaved] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     Promise.all([getAccountingStatuses(), getJobsWithBudget()])
@@ -25,31 +23,18 @@ export default function AccountingStatusesPage() {
         setUsage(m)
         setStatuses(st)
       })
-      .catch((e) => { console.error(e); setStatuses([]) })
+      .catch((e) => { console.error(e); setFailed(true) })
   }, [])
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">สถานะทางบัญชี</h1>
-        <p className="text-gray-500 mt-1">ชื่อและสีของสถานะบัญชีงาน — สีนี้ใช้เป็นสีแถบงานบนปฏิทินด้วย · แก้ชื่อแล้วงานที่ตั้งไว้ไม่หลุด</p>
-      </div>
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        {statuses === null ? (
-          <Skeleton className="h-64 w-full rounded-xl" />
-        ) : (
-          <AccountingStatusEditor
-            statuses={statuses}
-            usage={usage}
-            onSaved={(list) => { setStatuses(list); setSaved(true); setTimeout(() => setSaved(false), 2500) }}
-          />
-        )}
-        {saved && <p className="mt-3 flex items-center gap-1.5 text-sm text-green-700"><CheckCircleIcon className="w-5 h-5" /> บันทึกแล้ว</p>}
-      </div>
-      {statuses && statuses.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {statuses.map((s) => <AccountingPill key={s.id} status={s} />)}
-        </div>
+    <div className="max-w-3xl">
+      <SettingsHeader title="สถานะทางบัญชี" hint="สีของสถานะเป็นสีแถบงานบนปฏิทินด้วย เปลี่ยนชื่อได้โดยงานเดิมไม่หลุด" />
+      {failed ? (
+        <Note tone="danger">โหลดสถานะไม่สำเร็จ กรุณารีเฟรชหน้านี้ก่อนแก้ไข เพื่อไม่ให้ทับข้อมูลเดิม</Note>
+      ) : statuses === null ? (
+        <SettingsSkeleton rows={2} />
+      ) : (
+        <AccountingStatusEditor statuses={statuses} usage={usage} onSaved={setStatuses} />
       )}
     </div>
   )

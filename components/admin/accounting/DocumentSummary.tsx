@@ -24,10 +24,10 @@ export default function DocumentSummary({
   onWhtRateChange,
   readonly,
 }: Props) {
-  const inputCls = 'w-24 px-2 py-1 rounded-lg border border-gray-200 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+  const inputCls = 'field field-sm w-24 text-right tabular-nums'
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4">
+    <div className="card p-5">
       <dl className="space-y-2 text-sm">
         <div className="flex items-center justify-between">
           <dt className="text-gray-600">ยอดรวม</dt>
@@ -71,7 +71,7 @@ export default function DocumentSummary({
                   step="any"
                   value={vatRate}
                   onChange={(e) => onVatRateChange(Number(e.target.value) || 0)}
-                  className="w-14 px-1.5 py-0.5 rounded border border-gray-200 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  className="field field-sm w-16 text-right tabular-nums"
                 />
                 <span className="text-xs">%</span>
               </span>
@@ -80,9 +80,9 @@ export default function DocumentSummary({
           <dd className="font-medium tabular-nums">{formatCurrency(totals.vatAmount)}</dd>
         </div>
 
-        <div className="flex items-center justify-between border-t border-gray-300 pt-2 text-base">
+        <div className="flex items-center justify-between border-t border-gray-300 pt-3 text-base">
           <dt className="font-semibold text-gray-800">รวมทั้งสิ้น</dt>
-          <dd className="font-bold text-brand tabular-nums">{formatCurrency(totals.grandTotal)}</dd>
+          <dd className="text-2xl font-bold text-gray-900 tabular-nums">{formatCurrency(totals.grandTotal)}</dd>
         </div>
 
         {/* WHT (optional) */}
@@ -106,7 +106,7 @@ export default function DocumentSummary({
                         onWhtRateChange(v && v > 0 ? v : undefined)
                       }}
                       placeholder="0"
-                      className="w-14 px-1.5 py-0.5 rounded border border-gray-200 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                      className="field field-sm w-16 text-right tabular-nums"
                     />
                     <span className="text-xs">%</span>
                   </span>
@@ -118,7 +118,7 @@ export default function DocumentSummary({
             </div>
 
             {totals.netPayable !== undefined && (
-              <div className="flex items-center justify-between border-t border-gray-300 pt-2 text-base">
+              <div className="flex items-center justify-between border-t border-gray-300 pt-3 text-base">
                 <dt className="font-semibold text-gray-800">ยอดที่ต้องชำระสุทธิ</dt>
                 <dd className="font-bold text-green-700 tabular-nums">{formatCurrency(totals.netPayable)}</dd>
               </div>

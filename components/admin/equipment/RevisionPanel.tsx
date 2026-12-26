@@ -157,19 +157,19 @@ export default function RevisionPanel({ isOpen, onClose, plan, userEmail, onRest
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="ชื่อ เช่น ส่งทีมกล้อง, หลังคุยลูกค้า"
-              className="px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field w-auto py-2"
             />
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="หมายเหตุ — เปลี่ยนอะไรไปบ้าง (ไม่บังคับ)"
-              className="px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field w-auto py-2"
             />
             <button
               onClick={save}
               disabled={busy || !revisions || (!!plan.revision && !modified)}
               title={plan.revision && !modified ? 'ยังไม่มีอะไรเปลี่ยนจาก revision ล่าสุด' : undefined}
-              className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark disabled:opacity-50 whitespace-nowrap"
+              className="btn btn-primary whitespace-nowrap"
             >
               {busy ? 'กำลังทำ...' : `บันทึกเป็น Rev ${nextNumber}`}
             </button>

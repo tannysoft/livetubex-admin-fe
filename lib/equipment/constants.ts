@@ -63,17 +63,17 @@ export const DEFAULT_PORTS: Record<EquipmentCategory, { inputs: string[]; output
   other: { inputs: ['IN'], outputs: ['OUT'] },
 }
 
-export const EQUIPMENT_STATUSES: { value: EquipmentStatus; label: string; color: string }[] = [
-  { value: 'available', label: 'พร้อมใช้', color: 'bg-green-100 text-green-700' },
-  { value: 'repair', label: 'ส่งซ่อม', color: 'bg-yellow-100 text-yellow-700' },
-  { value: 'retired', label: 'เลิกใช้', color: 'bg-gray-100 text-gray-500' },
+export const EQUIPMENT_STATUSES: { value: EquipmentStatus; label: string; color: string; dot: string }[] = [
+  { value: 'available', label: 'พร้อมใช้', color: 'bg-green-100 text-green-700', dot: 'bg-green-600' },
+  { value: 'repair', label: 'ส่งซ่อม', color: 'bg-yellow-100 text-yellow-700', dot: 'bg-amber-500' },
+  { value: 'retired', label: 'เลิกใช้', color: 'bg-gray-100 text-gray-500', dot: 'bg-gray-400' },
 ]
 
-export const PLAN_STATUSES: { value: EquipmentPlanStatus; label: string; color: string }[] = [
-  { value: 'draft', label: 'ร่าง', color: 'bg-gray-100 text-gray-600' },
-  { value: 'ready', label: 'จัดของครบ', color: 'bg-blue-100 text-blue-700' },
-  { value: 'on_site', label: 'อยู่หน้างาน', color: 'bg-purple-100 text-purple-700' },
-  { value: 'returned', label: 'เก็บกลับแล้ว', color: 'bg-green-100 text-green-700' },
+export const PLAN_STATUSES: { value: EquipmentPlanStatus; label: string; color: string; dot: string }[] = [
+  { value: 'draft', label: 'ร่าง', color: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+  { value: 'ready', label: 'จัดของครบ', color: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
+  { value: 'on_site', label: 'อยู่หน้างาน', color: 'bg-purple-100 text-purple-700', dot: 'bg-purple-500' },
+  { value: 'returned', label: 'เก็บกลับแล้ว', color: 'bg-green-100 text-green-700', dot: 'bg-green-600' },
 ]
 
 /**
