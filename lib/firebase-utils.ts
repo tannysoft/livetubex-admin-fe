@@ -10,6 +10,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   increment,
   deleteField,
 } from 'firebase/firestore'
@@ -47,6 +48,12 @@ export async function getJobsWithBudget(): Promise<Job[]> {
     const f = fin.get(d.id)
     return { id: d.id, ...d.data(), budget: f?.budget ?? 0, ...(f?.accountingStatus ? { accountingStatus: f.accountingStatus } : {}) } as Job
   })
+}
+
+/** งานที่ยังไม่จบ (รวมงานหลายวันที่กำลังถ่าย) — query เฉพาะที่ต้องโชว์ ไม่โหลดทั้ง collection · ไม่มี budget */
+export async function getUpcomingJobs(today: string): Promise<Job[]> {
+  const snaps = await Promise.all(['date', 'endDate'].map((f) => getDocs(query(collection(db, 'jobs'), where(f, '>=', today)))))
+  return [...new Map(snaps.flatMap((s) => s.docs).map((d) => [d.id, { id: d.id, ...d.data() } as Job])).values()]
 }
 
 export async function getJobWithBudget(id: string): Promise<Job | null> {
@@ -251,6 +258,17 @@ export async function deleteAssignment(id: string): Promise<void> {
 export async function getPayments(): Promise<Payment[]> {
   const q = query(collection(db, 'payments'), orderBy('requestedAt', 'desc'))
   const snap = await getDocs(q)
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Payment))
+}
+
+/** การเบิกที่ยังต้องจัดการ (รออนุมัติ / รอโอน) */
+export async function getOpenPayments(): Promise<Payment[]> {
+  const snap = await getDocs(query(collection(db, 'payments'), where('status', 'in', ['pending', 'approved'])))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Payment))
+}
+
+export async function getLatestPayments(count: number): Promise<Payment[]> {
+  const snap = await getDocs(query(collection(db, 'payments'), orderBy('requestedAt', 'desc'), limit(count)))
   return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Payment))
 }
 

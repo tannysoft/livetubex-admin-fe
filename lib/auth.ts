@@ -7,6 +7,7 @@ import {
   type User,
 } from 'firebase/auth'
 import { auth } from './firebase'
+import { forgetRole } from './role-cache'
 
 /** /admin รับเฉพาะ Firebase Email/Password — ไม่รับ LINE (custom token) หรือ provider อื่น */
 export function isFirebaseEmailPasswordAdmin(user: User | null): boolean {
@@ -22,6 +23,7 @@ export async function adminLogin(email: string, password: string): Promise<User>
 }
 
 export async function adminLogout(): Promise<void> {
+  if (auth.currentUser) forgetRole(auth.currentUser.uid)
   await signOut(auth)
   document.cookie = 'admin_session=; path=/; max-age=0'
 }

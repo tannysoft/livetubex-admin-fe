@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app'
 import { getFirestore } from 'firebase/firestore'
-import { getAuth } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth'
 import { getStorage } from 'firebase/storage'
 import { getFunctions } from 'firebase/functions'
 
@@ -16,7 +16,11 @@ const firebaseConfig = {
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]
 
 export const db = getFirestore(app)
-export const auth = getAuth(app)
+// ไม่ใช้ getAuth(): บนมือถือ/Safari มันรอโหลด iframe ของ Google (ไว้ login แบบ popup) ก่อนบอกว่า login อยู่ไหม
+// ระบบนี้ไม่มี login แบบ popup/redirect → ตัด popupRedirectResolver ออก · persistence ชุดเดียวกับ getAuth คนที่ login ค้างไว้ไม่หลุด
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+})
 export const storage = getStorage(app)
 export const functions = getFunctions(app, 'asia-southeast1')
 export default app

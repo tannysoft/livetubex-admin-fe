@@ -78,8 +78,10 @@ body:has([data-admin]) {
   --field-bg: #f3f4f6;
   --field-border: transparent;
 }
-@media (max-width: 639px) {
-  body:has([data-admin]) { --field-size: 1rem; } /* < 16px แล้ว iPhone ซูมหน้าเองตอนแตะช่อง */
+@media (max-width: 639px), (pointer: coarse) {
+  /* < 16px แล้ว iPhone ซูมหน้าเองตอนแตะช่อง และซูมค้างข้ามหน้า (login → ภาพรวม ล้นจอ) */
+  :root { --field-size: 1rem; }
+  :is(input, textarea):is(.text-xs, .text-sm) { font-size: 1rem; }
 }
 @layer components {
   .field {
