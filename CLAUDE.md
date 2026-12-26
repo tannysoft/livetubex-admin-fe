@@ -54,7 +54,7 @@ Freelancer: LINE LIFF → accessToken → Cloud Function lineAuth()
 | mapUrl | string? | ลิงก์แชร์ Google Maps ที่แอดมินวางในฟอร์มงาน (ไม่ใช้ Maps API/ไม่ต้องมี key) — ปุ่ม "ค้นหา" เปิด `MapSearchModal`: แผนที่ Google ฝัง iframe (`mapsEmbedUrl` = `google.com/maps/embed?pb=` ตรงๆ เพราะ `maps?output=embed` redirect พร้อม X-Frame-Options) → "ใช้ตำแหน่งนี้" = ลิงก์ค้นหา `mapsSearchUrl` หรือวางลิงก์แชร์เอง · iframe ข้ามโดเมน อ่านจุดที่จิ้มไม่ได้ (ผู้ใช้เลือก Google มากกว่า Leaflet/OSM ที่ปักหมุดได้) · ลิงก์หน้าสถานที่ `/maps/place/…` (คัดลอกจาก address bar — ไม่มี API ไหนสร้างได้) → `cleanMapUrl` ตัด entry/g_ep/g_st ทิ้ง, `placeFromMapUrl` อ่านชื่อ + หมุด (!3d!4d) มาโชว์ตัวอย่างและเติมช่องสถานที่เมื่อว่าง · ปุ่ม "เปิดแผนที่" ในข้อความ LINE ส่งรายละเอียดงาน + ลิงก์ในรายการงาน/ปฏิทิน/Google Calendar · อ่านผ่าน `safeMapUrl()` (`lib/job-map.ts` + ฝาแฝดใน functions — http(s) ≤1000 ตัว) |
 | clientName | string | |
 | docNumber | string? | เลขที่เอกสารอ้างอิง (ใบเสนอราคา/PO) — พิมพ์เองในฟอร์มงาน ค้นหาได้ในหน้ารายการงาน · อยู่ใน jobs doc (LIFF อ่านได้ — ไม่ใช่ข้อมูลลับ) |
-| status | 'draft' \| 'in_progress' \| 'completed' \| 'cancelled' | เอกสารเก่าอาจเป็น 'published' (เลิกใช้แล้ว) — `toJob()` ใน firebase-utils อ่านเป็น in_progress |
+| status | 'draft' \| 'in_progress' \| 'completed' \| 'cancelled' | in_progress = "ยืนยันแล้ว" · เอกสารเก่าอาจเป็น 'published' (เลิกใช้แล้ว) — `toJob()` ใน firebase-utils อ่านเป็น in_progress |
 | createdAt / updatedAt | string | ISO datetime |
 
 > ⚠️ **budget (ราคาขาย) ไม่อยู่ใน jobs doc แล้ว** — ย้ายไปเก็บที่ `jobFinance/{jobId}` (rules: admin-only)
