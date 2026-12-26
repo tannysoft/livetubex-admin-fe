@@ -25,6 +25,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // ครอบเฉพาะ attribute ของ <html> เอง ลูกหลานยังเตือน mismatch ตามปกติ
     <html lang="th" className={`${notoSansThai.variable} h-full`} suppressHydrationWarning>
       <head>
+        {/* ต่อสายไป Firebase ไว้ก่อนระหว่างโหลดสคริปต์ */}
+        <link rel="preconnect" href="https://firestore.googleapis.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossOrigin="anonymous" />
         {/* ทาสีแบรนด์จาก cache ก่อน paint แรก — กันจอกระพริบสี default */}
         <script dangerouslySetInnerHTML={{ __html: BRAND_PREPAINT_SCRIPT }} />
       </head>

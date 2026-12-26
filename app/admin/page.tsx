@@ -8,7 +8,7 @@ import { ArrowRightIcon, PlusIcon } from '@heroicons/react/24/outline'
 import JobDateBlock from '@/components/admin/JobDateBlock'
 import { JobStatusDot, PaymentStatusDot } from '@/components/ui/StatusDot'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { getFreelancers, getJobsWithBudget, getPayments } from '@/lib/firebase-utils'
+import { getFreelancers, getJobsWithBudget, getLatestPayments, getOpenPayments, getPayments, getUpcomingJobs } from '@/lib/firebase-utils'
 import type { Freelancer, Job, Payment } from '@/lib/types'
 import { formatCurrency, paymentPayout } from '@/lib/utils'
 import { formatDateRuns, formatJobDates, jobDateRuns } from '@/lib/job-dates'
@@ -22,7 +22,7 @@ const sumPayout = (list: Payment[]) => round2(list.reduce((s, p) => s + paymentP
 /** งานค้าง 1 ขั้น — ตัวเลขใหญ่ ทั้งช่องกดได้ พาไปหน้าที่กรองไว้แล้ว */
 function TodoStep({ title, count, unit, amount, amountLabel, action, href }: {
   title: string
-  count: number
+  count: number | undefined // undefined = กำลังโหลด
   unit: string
   amount: number
   amountLabel: string
@@ -32,11 +32,11 @@ function TodoStep({ title, count, unit, amount, amountLabel, action, href }: {
   const body = (
     <>
       <p className="font-medium text-gray-900">{title}</p>
-      <p className={`mt-2 text-6xl font-bold leading-none tabular-nums ${count > 0 ? 'text-gray-900' : 'text-gray-300'}`}>
+      {count === undefined ? <Skeleton className="mt-2 h-24 w-40 rounded-lg" /> : <><p className={`mt-2 text-6xl font-bold leading-none tabular-nums ${count > 0 ? 'text-gray-900' : 'text-gray-300'}`}>
         {count}<span className="ml-2 text-base font-medium text-gray-500">{unit}</span>
       </p>
-      <p className="mt-3 text-sm text-gray-600">{amountLabel} <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(amount)}</span></p>
-      {href && (
+      <p className="mt-3 text-sm text-gray-600">{amountLabel} <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(amount)}</span></p></>}
+      {href && count !== undefined && (
         <p className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-gray-900 group-hover:text-brand">
           {count > 0 ? action : 'ไม่มีค้าง'} <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
         </p>
@@ -131,32 +131,32 @@ function Row({ href, children }: { href: string | null; children: React.ReactNod
   return href ? <Link href={href} className={`${cls} transition-colors hover:bg-gray-50`}>{children}</Link> : <div className={cls}>{children}</div>
 }
 
+const RowsSkeleton = () => (
+  <div className="space-y-3 py-3.5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12 w-full rounded-lg" />)}</div>
+)
+
 export default function AdminDashboard() {
   const { role } = useAuth()
-  const [jobs, setJobs] = useState<Job[]>([])
-  const [payments, setPayments] = useState<Payment[]>([])
-  const [freelancers, setFreelancers] = useState<Freelancer[]>([])
-  const [loading, setLoading] = useState(true)
+  // null = ยังโหลดอยู่ — แต่ละส่วนขึ้นทันทีที่ข้อมูลของตัวเองมา ไม่รอทั้งหน้า
+  const [upcomingJobs, setUpcomingJobs] = useState<Job[] | null>(null)
+  const [open, setOpen] = useState<Payment[] | null>(null)
+  const [latest, setLatest] = useState<Payment[] | null>(null)
+  const [freelancers, setFreelancers] = useState<Freelancer[] | null>(null)
+  const [jobs, setJobs] = useState<Job[] | null>(null)
+  const [payments, setPayments] = useState<Payment[] | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    Promise.all([getJobsWithBudget(), getPayments(), getFreelancers()])
-      .then(([j, p, f]) => { setJobs(j); setPayments(p); setFreelancers(f) })
+    Promise.all([
+      getUpcomingJobs(format(new Date(), 'yyyy-MM-dd')).then(setUpcomingJobs),
+      getOpenPayments().then(setOpen),
+      getLatestPayments(5).then(setLatest),
+      getFreelancers().then(setFreelancers),
+    ])
+      // ทั้ง collection (งานค้างวางบิล + ยอดสะสม) โหลดทีหลัง ไม่แย่งเน็ตกับของที่ต้องเห็นก่อน
+      .then(() => Promise.all([getJobsWithBudget().then(setJobs), getPayments().then(setPayments)]))
       .catch((err) => { console.error(err); setFailed(true) })
-      .finally(() => setLoading(false))
   }, [])
-
-  if (loading) {
-    return (
-      <div className="space-y-10">
-        <Skeleton className="h-10 w-56 rounded-lg" />
-        <Skeleton className="h-72 w-full rounded-2xl" />
-        <div className="grid gap-6 sm:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
-        </div>
-      </div>
-    )
-  }
 
   // โหลดไม่สำเร็จต้องบอก — ไม่งั้นการ์ดขึ้น 0 เหมือนไม่มีงานค้าง
   if (failed) {
@@ -170,15 +170,14 @@ export default function AdminDashboard() {
 
   const to = (href: string) => (role && canAccessPath(role, href.split('?')[0]) ? href : null)
   const today = format(new Date(), 'yyyy-MM-dd')
-  const pending = payments.filter((p) => p.status === 'pending')
-  const approved = payments.filter((p) => p.status === 'approved')
-  const unbilled = jobs.filter((j) => needsBilling(j, today))
-  const upcoming = jobs
-    .filter((j) => j.date && !isPastJob(j, today) && j.status !== 'cancelled')
+  const pending = open?.filter((p) => p.status === 'pending')
+  const approved = open?.filter((p) => p.status === 'approved')
+  const unbilled = jobs?.filter((j) => needsBilling(j, today))
+  const upcoming = upcomingJobs
+    ?.filter((j) => j.date && !isPastJob(j, today) && j.status !== 'cancelled')
     .sort((a, b) => a.date.localeCompare(b.date))
-  const latest = [...payments].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).slice(0, 5)
-  const jobsMap = new Map(jobs.map((j) => [j.id, j]))
-  const freelancersMap = new Map(freelancers.map((f) => [f.id, f]))
+  const jobsMap = new Map([...(upcomingJobs ?? []), ...(jobs ?? [])].map((j) => [j.id, j]))
+  const freelancersMap = new Map((freelancers ?? []).map((f) => [f.id, f]))
 
   return (
     <div className="space-y-10">
@@ -194,20 +193,21 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      <Schedule jobs={upcoming} today={today} jobHref={(j) => to('/admin/jobs/new') && `/admin/jobs/new?id=${j.id}`} calendarHref={to('/admin/calendar')} />
+      {!upcoming ? <Skeleton className="h-72 w-full rounded-2xl" /> : <Schedule jobs={upcoming} today={today} jobHref={(j) => to('/admin/jobs/new') && `/admin/jobs/new?id=${j.id}`} calendarHref={to('/admin/calendar')} />}
 
       <section>
         <h2 className="text-xl font-bold text-gray-900 sm:mb-5">ต้องทำตอนนี้</h2>
         <div className="grid divide-y divide-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <TodoStep title="คำขอเบิกรออนุมัติ" count={pending.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(pending)} action="ตรวจและอนุมัติ" href={to('/admin/payments?status=pending')} />
-          <TodoStep title="อนุมัติแล้ว รอโอน" count={approved.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(approved)} action="ไปจ่ายเงิน" href={to('/admin/payout')} />
-          <TodoStep title="งานจบแล้ว รอวางบิล" count={unbilled.length} unit="งาน" amountLabel="ราคาขาย" amount={round2(unbilled.reduce((s, j) => s + (j.budget ?? 0), 0))} action="ดูงานที่ค้าง" href={to('/admin/jobs?view=past&acct=todo')} />
+          <TodoStep title="คำขอเบิกรออนุมัติ" count={pending?.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(pending ?? [])} action="ตรวจและอนุมัติ" href={to('/admin/payments?status=pending')} />
+          <TodoStep title="อนุมัติแล้ว รอโอน" count={approved?.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(approved ?? [])} action="ไปจ่ายเงิน" href={to('/admin/payout')} />
+          <TodoStep title="งานจบแล้ว รอวางบิล" count={unbilled?.length} unit="งาน" amountLabel="ราคาขาย" amount={round2((unbilled ?? []).reduce((s, j) => s + (j.budget ?? 0), 0))} action="ดูงานที่ค้าง" href={to('/admin/jobs?view=past&acct=todo')} />
         </div>
       </section>
 
       <div className="grid items-start gap-10 lg:grid-cols-2">
-        <Panel title="งานที่จะถึง" href={to('/admin/jobs')} empty={upcoming.length === 0 ? 'ยังไม่มีงานที่จะถึง' : null}>
-          {upcoming.slice(0, 5).map((job) => (
+        <Panel title="งานที่จะถึง" href={to('/admin/jobs')} empty={upcoming?.length === 0 ? 'ยังไม่มีงานที่จะถึง' : null}>
+          {!upcoming && <RowsSkeleton />}
+          {upcoming?.slice(0, 5).map((job) => (
             <Row key={job.id} href={to('/admin/jobs/new') && `/admin/jobs/new?id=${job.id}`}>
               <div className="w-20 shrink-0"><JobDateBlock job={job} month /></div>
               <div className="min-w-0 flex-1">
@@ -219,13 +219,14 @@ export default function AdminDashboard() {
           ))}
         </Panel>
 
-        <Panel title="คำขอเบิกล่าสุด" href={to('/admin/payments?status=all')} empty={latest.length === 0 ? 'ยังไม่มีการเบิกจ่าย' : null}>
-          {latest.map((p) => (
+        <Panel title="คำขอเบิกล่าสุด" href={to('/admin/payments?status=all')} empty={latest?.length === 0 ? 'ยังไม่มีการเบิกจ่าย' : null}>
+          {!(latest && freelancers) && <RowsSkeleton />}
+          {freelancers && latest?.map((p) => (
             <Row key={p.id} href={to(`/admin/payments?status=${p.status}`)}>
               {freelancersMap.has(p.freelancerId) && <FreelancerAvatar freelancer={freelancersMap.get(p.freelancerId)!} className="h-10 w-10 rounded-full text-base" />}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-gray-900">{freelancersMap.get(p.freelancerId)?.name ?? p.freelancerName ?? '-'}</p>
-                <p className="mt-0.5 truncate text-sm text-gray-500">{(p.jobId ? jobsMap.get(p.jobId)?.title : undefined) ?? p.workDescription ?? '-'}</p>
+                <p className="mt-0.5 truncate text-sm text-gray-500">{(p.jobId ? jobsMap.get(p.jobId)?.title : undefined) ?? p.workDescription ?? (jobs ? '-' : '…')}</p>
               </div>
               <div className="shrink-0 text-right">
                 <p className="font-bold tabular-nums text-gray-900">{formatCurrency(paymentPayout(p))}</p>
@@ -236,9 +237,9 @@ export default function AdminDashboard() {
         </Panel>
       </div>
 
-      <p className="text-sm text-gray-500">
+      {jobs && payments && freelancers && <p className="text-sm text-gray-500">
         งานทั้งหมด {jobs.length} งาน · ทีมงาน {freelancers.length} คน · โอนแล้วสะสม {formatCurrency(sumPayout(payments.filter((p) => p.status === 'paid')))}
-      </p>
+      </p>}
     </div>
   )
 }

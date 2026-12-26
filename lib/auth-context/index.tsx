@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { User } from 'firebase/auth'
 import { onAdminAuthChange, isFirebaseEmailPasswordAdmin } from '@/lib/auth'
 import { resolveMyRole } from '@/lib/adminUsers'
+import { cachedRole, rememberRole } from '@/lib/role-cache'
 import type { AdminRole } from '@/lib/types'
 
 interface AuthContextValue {
@@ -37,9 +38,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return
     }
     let alive = true
-    setRoleLoading(true)
+    const cached = cachedRole(user.uid)
+    setRole(cached)
+    setRoleLoading(!cached)
     resolveMyRole(user.uid, user.email)
-      .then((r) => { if (alive) { setRole(r); setRoleLoading(false) } })
+      .then((r) => { if (alive) { rememberRole(user.uid, r); setRole(r); setRoleLoading(false) } })
       .catch(() => { if (alive) { setRole('admin'); setRoleLoading(false) } })
     return () => { alive = false }
   }, [user])
