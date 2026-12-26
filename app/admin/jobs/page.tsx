@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import {
   PlusIcon,
   PaperAirplaneIcon,
@@ -12,32 +13,48 @@ import {
   EyeIcon,
   EyeSlashIcon,
   MapPinIcon,
+  CalendarDaysIcon,
 } from '@heroicons/react/24/outline'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import { format, startOfMonth } from 'date-fns'
-import Badge from '@/components/ui/Badge'
+import { JobStatusDot } from '@/components/ui/StatusDot'
+import JobDateBlock from '@/components/admin/JobDateBlock'
 import {
   getJobsWithBudget,
   updateJob,
   deleteJob,
 } from '@/lib/firebase-utils'
 import type { Job } from '@/lib/types'
-import { THAI_MONTHS, formatCurrency, jobStatusColor, jobStatusLabel, paymentCycleLabel, thaiYear } from '@/lib/utils'
-import { formatJobDates, jobDays } from '@/lib/job-dates'
-import { SkeletonTableRow } from '@/components/ui/Skeleton'
-import { getCalendarEntries } from '@/lib/calendar'
+import { THAI_MONTHS, formatCurrency, paymentCycleLabel, thaiMonthYearLabel, thaiYear } from '@/lib/utils'
+import { jobDays } from '@/lib/job-dates'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { getCalendarEntries, googleCalendarUrl, setGoogleAdded } from '@/lib/calendar'
 import { getAccountingStatuses, setJobAccountingStatus, type AccountingStatusDef } from '@/lib/job-accounting'
 import AccountingStatusMenu from '@/components/admin/AccountingStatusMenu'
 import AccountingStatusManager from '@/components/admin/AccountingStatusManager'
 import SendJobModal from '@/components/admin/SendJobModal'
-import GoogleCalendarButton, { GoogleAddedBadge } from '@/components/admin/GoogleCalendarButton'
+import { GoogleAddedBadge } from '@/components/admin/GoogleCalendarButton'
 import { safeMapUrl } from '@/lib/job-map'
+import { isPastJob, jobLastDay, needsBilling } from '@/lib/job-todo'
+import ActionMenu from '@/components/ui/ActionMenu'
+import CountTabs from '@/components/ui/CountTabs'
 
 type DateMode = 'all' | 'month' | 'range'
+type View = 'upcoming' | 'past' | 'all'
+
+/** ค่าพิเศษของตัวกรองบัญชี (id สถานะจริงมาจาก settings — ใส่ __ กันชน) */
+const ACCT_ALL = '__all'
+const ACCT_TODO = '__todo'
 
 export default function JobsPage() {
+  // useSearchParams ใน static export ต้องอยู่ใต้ Suspense
+  return <Suspense fallback={null}><JobsContent /></Suspense>
+}
+
+function JobsContent() {
+  const params = useSearchParams()
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -62,7 +79,8 @@ export default function JobsPage() {
 
   // สถานะทางบัญชี — รายการ/สีแก้ได้ (settings/jobAccounting) · ค่าของงานอยู่ใน jobFinance (มากับ getJobsWithBudget)
   const [acctStatuses, setAcctStatuses] = useState<AccountingStatusDef[]>([])
-  const [acctFilter, setAcctFilter] = useState<string | null>(null) // null = ทั้งหมด, '' = ไม่ระบุ
+  const [acctFilter, setAcctFilter] = useState(params.get('acct') === 'todo' ? ACCT_TODO : ACCT_ALL) // '' = ไม่ระบุ
+  const [view, setView] = useState<View>(params.get('view') === 'past' ? 'past' : params.get('view') === 'all' ? 'all' : 'upcoming')
   const [managing, setManaging] = useState(false)
   useEffect(() => {
     getAccountingStatuses().then(setAcctStatuses).catch((e) => console.error(e))
@@ -136,51 +154,80 @@ export default function JobsPage() {
   const inDateRange = (j: Job) => !dateRange || (!!j.date && jobDays(j).some((d) => d >= dateRange[0] && d <= dateRange[1]))
   const years = [...new Set([today.getFullYear(), ...jobs.map((j) => Number(j.date?.slice(0, 4))).filter((y) => y > 2000)])].sort((a, b) => b - a)
 
-  const filtered = jobs.filter(
-    (j) =>
-      (acctFilter === null || acctOf(j) === acctFilter) &&
-      inDateRange(j) &&
-      (j.title.toLowerCase().includes(search.toLowerCase()) ||
-        j.location.toLowerCase().includes(search.toLowerCase()) ||
-        j.clientName.toLowerCase().includes(search.toLowerCase()) ||
-        (j.docNumber ?? '').toLowerCase().includes(search.toLowerCase()))
-  )
-  const chipCls = (on: boolean) => `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
+  const todayStr = format(today, 'yyyy-MM-dd')
+  const q = search.trim().toLowerCase()
+  const matchAcct = (j: Job) =>
+    acctFilter === ACCT_ALL || (acctFilter === ACCT_TODO ? needsBilling(j, todayStr) : acctOf(j) === acctFilter)
+  // ผ่านตัวกรองแล้ว แต่ยังไม่แยกแท็บ — จำนวนบนแท็บจึงตรงกับที่เห็นเสมอ
+  const matched = jobs.filter((j) =>
+    matchAcct(j) && inDateRange(j) &&
+    [j.title, j.location, j.clientName, j.docNumber ?? ''].some((t) => t.toLowerCase().includes(q)))
+  const past = matched.filter((j) => isPastJob(j, todayStr)).sort((a, b) => jobLastDay(b).localeCompare(jobLastDay(a)))
+  // ใกล้ถึงก่อน · งานยังไม่ระบุวันไว้ท้ายสุด
+  const upcoming = matched.filter((j) => !isPastJob(j, todayStr)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
+  const visible = view === 'past' ? past : view === 'upcoming' ? upcoming : [...upcoming, ...past]
+  const filtering = !!q || dateMode !== 'all' || acctFilter !== ACCT_ALL
+  const clearFilters = () => { setSearch(''); setDateMode('all'); setAcctFilter(ACCT_ALL) }
+
+  const acctOptions = [
+    { value: ACCT_ALL, label: 'บัญชี: ทั้งหมด' },
+    { value: ACCT_TODO, label: `จบแล้ว รอวางบิล (${jobs.filter((j) => needsBilling(j, todayStr)).length})` },
+    ...acctStatuses.map((st) => ({ value: st.id, label: `${st.label} (${acctUsage.get(st.id) ?? 0})` })),
+    ...((acctUsage.get('') ?? 0) > 0 ? [{ value: '', label: `ไม่ระบุ (${acctUsage.get('')})` }] : []),
+  ]
+
+  // แบ่งตามเดือนตามลำดับที่เรียงไว้แล้ว — แท็บ "ทั้งหมด" เดือนเดียวกันอาจมี 2 ช่วง (ที่จะถึง/จบแล้ว)
+  const months: { key: string; jobs: Job[] }[] = []
+  for (const j of visible) {
+    const key = j.date?.slice(0, 7) ?? ''
+    const last = months[months.length - 1]
+    if (last && last.key === key) last.jobs.push(j)
+    else months.push({ key, jobs: [j] })
+  }
+  const monthTitle = (key: string) => (key ? thaiMonthYearLabel(Number(key.slice(0, 4)), Number(key.slice(5, 7))) : 'ยังไม่ระบุวัน')
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">งานถ่ายทอดสด</h1>
-          <p className="text-gray-500 mt-1">{jobs.length} งานทั้งหมด</p>
-        </div>
+      <div className="flex items-end justify-between gap-4">
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">งานถ่ายทอดสด</h1>
         <Link
           href="/admin/jobs/new"
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors shadow-md shadow-brand-tint"
+          className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
         >
-          <PlusIcon className="w-4 h-4" />
-          เพิ่มงานใหม่
+          <PlusIcon className="h-4 w-4" /> เพิ่มงาน
         </Link>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="ค้นหาชื่องาน สถานที่ หรือลูกค้า..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand bg-white"
-        />
-      </div>
+      <CountTabs
+        label="ช่วงเวลาของงาน"
+        value={view}
+        onChange={setView}
+        tabs={[
+          { value: 'upcoming', label: 'ที่จะถึง', count: upcoming.length },
+          { value: 'past', label: 'จบแล้ว', count: past.length },
+          { value: 'all', label: 'ทั้งหมด', count: matched.length },
+        ]}
+      />
 
-      {/* กรองวันงาน */}
-      <div className="flex items-center gap-2 flex-wrap -mt-2">
-        <span className="text-xs text-gray-400">วันงาน</span>
-        {([['all', 'ทั้งหมด'], ['month', 'รายเดือน'], ['range', 'ช่วงวันที่']] as const).map(([mode, label]) => (
-          <button key={mode} onClick={() => setDateMode(mode)} className={chipCls(dateMode === mode)}>{label}</button>
-        ))}
+      {/* ตัวกรอง */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-auto sm:min-w-60 sm:flex-1">
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="ค้นหางาน"
+            placeholder="ค้นหาชื่องาน สถานที่ ลูกค้า เลขเอกสาร"
+            className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+          />
+        </div>
+        <FormListbox
+          value={dateMode}
+          onChange={(v) => setDateMode(v as DateMode)}
+          options={[{ value: 'all', label: 'วันงาน: ทั้งหมด' }, { value: 'month', label: 'รายเดือน' }, { value: 'range', label: 'ช่วงวันที่' }]}
+          buttonClassName="w-40"
+        />
+        <FormListbox value={acctFilter} onChange={setAcctFilter} options={acctOptions} placeholder="ไม่ระบุ" buttonClassName="w-44" optionsClassName="min-w-60" />
         {dateMode === 'month' && (
           <>
             <FormListbox
@@ -200,177 +247,109 @@ export default function JobsPage() {
         {dateMode === 'range' && (
           <>
             <FormDatePicker value={rangeFrom} onChange={setRangeFrom} placeholder="ตั้งแต่วันที่" allowClear buttonClassName="w-44" />
-            <span className="text-xs text-gray-400">ถึง</span>
+            <span className="text-sm text-gray-500">ถึง</span>
             <FormDatePicker value={rangeTo} onChange={setRangeTo} placeholder="ถึงวันที่" allowClear buttonClassName="w-44" />
           </>
         )}
-        {dateMode !== 'all' && !loading && (
-          <span className="text-xs text-gray-400">พบ {filtered.length} งาน</span>
-        )}
+        {filtering && <button onClick={clearFilters} className="px-2 py-2 text-sm font-medium text-brand hover:underline">ล้างตัวกรอง</button>}
       </div>
 
-      {/* กรองสถานะบัญชี */}
-      {acctStatuses.length > 0 && !loading && (
-        <div className="flex items-center gap-2 flex-wrap -mt-2">
-          <span className="text-xs text-gray-400">สถานะบัญชี</span>
-          <button onClick={() => setAcctFilter(null)} className={chipCls(acctFilter === null)}>ทั้งหมด <span className="opacity-60">{jobs.length}</span></button>
-          {acctStatuses.map((st) => (
-            <button key={st.id} onClick={() => setAcctFilter(acctFilter === st.id ? null : st.id)} className={chipCls(acctFilter === st.id)}>
-              <span className="w-2 h-2 rounded-full" style={{ background: st.color }} />
-              {st.label} <span className="opacity-60">{acctUsage.get(st.id) ?? 0}</span>
-            </button>
+      {/* รายการงาน แบ่งตามเดือน — จอเล็กซ้อนลง ไม่ต้องเลื่อนแนวนอน */}
+      {loading ? (
+        <div className="space-y-6 border-t-2 border-gray-900 pt-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex gap-6"><Skeleton className="h-10 w-16 rounded-md" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3 w-1/3 rounded-md" /></div></div>
           ))}
-          {(acctUsage.get('') ?? 0) > 0 && (
-            <button onClick={() => setAcctFilter(acctFilter === '' ? null : '')} className={chipCls(acctFilter === '')}>ไม่ระบุ <span className="opacity-60">{acctUsage.get('')}</span></button>
-          )}
-          <button onClick={() => setManaging(true)} className="text-xs text-gray-400 hover:text-brand ml-1">แก้ชื่อ/สี</button>
         </div>
-      )}
-
-      {/* Job table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-gray-50/70 text-left text-xs font-medium text-gray-400">
-                <th className="px-5 py-3 whitespace-nowrap w-px">วันงาน</th>
-                <th className="px-5 py-3">งาน</th>
-                <th className="px-5 py-3 hidden md:table-cell">สถานที่</th>
-                <th className="px-2 py-3 whitespace-nowrap w-px">สถานะ</th>
-                <th className="px-2 py-3 whitespace-nowrap w-px">บัญชี</th>
-                <th className="px-5 py-3 text-right whitespace-nowrap">ราคาขาย</th>
-                <th className="px-5 py-3 text-right w-32"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50">
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => <SkeletonTableRow key={i} cols={7} />)
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-16 text-gray-400">
-                    <p className="text-base font-medium">ไม่พบงาน</p>
-                    <p className="text-sm mt-1">ลองเปลี่ยนคำค้นหา หรือเพิ่มงานใหม่</p>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((job) => {
-                  const showing = job.showInLiff !== false
-                  return (
-                    <tr
-                      key={job.id}
-                      className={`group hover:bg-gray-50/60 transition-colors ${
-                        job.status === 'cancelled' ? 'opacity-50' : ''
-                      }`}
-                    >
-                      {/* วันงาน */}
-                      <td className="px-5 py-4 whitespace-nowrap align-top">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-700">
-                          {formatJobDates(job, { shortYear: true })}
-                        </span>
-                      </td>
-
-                      {/* งาน */}
-                      <td className="px-5 py-4 align-top min-w-[200px] max-w-[320px]">
-                        <Link
-                          href={`/admin/jobs/new?id=${job.id}`}
-                          className="font-semibold text-gray-900 hover:text-brand transition-colors line-clamp-2 leading-snug"
-                        >
-                          {job.title}
-                        </Link>
-                        {/* ลูกค้าใต้ชื่องาน (จอเล็กพ่วงสถานที่ด้วย) */}
-                        <p className="text-xs text-gray-500 mt-1 truncate">
-                          {job.clientName || '—'}
-                          {job.docNumber && <span className="text-gray-400"> · {job.docNumber}</span>}
-                          <span className="md:hidden">{job.location ? ` · ${job.location}` : ''}</span>
-                        </p>
-                      </td>
-
-                      {/* สถานที่ */}
-                      <td className="px-5 py-4 align-top hidden md:table-cell max-w-[180px]">
-                        {safeMapUrl(job.mapUrl) ? (
-                          <a href={safeMapUrl(job.mapUrl)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-brand truncate flex items-center gap-1" title="เปิด Google Maps"><MapPinIcon className="w-3.5 h-3.5 shrink-0 text-brand" /><span className="truncate">{job.location || 'แผนที่'}</span></a>
-                        ) : (
-                          <span className="text-gray-600 truncate block">{job.location || '—'}</span>
-                        )}
-                      </td>
-
-                      {/* สถานะ */}
-                      <td className="px-2 py-4 align-top whitespace-nowrap">
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge label={jobStatusLabel(job.status)} colorClass={jobStatusColor(job.status)} />
-                          <GoogleAddedBadge addedAt={googleAdded.get(job.id)} />
-                        </div>
-                      </td>
-
-                      {/* สถานะบัญชี */}
-                      <td className="px-2 py-4 align-top whitespace-nowrap">
-                        <AccountingStatusMenu
-                          statuses={acctStatuses}
-                          value={acctOf(job)}
-                          onChange={(id) => handleAccountingStatus(job, id)}
-                          onManage={() => setManaging(true)}
-                        />
-                      </td>
-
-                      {/* ราคาขาย */}
-                      <td className="px-5 py-4 align-top text-right whitespace-nowrap">
-                        <div className="font-bold text-brand">{formatCurrency(job.budget ?? 0)}</div>
-                        {job.paymentCycle && (
-                          <div className="text-[11px] text-blue-600 mt-0.5">{paymentCycleLabel(job.paymentCycle)}</div>
-                        )}
-                      </td>
-
-                      {/* actions */}
-                      <td className="px-5 py-4 align-top">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => handleToggleShowInLiff(job)}
-                            className={`p-1.5 rounded-lg transition-colors ${
-                              showing ? 'text-green-600 bg-green-50 hover:bg-green-100' : 'text-gray-300 hover:bg-gray-100'
-                            }`}
-                            title={showing ? 'แสดงใน LIFF · กดเพื่อซ่อน' : 'ซ่อนจาก LIFF · กดเพื่อแสดง'}
-                          >
-                            {showing ? <EyeIcon className="w-4 h-4" /> : <EyeSlashIcon className="w-4 h-4" />}
-                          </button>
-                          {job.status !== 'cancelled' && (
-                            <button
-                              onClick={() => setDoneJob(job)}
-                              className={`p-1.5 rounded-lg transition-colors ${job.status === 'completed' ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:text-green-600 hover:bg-green-50'}`}
-                              title={job.status === 'completed' ? 'แจ้ง Freelancer เบิกเงินทาง LINE' : 'งานเสร็จสิ้น — แจ้ง Freelancer เบิกเงินทาง LINE'}
-                            >
-                              <CheckBadgeIcon className="w-4 h-4" />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setSendJob(job)}
-                            className="p-1.5 text-gray-400 hover:text-brand hover:bg-brand-soft rounded-lg transition-colors"
-                            title="ส่งรายละเอียดงานให้ Freelancer ทาง LINE"
-                          >
-                            <PaperAirplaneIcon className="w-4 h-4" />
-                          </button>
-                          <GoogleCalendarButton variant="icon" job={job} addedAt={googleAdded.get(job.id)} onChange={(at) => markGoogle(job.id, at)} />
-                          <Link
-                            href={`/admin/jobs/new?id=${job.id}`}
-                            className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          >
-                            <PencilIcon className="w-4 h-4" />
-                          </Link>
-                          <button
-                            onClick={() => setDeleteJobId(job.id)}
-                            className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                          >
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
+      ) : visible.length === 0 ? (
+        <div className="border-t-2 border-gray-900 py-16 text-center text-gray-500">
+          <p className="text-lg font-semibold text-gray-900">ไม่พบงาน</p>
+          {filtering
+            ? <button onClick={clearFilters} className="mt-1 text-sm font-medium text-brand hover:underline">ล้างตัวกรอง</button>
+            : <p className="mt-1 text-sm">กด “เพิ่มงาน” เพื่อเริ่ม</p>}
         </div>
-      </div>
+      ) : months.map((month, mi) => (
+        <section key={`${month.key}-${mi}`} className="!mt-10">
+          <div className="flex items-baseline justify-between border-b-2 border-gray-900 pb-2">
+            <h2 className="text-xl font-bold text-gray-900">{monthTitle(month.key)}</h2>
+            <p className="text-sm text-gray-600">{month.jobs.length} งาน</p>
+          </div>
+          <ul className="divide-y divide-gray-200">
+            {month.jobs.map((job) => {
+              const showing = job.showInLiff !== false
+              const ended = isPastJob(job, todayStr) || job.status === 'completed'
+              const cancelled = job.status === 'cancelled'
+              const mapUrl = safeMapUrl(job.mapUrl)
+              return (
+                <li key={job.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 py-5 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5">
+                  <div className={cancelled ? 'opacity-50' : ''}><JobDateBlock job={job} /></div>
+
+                  <div className={`min-w-0 ${cancelled ? 'opacity-60' : ''}`}>
+                    <Link href={`/admin/jobs/new?id=${job.id}`} className="line-clamp-2 text-lg font-semibold leading-snug text-gray-900 transition-colors hover:text-brand">
+                      {job.title}
+                    </Link>
+                    <p className="mt-1 text-sm text-gray-600">{job.clientName || 'ไม่ระบุลูกค้า'}{job.docNumber && ` · ${job.docNumber}`}</p>
+                    <div className="mt-0.5 text-sm text-gray-500">
+                      {mapUrl ? (
+                        <a href={mapUrl} target="_blank" rel="noopener noreferrer" title="เปิด Google Maps" className="inline-flex max-w-full items-start gap-1 hover:text-brand">
+                          <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" /><span className="line-clamp-2">{job.location || 'แผนที่'}</span>
+                        </a>
+                      ) : <span className="line-clamp-2">{job.location || 'ไม่ระบุสถานที่'}</span>}
+                    </div>
+                    {!showing && <p className="mt-1 flex items-center gap-1 text-sm text-gray-500"><EyeSlashIcon className="h-4 w-4" /> ซ่อนจากทีมงาน</p>}
+                  </div>
+
+                  <div className="col-start-2 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:col-start-auto lg:mt-0.5 lg:flex-col lg:items-start">
+                    <span className="flex items-center gap-1.5">
+                      <JobStatusDot status={job.status} />
+                      <GoogleAddedBadge addedAt={googleAdded.get(job.id)} />
+                    </span>
+                    <AccountingStatusMenu
+                      statuses={acctStatuses}
+                      value={acctOf(job)}
+                      onChange={(id) => handleAccountingStatus(job, id)}
+                      onManage={() => setManaging(true)}
+                    />
+                  </div>
+
+                  <div className="col-start-2 mt-3 flex items-baseline gap-2 lg:col-start-auto lg:mt-0 lg:block lg:text-right">
+                    <p className="text-lg font-bold tabular-nums text-gray-900">{formatCurrency(job.budget ?? 0)}</p>
+                    {job.paymentCycle && <p className="text-xs text-gray-500">{paymentCycleLabel(job.paymentCycle)}</p>}
+                  </div>
+
+                  <div className="col-start-2 mt-3 flex items-center justify-between gap-1 lg:col-start-auto lg:mt-0 lg:justify-end">
+                    {cancelled ? <span /> : (
+                      <button
+                        onClick={() => (ended ? setDoneJob(job) : setSendJob(job))}
+                        title={ended ? 'แจ้งทีมงานให้เบิกเงินทาง LINE' : 'ส่งรายละเอียดงานให้ทีมงานทาง LINE'}
+                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:border-brand hover:text-brand"
+                      >
+                        {ended ? <CheckBadgeIcon className="h-4 w-4" /> : <PaperAirplaneIcon className="h-4 w-4" />}
+                        {ended ? 'แจ้งเบิกเงิน' : 'ส่งรายละเอียด'}
+                      </button>
+                    )}
+                    <ActionMenu
+                      label={`คำสั่งเพิ่มเติมของ ${job.title}`}
+                      items={[
+                        { label: 'แก้ไขงาน', icon: PencilIcon, href: `/admin/jobs/new?id=${job.id}` },
+                        ...(ended || cancelled ? [{ label: 'ส่งรายละเอียดทาง LINE', icon: PaperAirplaneIcon, onClick: () => setSendJob(job) }] : []),
+                        ...(!ended && !cancelled ? [{ label: 'งานเสร็จแล้ว แจ้งเบิกเงิน', icon: CheckBadgeIcon, onClick: () => setDoneJob(job) }] : []),
+                        ...(job.date ? [{
+                          label: googleAdded.get(job.id) ? 'เปิด Google Calendar อีกครั้ง' : 'เพิ่มลง Google Calendar',
+                          icon: CalendarDaysIcon, href: googleCalendarUrl(job), external: true,
+                          onClick: () => { setGoogleAdded(job.id, true).then((at) => markGoogle(job.id, at)).catch((e) => console.error(e)) },
+                        }] : []),
+                        { label: showing ? 'ซ่อนจากทีมงาน' : 'แสดงให้ทีมงานเห็น', icon: showing ? EyeSlashIcon : EyeIcon, onClick: () => handleToggleShowInLiff(job) },
+                        { label: 'ลบงาน', icon: TrashIcon, danger: true, onClick: () => setDeleteJobId(job.id) },
+                      ]}
+                    />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
 
       {managing && (
         <AccountingStatusManager
@@ -379,7 +358,7 @@ export default function JobsPage() {
           onClose={() => setManaging(false)}
           onSaved={(list) => {
             setAcctStatuses(list)
-            if (acctFilter && !list.some((x) => x.id === acctFilter)) setAcctFilter(null)
+            if (acctFilter && !acctFilter.startsWith('__') && !list.some((x) => x.id === acctFilter)) setAcctFilter(ACCT_ALL)
             setManaging(false)
           }}
         />

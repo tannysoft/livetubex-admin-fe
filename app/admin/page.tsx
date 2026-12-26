@@ -1,182 +1,242 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import {
-  VideoCameraIcon,
-  UsersIcon,
-  BanknotesIcon,
-  ClockIcon,
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-} from '@heroicons/react/24/outline'
-import StatCard from '@/components/admin/StatCard'
-import { getDashboardStats, getJobs, getPayments, getFreelancers } from '@/lib/firebase-utils'
-import type { DashboardStats, Freelancer, Job, Payment } from '@/lib/types'
-import { formatCurrency, formatDate, jobStatusColor, jobStatusLabel, paymentStatusColor, paymentStatusLabel } from '@/lib/utils'
-import { formatJobDates } from '@/lib/job-dates'
-import Badge from '@/components/ui/Badge'
-import { Skeleton, SkeletonCard, SkeletonStat } from '@/components/ui/Skeleton'
 import Link from 'next/link'
-import { useBrand } from '@/components/BrandProvider'
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { ArrowRightIcon, PlusIcon } from '@heroicons/react/24/outline'
+import JobDateBlock from '@/components/admin/JobDateBlock'
+import { JobStatusDot, PaymentStatusDot } from '@/components/ui/StatusDot'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { getFreelancers, getJobsWithBudget, getPayments } from '@/lib/firebase-utils'
+import type { Freelancer, Job, Payment } from '@/lib/types'
+import { formatCurrency, paymentPayout } from '@/lib/utils'
+import { formatDateRuns, formatJobDates, jobDateRuns } from '@/lib/job-dates'
+import { isPastJob, needsBilling } from '@/lib/job-todo'
+import { round2 } from '@/lib/accounting/calc'
+import { useAuth } from '@/lib/auth-context'
+import { canAccessPath } from '@/lib/roles'
+
+const sumPayout = (list: Payment[]) => round2(list.reduce((s, p) => s + paymentPayout(p), 0))
+
+/** งานค้าง 1 ขั้น — ตัวเลขใหญ่ ทั้งช่องกดได้ พาไปหน้าที่กรองไว้แล้ว */
+function TodoStep({ title, count, unit, amount, amountLabel, action, href }: {
+  title: string
+  count: number
+  unit: string
+  amount: number
+  amountLabel: string
+  action: string
+  href: string | null
+}) {
+  const body = (
+    <>
+      <p className="font-medium text-gray-900">{title}</p>
+      <p className={`mt-2 text-6xl font-bold leading-none tabular-nums ${count > 0 ? 'text-gray-900' : 'text-gray-300'}`}>
+        {count}<span className="ml-2 text-base font-medium text-gray-500">{unit}</span>
+      </p>
+      <p className="mt-3 text-sm text-gray-600">{amountLabel} <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(amount)}</span></p>
+      {href && (
+        <p className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-gray-900 group-hover:text-brand">
+          {count > 0 ? action : 'ไม่มีค้าง'} <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        </p>
+      )}
+    </>
+  )
+  const cls = 'group block py-5 sm:px-6 sm:py-1 sm:first:pl-0'
+  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
+}
+
+const WINDOW_DAYS = 14
+const dayDiff = (from: string, to: string) => differenceInCalendarDays(parseISO(to), parseISO(from))
+
+/** แผงเข้ม: งานถัดไป + แถบงาน 14 วันข้างหน้า */
+function Schedule({ jobs, today, jobHref, calendarHref }: { jobs: Job[]; today: string; jobHref: (j: Job) => string | null; calendarHref: string | null }) {
+  const next = jobs[0]
+  const start = parseISO(today)
+  const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(start, i))
+  const rows = jobs.filter((j) => dayDiff(today, j.date) < WINDOW_DAYS)
+  const shown = rows.slice(0, 5)
+  if (!next) return <section className="rounded-2xl bg-ink px-6 py-14 text-center text-white/80">ยังไม่มีงานที่จะถึง</section>
+  const wait = dayDiff(today, next.date)
+  const href = jobHref(next)
+
+  return (
+    <section className="grid overflow-hidden rounded-2xl bg-ink text-white lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="flex flex-col p-5 sm:p-7">
+        <p className="text-sm text-white/75">งานถัดไป</p>
+        <p className="mt-1 text-5xl font-bold leading-tight tabular-nums">{wait <= 0 ? 'วันนี้' : wait === 1 ? 'พรุ่งนี้' : `อีก ${wait} วัน`}</p>
+        <h2 className="mt-5 text-xl font-semibold leading-snug text-balance">
+          {href ? <Link href={href} className="underline-offset-4 hover:underline">{next.title}</Link> : next.title}
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-white/75">{formatJobDates(next)}{next.location && <><br />{next.location}</>}</p>
+      </div>
+
+      <div className="min-w-0 border-t border-white/15 p-5 sm:p-7 lg:border-l lg:border-t-0">
+        <div className="mb-4 flex items-baseline justify-between gap-3 text-sm">
+          <p className="text-white/75">{WINDOW_DAYS} วันข้างหน้า</p>
+          {calendarHref && <Link href={calendarHref} className="underline-offset-4 hover:underline">{rows.length > shown.length ? `อีก ${rows.length - shown.length} งานในปฏิทิน` : 'เปิดปฏิทิน'}</Link>}
+        </div>
+        <div className="grid grid-cols-[repeat(14,minmax(0,1fr))] border-b border-white/15 pb-2 text-center">
+          {days.map((d, i) => (
+            <div key={i} className={i === 0 ? 'font-bold text-white' : d.getDay() % 6 === 0 ? 'text-white/50' : 'text-white/80'}>
+              <p className="text-xs">{WEEKDAYS[d.getDay()]}</p>
+              <p className="text-sm tabular-nums">{d.getDate()}</p>
+            </div>
+          ))}
+        </div>
+        {shown.length === 0 && <p className="py-6 text-sm text-white/75">ว่างตลอด {WINDOW_DAYS} วัน</p>}
+        <ul className="space-y-3 pt-4">
+          {shown.map((job) => {
+            const runs = jobDateRuns(job)
+              .map((r) => ({ from: Math.max(0, dayDiff(today, r.start)), to: Math.min(WINDOW_DAYS - 1, dayDiff(today, r.end)) }))
+              .filter((r) => r.to >= r.from)
+            if (!runs.length) return null
+            // ชื่อเริ่มตรงหัวแถบ · แถบอยู่ครึ่งหลังให้ชื่อชิดขวาแทน จะได้ไม่ล้น
+            const late = runs[0].from >= WINDOW_DAYS / 2
+            const to = jobHref(job)
+            const title = <span className="block truncate" title={job.title}>{job.title}</span>
+            return (
+              <li key={job.id} className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-y-1">
+                <div className={`row-start-1 min-w-0 text-sm ${late ? 'text-right' : ''}`} style={{ gridColumn: late ? `1 / ${runs[runs.length - 1].to + 2}` : `${runs[0].from + 1} / -1` }}>
+                  {to ? <Link href={to} className="block underline-offset-4 hover:underline">{title}</Link> : title}
+                </div>
+                {runs.map((r) => <span key={r.from} className="row-start-2 mx-0.5 h-2 rounded-full bg-brand-light" style={{ gridColumn: `${r.from + 1} / ${r.to + 2}` }} />)}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
+
+function Panel({ title, href, empty, children }: { title: string; href: string | null; empty: string | null; children: React.ReactNode }) {
+  return (
+    <section className="min-w-0">
+      <div className="flex items-baseline justify-between border-b-2 border-gray-900 pb-2">
+        <h2 className="text-xl font-bold text-gray-900">{title}</h2>
+        {href && <Link href={href} className="text-sm font-medium text-gray-600 underline-offset-4 hover:text-brand hover:underline">ดูทั้งหมด</Link>}
+      </div>
+      {empty ? <p className="py-10 text-sm text-gray-500">{empty}</p> : <div className="divide-y divide-gray-200">{children}</div>}
+    </section>
+  )
+}
+
+/** แถวในรายการ — กดได้เมื่อ role มีสิทธิ์เข้าหน้าปลายทาง */
+function Row({ href, children }: { href: string | null; children: React.ReactNode }) {
+  const cls = 'flex items-start gap-4 py-3.5'
+  return href ? <Link href={href} className={`${cls} transition-colors hover:bg-gray-50`}>{children}</Link> : <div className={cls}>{children}</div>
+}
 
 export default function AdminDashboard() {
-  const brand = useBrand()
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [recentJobs, setRecentJobs] = useState<Job[]>([])
-  const [recentPayments, setRecentPayments] = useState<Payment[]>([])
-  const [jobsMap, setJobsMap] = useState<Map<string, Job>>(new Map())
-  const [freelancersMap, setFreelancersMap] = useState<Map<string, Freelancer>>(new Map())
+  const { role } = useAuth()
+  const [jobs, setJobs] = useState<Job[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [freelancers, setFreelancers] = useState<Freelancer[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    async function load() {
-      try {
-        const [s, jobs, payments, freelancers] = await Promise.all([
-          getDashboardStats(),
-          getJobs(),
-          getPayments(),
-          getFreelancers(),
-        ])
-        setStats(s)
-        setRecentJobs(jobs.slice(0, 5))
-        setRecentPayments(payments.slice(0, 5))
-        setJobsMap(new Map(jobs.map((j) => [j.id, j])))
-        setFreelancersMap(new Map(freelancers.map((f) => [f.id, f])))
-      } catch (err) {
-        console.error(err)
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
+    Promise.all([getJobsWithBudget(), getPayments(), getFreelancers()])
+      .then(([j, p, f]) => { setJobs(j); setPayments(p); setFreelancers(f) })
+      .catch((err) => { console.error(err); setFailed(true) })
+      .finally(() => setLoading(false))
   }, [])
 
   if (loading) {
     return (
-      <div className="space-y-8">
-        <div>
-          <Skeleton className="h-8 w-40 rounded-lg" />
-          <Skeleton className="h-4 w-72 rounded-md mt-2" />
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <SkeletonStat key={i} />)}
-        </div>
-        <div className="grid lg:grid-cols-2 gap-6">
-          <div className="space-y-3">
-            <Skeleton className="h-6 w-32 rounded-lg" />
-            {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
-          </div>
-          <div className="space-y-3">
-            <Skeleton className="h-6 w-40 rounded-lg" />
-            {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} />)}
-          </div>
+      <div className="space-y-10">
+        <Skeleton className="h-10 w-56 rounded-lg" />
+        <Skeleton className="h-72 w-full rounded-2xl" />
+        <div className="grid gap-6 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
         </div>
       </div>
     )
   }
 
+  // โหลดไม่สำเร็จต้องบอก — ไม่งั้นการ์ดขึ้น 0 เหมือนไม่มีงานค้าง
+  if (failed) {
+    return (
+      <div className="rounded-2xl border border-gray-200 bg-white px-5 py-16 text-center">
+        <p className="font-semibold text-gray-900">โหลดข้อมูลไม่สำเร็จ</p>
+        <button onClick={() => window.location.reload()} className="mt-3 text-sm font-medium text-brand hover:underline">ลองใหม่</button>
+      </div>
+    )
+  }
+
+  const to = (href: string) => (role && canAccessPath(role, href.split('?')[0]) ? href : null)
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const pending = payments.filter((p) => p.status === 'pending')
+  const approved = payments.filter((p) => p.status === 'approved')
+  const unbilled = jobs.filter((j) => needsBilling(j, today))
+  const upcoming = jobs
+    .filter((j) => j.date && !isPastJob(j, today) && j.status !== 'cancelled')
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const latest = [...payments].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).slice(0, 5)
+  const jobsMap = new Map(jobs.map((j) => [j.id, j]))
+  const freelancersMap = new Map(freelancers.map((f) => [f.id, f]))
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-500 mt-1">ภาพรวม{brand.tagline} {brand.appName}</p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <StatCard
-          title="งานทั้งหมด"
-          value={stats?.totalJobs ?? 0}
-          icon={<VideoCameraIcon className="w-5 h-5 text-blue-600" />}
-          color="bg-blue-50"
-        />
-        <StatCard
-          title="งานที่ดำเนินอยู่"
-          value={stats?.activeJobs ?? 0}
-          icon={<ClockIcon className="w-5 h-5 text-yellow-600" />}
-          color="bg-yellow-50"
-        />
-        <StatCard
-          title="Freelancer"
-          value={stats?.totalFreelancers ?? 0}
-          icon={<UsersIcon className="w-5 h-5 text-purple-600" />}
-          color="bg-purple-50"
-        />
-        <StatCard
-          title="รอการเบิกจ่าย"
-          value={stats?.pendingPayments ?? 0}
-          icon={<ExclamationCircleIcon className="w-5 h-5 text-orange-600" />}
-          color="bg-orange-50"
-        />
-        <StatCard
-          title="ยอดรอจ่าย"
-          value={formatCurrency(stats?.pendingPaymentAmount ?? 0)}
-          icon={<BanknotesIcon className="w-5 h-5 text-red-600" />}
-          color="bg-red-50"
-        />
-        <StatCard
-          title="ยอดจ่ายแล้ว"
-          value={formatCurrency(stats?.totalPaidAmount ?? 0)}
-          icon={<CheckCircleIcon className="w-5 h-5 text-green-600" />}
-          color="bg-green-50"
-        />
-      </div>
-
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Recent Jobs */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900">งานล่าสุด</h2>
-            <Link href="/admin/jobs" className="text-sm text-brand hover:underline font-medium">ดูทั้งหมด</Link>
-          </div>
-          <div className="divide-y divide-gray-50">
-            {recentJobs.length === 0 ? (
-              <p className="text-center text-gray-400 py-10 text-sm">ยังไม่มีงาน</p>
-            ) : (
-              recentJobs.map((job) => (
-                <div key={job.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                  <div className="min-w-0">
-                    <p className="font-medium text-gray-900 truncate">{job.title}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{formatJobDates(job)} · {job.location}</p>
-                  </div>
-                  <Badge label={jobStatusLabel(job.status)} colorClass={jobStatusColor(job.status)} />
-                </div>
-              ))
-            )}
-          </div>
+    <div className="space-y-10">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-gray-600">{formatDateRuns([{ start: today, end: today }])}</p>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ภาพรวม</h1>
         </div>
-
-        {/* Recent Payments */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900">การเบิกจ่ายล่าสุด</h2>
-            <Link href="/admin/payments" className="text-sm text-brand hover:underline font-medium">ดูทั้งหมด</Link>
-          </div>
-          <div className="divide-y divide-gray-50">
-            {recentPayments.length === 0 ? (
-              <p className="text-center text-gray-400 py-10 text-sm">ยังไม่มีการเบิกจ่าย</p>
-            ) : (
-              recentPayments.map((payment) => (
-                <div key={payment.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                  <div className="min-w-0">
-                    <p className="font-medium text-gray-900 truncate">
-                      {freelancersMap.get(payment.freelancerId)?.name ?? payment.freelancerName ?? '-'}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {(payment.jobId ? jobsMap.get(payment.jobId)?.title : undefined) ?? payment.workDescription ?? '-'}
-                    </p>
-                  </div>
-                  <div className="text-right ml-4">
-                    <p className="text-sm font-semibold text-gray-900">{formatCurrency(payment.amount)}</p>
-                    <Badge label={paymentStatusLabel(payment.status)} colorClass={paymentStatusColor(payment.status)} />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        {to('/admin/jobs/new') && (
+          <Link href="/admin/jobs/new" className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
+            <PlusIcon className="h-4 w-4" /> เพิ่มงาน
+          </Link>
+        )}
       </div>
+
+      <Schedule jobs={upcoming} today={today} jobHref={(j) => to('/admin/jobs/new') && `/admin/jobs/new?id=${j.id}`} calendarHref={to('/admin/calendar')} />
+
+      <section>
+        <h2 className="text-xl font-bold text-gray-900 sm:mb-5">ต้องทำตอนนี้</h2>
+        <div className="grid divide-y divide-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <TodoStep title="คำขอเบิกรออนุมัติ" count={pending.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(pending)} action="ตรวจและอนุมัติ" href={to('/admin/payments?status=pending')} />
+          <TodoStep title="อนุมัติแล้ว รอโอน" count={approved.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(approved)} action="ไปจ่ายเงิน" href={to('/admin/payout')} />
+          <TodoStep title="งานจบแล้ว รอวางบิล" count={unbilled.length} unit="งาน" amountLabel="ราคาขาย" amount={round2(unbilled.reduce((s, j) => s + (j.budget ?? 0), 0))} action="ดูงานที่ค้าง" href={to('/admin/jobs?view=past&acct=todo')} />
+        </div>
+      </section>
+
+      <div className="grid items-start gap-10 lg:grid-cols-2">
+        <Panel title="งานที่จะถึง" href={to('/admin/jobs')} empty={upcoming.length === 0 ? 'ยังไม่มีงานที่จะถึง' : null}>
+          {upcoming.slice(0, 5).map((job) => (
+            <Row key={job.id} href={to('/admin/jobs/new') && `/admin/jobs/new?id=${job.id}`}>
+              <div className="w-20 shrink-0"><JobDateBlock job={job} month /></div>
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 font-semibold leading-snug text-gray-900">{job.title}</p>
+                {job.location && <p className="mt-0.5 truncate text-sm text-gray-500">{job.location}</p>}
+              </div>
+              <span className="shrink-0 pt-0.5"><JobStatusDot status={job.status} /></span>
+            </Row>
+          ))}
+        </Panel>
+
+        <Panel title="คำขอเบิกล่าสุด" href={to('/admin/payments?status=all')} empty={latest.length === 0 ? 'ยังไม่มีการเบิกจ่าย' : null}>
+          {latest.map((p) => (
+            <Row key={p.id} href={to(`/admin/payments?status=${p.status}`)}>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-gray-900">{freelancersMap.get(p.freelancerId)?.name ?? p.freelancerName ?? '-'}</p>
+                <p className="mt-0.5 truncate text-sm text-gray-500">{(p.jobId ? jobsMap.get(p.jobId)?.title : undefined) ?? p.workDescription ?? '-'}</p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-bold tabular-nums text-gray-900">{formatCurrency(paymentPayout(p))}</p>
+                <PaymentStatusDot status={p.status} />
+              </div>
+            </Row>
+          ))}
+        </Panel>
+      </div>
+
+      <p className="text-sm text-gray-500">
+        งานทั้งหมด {jobs.length} งาน · ทีมงาน {freelancers.length} คน · โอนแล้วสะสม {formatCurrency(sumPayout(payments.filter((p) => p.status === 'paid')))}
+      </p>
     </div>
   )
 }

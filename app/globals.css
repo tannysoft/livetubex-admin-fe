@@ -23,6 +23,8 @@
   --color-brand-dark: color-mix(in srgb, var(--brand) 86%, #000);   /* hover/active */
   --color-brand-soft: color-mix(in srgb, var(--brand) 7%, #fff);    /* พื้นหลังอ่อน */
   --color-brand-tint: color-mix(in srgb, var(--brand) 18%, #fff);   /* border/shadow อ่อน */
+  --color-brand-light: color-mix(in srgb, var(--brand) 78%, #fff);  /* แถบบนพื้นเข้ม — เห็นชัดแม้แบรนด์สีเข้ม */
+  --color-ink: color-mix(in srgb, var(--brand) 7%, #101114);        /* พื้นเข้ม (เมนู/แผงหลัก) อมสีแบรนด์นิดเดียว */
 }
 
 body {

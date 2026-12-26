@@ -1,0 +1,28 @@
+import type { Job } from '@/lib/types'
+import { formatJobDates, jobDateRuns } from '@/lib/job-dates'
+import { THAI_MONTHS_SHORT } from '@/lib/utils'
+
+const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
+const at = (d: string) => new Date(d + 'T00:00:00')
+
+/** วันงานตัวใหญ่ "22–23" + วันในสัปดาห์ · งานเว้นวัน/ข้ามเดือนบอกวันเต็มเป็นตัวเล็กแทน */
+export default function JobDateBlock({ job, month = false }: { job: Job; month?: boolean }) {
+  const runs = jobDateRuns(job)
+  if (!runs.length) return <p className="text-sm text-gray-500">ยังไม่ระบุวัน</p>
+  const s = at(runs[0].start)
+  const e = at(runs[0].end)
+  const simple = runs.length === 1 && s.getMonth() === e.getMonth()
+  const multi = runs[0].start !== runs[0].end
+  return (
+    <div title={formatJobDates(job)}>
+      <p className="whitespace-nowrap text-2xl font-bold leading-none tabular-nums text-gray-900">
+        {s.getDate()}{simple && multi && `–${e.getDate()}`}
+      </p>
+      <p className="mt-1 text-sm leading-snug text-gray-500">
+        {simple
+          ? `${WEEKDAYS[s.getDay()]}${multi ? `–${WEEKDAYS[e.getDay()]}` : ''}${month ? ` ${THAI_MONTHS_SHORT[s.getMonth()]}` : ''}`
+          : formatJobDates(job)}
+      </p>
+    </div>
+  )
+}

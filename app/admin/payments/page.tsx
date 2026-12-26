@@ -1,14 +1,13 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import {
   CheckCircleIcon,
   XCircleIcon,
-  BanknotesIcon,
   MagnifyingGlassIcon,
-  ListBulletIcon,
-  RectangleGroupIcon,
+  ChevronRightIcon,
   ReceiptRefundIcon,
   ArrowUturnLeftIcon,
   PlusIcon,
@@ -17,7 +16,6 @@ import {
   CreditCardIcon,
 } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
-import Badge from '@/components/ui/Badge'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
 import { getPayments, getJobsWithBudget, getFreelancers, getPositions, createPayment, updatePayment, approvePayment, markPaymentPaid, rejectPayment, revertPaymentPaid } from '@/lib/firebase-utils'
@@ -26,16 +24,68 @@ import { round2 } from '@/lib/accounting/calc'
 import { deleteField } from 'firebase/firestore'
 import { getStorageDownloadUrl, uploadExpenseSlip } from '@/lib/firebase-storage'
 import type { Freelancer, Job, Payment, PaymentStatus, Position } from '@/lib/types'
-import { PAYMENT_TAX_DECIMALS, calcTax, paymentTax, paymentTaxDecimals, paymentPayout, formatCurrency, formatDate, formatDatePill, formatDateTime, paymentStatusColor, paymentStatusLabel } from '@/lib/utils'
-import { formatJobDates, jobDays } from '@/lib/job-dates'
+import { PAYMENT_TAX_DECIMALS, calcTax, paymentTax, paymentTaxDecimals, paymentPayout, formatCurrency, formatDatePill } from '@/lib/utils'
+import { dateRuns, formatDateRuns, jobDays } from '@/lib/job-dates'
+import ActionMenu, { type ActionMenuItem } from '@/components/ui/ActionMenu'
+import CountTabs from '@/components/ui/CountTabs'
+import { PaymentStatusDot } from '@/components/ui/StatusDot'
+import JobDateBlock from '@/components/admin/JobDateBlock'
+import { useAuth } from '@/lib/auth-context'
+import { canAccessPath } from '@/lib/roles'
+import { format, parseISO } from 'date-fns'
 import QueueAmountInput, { queueTotal } from '@/components/payments/QueueAmountInput'
 import FreelancerSelect from '@/components/admin/FreelancerSelect'
-import { Skeleton, SkeletonImage, SkeletonTableRow } from '@/components/ui/Skeleton'
+import { Skeleton, SkeletonImage } from '@/components/ui/Skeleton'
 import CelebrationOverlay from '@/components/ui/CelebrationOverlay'
 
 type ViewMode = 'list' | 'grouped'
 
-/** สร้าง array ของวันระหว่าง start → end (inclusive) */
+const STATUS_TABS: { value: PaymentStatus | 'all'; label: string }[] = [
+  { value: 'pending', label: 'รออนุมัติ' },
+  { value: 'approved', label: 'รอโอน' },
+  { value: 'paid', label: 'โอนแล้ว' },
+  { value: 'rejected', label: 'ปฏิเสธ' },
+  { value: 'all', label: 'ทั้งหมด' },
+]
+
+const sumPayout = (list: Payment[]) => round2(list.reduce((s, p) => s + paymentPayout(p), 0))
+
+/** วันที่ทำงาน — รวมวันติดกันเป็นช่วง ปี พ.ศ. */
+const workDatesLabel = (days: string[]) => formatDateRuns(dateRuns(days))
+/** วันที่ (เวลาท้องถิ่น) ของ timestamp — ปี พ.ศ. ย่อ */
+const dayLabel = (iso: string) => {
+  const d = format(parseISO(iso), 'yyyy-MM-dd')
+  return formatDateRuns([{ start: d, end: d }], { shortYear: true })
+}
+
+/**
+ * ปุ่มดูสลิปค่าใช้จ่าย — จัดการ loading ของตัวเองแยกต่อ instance
+ * เรียก getStorageDownloadUrl เพื่อขอ URL พร้อม token (ต้อง login อยู่)
+ */
+function SlipButton({ payment, onOpen, onError }: { payment: Payment; onOpen: (url: string) => void; onError: () => void }) {
+  const [loading, setLoading] = useState(false)
+  if (!payment.expenseSlipPath && !payment.expenseSlipUrl) return null
+
+  const handleClick = async () => {
+    // backward compat: ข้อมูลเก่าที่เก็บ URL โดยตรง
+    if (!payment.expenseSlipPath) return onOpen(payment.expenseSlipUrl!)
+    setLoading(true)
+    try {
+      onOpen(await getStorageDownloadUrl(payment.expenseSlipPath))
+    } catch {
+      onError()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <button type="button" onClick={handleClick} disabled={loading} className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline disabled:opacity-50">
+      <ReceiptRefundIcon className="h-4 w-4" /> {loading ? 'กำลังเปิด…' : 'ดูสลิป'}
+    </button>
+  )
+}
+
 /** "2 คิว × ฿1,500" — ยอดที่ freelancer ขอจาก LIFF (แอดมินแก้ยอดทีหลังได้ บรรทัดนี้ยังเป็นที่ขอ) */
 function queueLabel(p: Payment): string {
   if (!p.queueCount || !p.ratePerQueue) return ''
@@ -43,6 +93,13 @@ function queueLabel(p: Payment): string {
 }
 
 export default function PaymentsPage() {
+  // useSearchParams ใน static export ต้องอยู่ใต้ Suspense
+  return <Suspense fallback={null}><PaymentsContent /></Suspense>
+}
+
+function PaymentsContent() {
+  const params = useSearchParams()
+  const { role } = useAuth()
   const [payments, setPayments] = useState<Payment[]>([])
   const [jobs, setJobs] = useState<Job[]>([])
   const [freelancers, setFreelancers] = useState<Freelancer[]>([])
@@ -86,7 +143,7 @@ export default function PaymentsPage() {
   const [editError, setEditError] = useState('')
 
   const [search, setSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState<PaymentStatus | 'all'>('all')
+  const [filterStatus, setFilterStatus] = useState<PaymentStatus | 'all'>(() => STATUS_TABS.find((t) => t.value === params.get('status'))?.value ?? 'pending')
   const [viewMode, setViewMode] = useState<ViewMode>('grouped')
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null)
   const [adminNotes, setAdminNotes] = useState('')
@@ -201,6 +258,9 @@ export default function PaymentsPage() {
       if (actionType === 'paid') setShowCelebration(true)
       else showToast(label, toastType)
       load(true)
+    } catch (err) {
+      console.error(err)
+      showToast('บันทึกไม่สำเร็จ กรุณาตรวจรายการแล้วลองใหม่', 'error')
     } finally {
       setSaving(false)
     }
@@ -367,28 +427,10 @@ export default function PaymentsPage() {
     }
   }
 
-  const filtered = payments.filter((p) => {
-    const matchSearch =
-      getFreelancerName(p).toLowerCase().includes(search.toLowerCase()) ||
-      getJobTitle(p).toLowerCase().includes(search.toLowerCase())
-    const matchStatus = filterStatus === 'all' || p.status === filterStatus
-    return matchSearch && matchStatus
-  })
-
-  const statusOptions: { value: PaymentStatus | 'all'; label: string }[] = [
-    { value: 'all', label: 'ทั้งหมด' },
-    { value: 'pending', label: 'รอดำเนินการ' },
-    { value: 'approved', label: 'อนุมัติแล้ว' },
-    { value: 'paid', label: 'จ่ายแล้ว' },
-    { value: 'rejected', label: 'ปฏิเสธ' },
-  ]
-
-  const totalPending = payments.filter((p) => p.status === 'pending').reduce((s, p) => s + p.amount, 0)
-  const totalApproved = payments.filter((p) => p.status === 'approved').reduce((s, p) => s + p.amount, 0)
-  const totalPaid = payments.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0)
-  // สุทธิ/ภาษีรวมต้องรวมทีละใบ — ใบเก่าปัดเป็นบาท ใบใหม่ถึงสตางค์ (คิดจากยอดรวมไม่ได้)
-  const sumNet = (status: Payment['status']) => round2(payments.filter((p) => p.status === status).reduce((s, p) => s + paymentTax(p).net, 0))
-  const totalPaidTax = round2(payments.filter((p) => p.status === 'paid').reduce((s, p) => s + paymentTax(p).tax, 0))
+  const q = search.trim().toLowerCase()
+  const matched = payments.filter((p) => getFreelancerName(p).toLowerCase().includes(q) || getJobTitle(p).toLowerCase().includes(q))
+  const byStatus = (status: PaymentStatus | 'all') => (status === 'all' ? matched : matched.filter((p) => p.status === status))
+  const filtered = byStatus(filterStatus)
 
   const actionTitle = actionType === 'approve' ? 'อนุมัติการเบิกจ่าย' : actionType === 'paid' ? 'ยืนยันการโอนเงิน' : actionType === 'unapprove' ? 'ยกเลิกอนุมัติ' : actionType === 'unpay' ? 'ยกเลิกการโอนเงิน' : 'ปฏิเสธการเบิกจ่าย'
 
@@ -401,417 +443,170 @@ export default function PaymentsPage() {
     return acc
   }, {})
 
-  // SlipButton จัดการ loading state ของตัวเองแยกต่อ instance
-  // เรียก getStorageDownloadUrl เพื่อขอ URL พร้อม token อัตโนมัติ (ต้อง login อยู่)
-  const SlipButton = ({ payment }: { payment: Payment }) => {
-    const [loading, setLoading] = useState(false)
-    const hasSlip = !!(payment.expenseSlipPath || payment.expenseSlipUrl)
-    if (!hasSlip) return null
-
-    const handleClick = async () => {
-      if (payment.expenseSlipPath) {
-        setLoading(true)
-        try {
-          const url = await getStorageDownloadUrl(payment.expenseSlipPath)
-          setSlipUrl(url)
-        } catch {
-          // ไม่สามารถโหลดรูปได้
-        } finally {
-          setLoading(false)
-        }
-      } else if (payment.expenseSlipUrl) {
-        // backward compat: ข้อมูลเก่าที่เก็บ URL โดยตรง
-        setSlipUrl(payment.expenseSlipUrl)
-      }
-    }
-
-    return (
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={loading}
-        title="ดูสลิปค่าใช้จ่าย"
-        className="p-1.5 text-orange-400 hover:bg-orange-50 rounded-lg transition-colors disabled:opacity-40"
-      >
-        {loading
-          ? <span className="w-4 h-4 border-2 border-orange-300 border-t-transparent rounded-full animate-spin inline-block" />
-          : <ReceiptRefundIcon className="w-4 h-4" />
-        }
-      </button>
-    )
+  const canSeeExpenses = role != null && canAccessPath(role, '/admin/accounting/expenses')
+  const menuItems = (p: Payment): ActionMenuItem[] => {
+    if (p.status === 'pending') return [
+      { label: 'แก้ไข', icon: PencilSquareIcon, onClick: () => openEdit(p) },
+      { label: 'ปฏิเสธ', icon: XCircleIcon, danger: true, onClick: () => openAction(p, 'reject') },
+    ]
+    if (p.status === 'approved') return [{ label: 'ยกเลิกอนุมัติ', icon: ArrowUturnLeftIcon, onClick: () => openAction(p, 'unapprove') }]
+    if (p.status === 'paid') return [
+      ...(canSeeExpenses ? [{ label: 'ดูรายจ่ายในบัญชี', icon: CreditCardIcon, href: `/admin/accounting/expenses?paymentId=${p.id}` }] : []),
+      { label: 'ยกเลิกการโอน', icon: ArrowUturnLeftIcon, danger: true, onClick: () => openAction(p, 'unpay') },
+    ]
+    return []
   }
 
-  const ActionButtons = ({ payment }: { payment: Payment }) => (
-    <div className="flex items-center gap-1 flex-nowrap">
-      {payment.status === 'pending' && (
-        <>
-          <button
-            onClick={() => openEdit(payment)}
-            className="p-1.5 text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 rounded-lg transition-colors"
-            title="แก้ไข"
-          >
-            <PencilSquareIcon className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => openAction(payment, 'approve')}
-            className="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
-            title="อนุมัติ"
-          >
-            <CheckCircleIcon className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => openAction(payment, 'reject')}
-            className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg transition-colors"
-            title="ปฏิเสธ"
-          >
-            <XCircleIcon className="w-4 h-4" />
-          </button>
-        </>
-      )}
-      {payment.status === 'approved' && (
-        <button
-          onClick={() => openAction(payment, 'unapprove')}
-          className="p-1.5 text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors"
-          title="ยกเลิกอนุมัติ"
-        >
-          <ArrowUturnLeftIcon className="w-4 h-4" />
-        </button>
-      )}
-      {payment.status === 'paid' && (
-        <>
-          <Link
-            href={`/admin/accounting/expenses?paymentId=${payment.id}`}
-            className="p-1.5 text-purple-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
-            title="ดู Expense ที่ผูกอยู่ในระบบบัญชี"
-          >
-            <CreditCardIcon className="w-4 h-4" />
-          </Link>
-          <button
-            onClick={() => openAction(payment, 'unpay')}
-            className="p-1.5 text-gray-400 hover:text-yellow-600 hover:bg-yellow-50 rounded-lg transition-colors"
-            title="ยกเลิกการโอน (ย้อนกลับเพื่อโอน/แนบสลิปใหม่)"
-          >
-            <ArrowUturnLeftIcon className="w-4 h-4" />
-          </button>
-        </>
-      )}
-      {(payment.status === 'paid' || payment.status === 'rejected') && !payment.expenseSlipPath && !payment.expenseSlipUrl && (
-        <span className="text-xs text-gray-300">-</span>
-      )}
-      <SlipButton payment={payment} />
-    </div>
-  )
+  /** แถวเดียวใช้ทั้งแบบตามงานและแบบรายการ — จอเล็กซ้อนลง ไม่เลื่อนแนวนอน */
+  const renderRow = (p: Payment, showJob: boolean) => {
+    const tax = paymentTax(p).tax
+    return (
+      <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-4 lg:grid-cols-[minmax(0,1fr)_150px_170px_132px] lg:items-start">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-lg font-semibold leading-6 text-gray-900">{getFreelancerName(p)}</p>
+            {filterStatus === 'all' && <PaymentStatusDot status={p.status} />}
+          </div>
+          {showJob && <p className="mt-0.5 line-clamp-2 text-sm text-gray-700">{getJobTitle(p) || 'ไม่ระบุงาน'}</p>}
+          <p className="mt-0.5 text-sm text-gray-500">
+            {[p.position, p.workDates?.length ? `ทำงาน ${workDatesLabel(p.workDates)}` : ''].filter(Boolean).join(' · ')}
+          </p>
+          <p className="mt-0.5 text-xs text-gray-500">ขอเบิก {dayLabel(p.requestedAt)}</p>
+          {p.notes && <p className="mt-1 text-sm text-gray-600">หมายเหตุ: {p.notes}</p>}
+        </div>
+
+        <div className="order-3 col-span-2 min-w-0 text-sm text-gray-600 lg:order-none lg:col-span-1">
+          <span className="lg:block">{getBankName(p)}</span>{' '}
+          <span className="tabular-nums text-gray-900 lg:block">{getBankAccount(p)}</span>
+        </div>
+
+        {/* ยอดที่ต้องโอนจริงเป็นตัวใหญ่ ที่มาเป็นตัวเล็ก */}
+        <div className="text-right">
+          <p className="text-xl font-bold leading-6 tabular-nums text-gray-900">{formatCurrency(paymentPayout(p))}</p>
+          <p className="text-xs tabular-nums text-gray-500">{queueLabel(p) || `ค่าจ้าง ${formatCurrency(p.amount)}`}</p>
+          <p className="text-xs tabular-nums text-gray-500">หักภาษี {formatCurrency(tax)}</p>
+          {!!p.expenseAmount && <p className="text-xs tabular-nums text-gray-500">ค่าใช้จ่าย +{formatCurrency(p.expenseAmount)}</p>}
+          <SlipButton payment={p} onOpen={setSlipUrl} onError={() => showToast('เปิดสลิปไม่ได้', 'error')} />
+        </div>
+
+        <div className="order-4 col-span-2 flex items-center justify-between gap-1 lg:order-none lg:col-span-1 lg:justify-end">
+          {p.status === 'pending' ? (
+            <button onClick={() => openAction(p, 'approve')} className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-3 text-sm font-medium text-white transition-colors hover:bg-brand-dark">
+              <CheckCircleIcon className="h-4 w-4" /> อนุมัติ
+            </button>
+          ) : <span />}
+          <ActionMenu label={`คำสั่งเพิ่มเติมของ ${getFreelancerName(p)}`} items={menuItems(p)} />
+        </div>
+      </li>
+    )
+  }
 
   return (
     <div className="space-y-6">
       {/* Toast */}
-      <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 ${toast ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`}>
+      <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] transition-all duration-300 ${toast ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`}>
         <div className={`text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-lg ${lastToast.current?.type === 'success' ? 'bg-green-500' : lastToast.current?.type === 'warning' ? 'bg-yellow-500' : 'bg-red-500'}`}>
           {lastToast.current?.type === 'success' ? '✓' : lastToast.current?.type === 'warning' ? '↩' : '✕'} {lastToast.current?.msg}
         </div>
       </div>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">จัดการการเบิกจ่าย</h1>
-          <p className="text-gray-500 mt-1">อนุมัติและติดตามการจ่ายเงิน Freelancer</p>
-        </div>
+      <div className="flex items-end justify-between gap-4">
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">การเบิกจ่าย</h1>
         <button
           onClick={() => { resetCreateForm(); setCreateOpen(true) }}
-          className="flex items-center gap-1.5 px-4 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors shrink-0"
+          className="flex shrink-0 items-center gap-1.5 rounded-xl border border-gray-900 bg-white px-4 py-2.5 text-sm font-semibold text-gray-900 transition-colors hover:bg-gray-900 hover:text-white"
         >
-          <PlusIcon className="w-4 h-4" />
-          สร้างการเบิกจ่าย
+          <PlusIcon className="h-4 w-4" /> สร้างรายการ
         </button>
       </div>
 
-      {/* Summary cards — มือถือเรียงลงแนวตั้ง (3 ช่องแคบเกิน ยอดหลักล้านล้นการ์ด) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-yellow-50 rounded-2xl p-4 border border-yellow-100">
-          <p className="text-xs font-medium text-yellow-600">รอดำเนินการ</p>
-          <p className="text-xl font-bold text-yellow-700 mt-1 tabular-nums">{formatCurrency(totalPending)}</p>
-          <p className="text-xs text-yellow-500 mt-1">โอนสุทธิ {formatCurrency(sumNet('pending'))}</p>
-        </div>
-        <div className="bg-blue-50 rounded-2xl p-4 border border-blue-100">
-          <p className="text-xs font-medium text-blue-600">อนุมัติแล้ว (รอโอน)</p>
-          <p className="text-xl font-bold text-blue-700 mt-1 tabular-nums">{formatCurrency(totalApproved)}</p>
-          <p className="text-xs text-blue-500 mt-1">โอนสุทธิ {formatCurrency(sumNet('approved'))}</p>
-        </div>
-        <div className="bg-green-50 rounded-2xl p-4 border border-green-100">
-          <p className="text-xs font-medium text-green-600">จ่ายแล้วทั้งหมด</p>
-          <p className="text-xl font-bold text-green-700 mt-1 tabular-nums">{formatCurrency(totalPaid)}</p>
-          <p className="text-xs text-green-500 mt-1">หักภาษีรวม {formatCurrency(totalPaidTax)}</p>
-        </div>
-      </div>
+      <CountTabs
+        label="สถานะการเบิกจ่าย"
+        value={filterStatus}
+        onChange={setFilterStatus}
+        tabs={STATUS_TABS.map((t) => {
+          const list = byStatus(t.value)
+          return { ...t, count: list.length, detail: t.value === 'all' ? 'ทุกสถานะ' : formatCurrency(sumPayout(list)) }
+        })}
+      />
 
-      {/* Filter row */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-auto sm:flex-1">
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหาชื่อ Freelancer หรืองาน..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand bg-white"
+            aria-label="ค้นหาการเบิกจ่าย"
+            placeholder="ค้นหาชื่อทีมงานหรืองาน"
+            className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
           />
         </div>
-        <div className="flex gap-2 flex-wrap items-center">
-          {statusOptions.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setFilterStatus(opt.value)}
-              className={`px-3 py-2 text-xs font-medium rounded-xl transition-colors ${
-                filterStatus === opt.value
-                  ? 'bg-brand text-white'
-                  : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-          {/* View toggle */}
-          <div className="flex rounded-xl border border-gray-200 overflow-hidden ml-1">
-            <button
-              onClick={() => setViewMode('list')}
-              title="แสดงเป็นรายการ"
-              className={`p-2 transition-colors ${viewMode === 'list' ? 'bg-brand text-white' : 'bg-white text-gray-500 hover:bg-gray-50'}`}
-            >
-              <ListBulletIcon className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('grouped')}
-              title="แสดงตามงาน"
-              className={`p-2 transition-colors ${viewMode === 'grouped' ? 'bg-brand text-white' : 'bg-white text-gray-500 hover:bg-gray-50'}`}
-            >
-              <RectangleGroupIcon className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        <FormListbox
+          value={viewMode}
+          onChange={(v) => setViewMode(v as ViewMode)}
+          options={[{ value: 'grouped', label: 'จัดกลุ่มตามงาน' }, { value: 'list', label: 'เรียงเป็นรายการ' }]}
+          buttonClassName="w-44"
+        />
       </div>
+
+      {!loading && filterStatus === 'approved' && filtered.length > 0 && (
+        <Link href="/admin/payout" className="flex items-center justify-between gap-3 rounded-xl bg-brand px-5 py-3.5 font-semibold text-white transition-colors hover:bg-brand-dark">
+          <span>โอนเงินและแนบสลิปที่หน้าเตรียมจ่ายเงิน</span><ChevronRightIcon className="h-4 w-4 shrink-0" />
+        </Link>
+      )}
 
       {/* Content */}
       {loading ? (
-        <div className="space-y-4">
-          {/* Summary skeleton */}
-          <div className="grid grid-cols-3 gap-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="rounded-2xl p-4 border bg-gray-50 border-gray-100 space-y-2">
-                <Skeleton className="h-3.5 w-24 rounded-md" />
-                <Skeleton className="h-7 w-28 rounded-lg" />
-                <Skeleton className="h-3 w-20 rounded-md" />
-              </div>
-            ))}
-          </div>
-          {/* Table skeleton */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  {['Freelancer','รายละเอียด','ตำแหน่ง','บัญชี','จำนวน','สถานะ','วันที่','จัดการ'].map((h) => (
-                    <th key={h} className="px-5 py-3 text-left">
-                      <Skeleton className="h-3.5 w-16 rounded-md" />
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {Array.from({ length: 5 }).map((_, i) => <SkeletonTableRow key={i} cols={8} />)}
-              </tbody>
-            </table>
-          </div>
+        <div className="space-y-6 border-t-2 border-gray-900 pt-5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="space-y-2"><Skeleton className="h-4 w-1/2 rounded-md" /><Skeleton className="h-3 w-1/3 rounded-md" /></div>
+          ))}
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-center text-gray-400 py-16 text-sm">ไม่พบรายการ</p>
+        <p className="border-t-2 border-gray-900 py-16 text-center text-gray-500">
+          {q ? 'ไม่พบรายการที่ค้นหา' : filterStatus === 'pending' ? 'ไม่มีรายการรออนุมัติ' : 'ไม่มีรายการในสถานะนี้'}
+        </p>
       ) : viewMode === 'list' ? (
-        /* ── List view ── */
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">Freelancer</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">รายละเอียดงาน</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">ตำแหน่ง</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">บัญชีธนาคาร</th>
-                  <th className="text-center px-5 py-3 font-medium text-gray-500">สถานะ</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">วันที่ขอ</th>
-                  <th className="text-right px-5 py-3 font-medium text-gray-500">จำนวน</th>
-                  <th className="text-center px-5 py-3 font-medium text-gray-500 w-[140px]">จัดการ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtered.map((payment) => (
-                  <tr key={payment.id} className={`transition-colors ${payment.status === 'paid' ? 'bg-green-50 hover:bg-green-100/60' : 'hover:bg-gray-50'}`}>
-                    <td className="px-5 py-4">
-                      <p className="font-medium text-gray-900">{getFreelancerName(payment)}</p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-gray-700">{getJobTitle(payment)}</p>
-                      {payment.workDates && payment.workDates.length > 0 && (
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          {payment.workDates.map((d) => formatDate(d)).join(', ')}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-5 py-4">
-                      {payment.position
-                        ? <span className="px-2 py-0.5 bg-brand-soft text-brand text-xs font-medium rounded-lg whitespace-nowrap">{payment.position}</span>
-                        : <span className="text-gray-300 text-xs">-</span>
-                      }
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-gray-600 text-xs">{getBankName(payment)}</p>
-                      <p className="text-gray-900 text-xs">{getBankAccount(payment)}</p>
-                    </td>
-                    <td className="px-5 py-4 text-center">
-                      <Badge label={paymentStatusLabel(payment.status)} colorClass={paymentStatusColor(payment.status)} />
-                    </td>
-                    <td className="px-5 py-4 text-gray-400 text-xs">
-                      {formatDateTime(payment.requestedAt)}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <p className="font-semibold text-gray-900 text-sm">{formatCurrency(payment.amount)}</p>
-{queueLabel(payment) && <p className="text-xs text-gray-500 tabular-nums">{queueLabel(payment)}</p>}
-                      {payment.expenseAmount && (
-                        <p className="text-xs text-orange-500 font-medium mt-0.5">+{formatCurrency(payment.expenseAmount)} ค่าใช้จ่าย</p>
-                      )}
-                      <p className="text-xs text-gray-400">ภาษี {formatCurrency(paymentTax(payment).tax)} · โอน <span className="text-brand font-medium">{formatCurrency(paymentPayout(payment))}</span></p>
-                    </td>
-                    <td className="px-5 py-4 whitespace-nowrap w-[140px]">
-                      <div className="flex items-center justify-center">
-                        <ActionButtons payment={payment} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ul className="divide-y divide-gray-200 border-t-2 border-gray-900">
+          {filtered.map((p) => renderRow(p, true))}
+        </ul>
       ) : (
-        /* ── Grouped view ── */
-        <div className="space-y-4">
+        <div className="space-y-10">
           {Object.entries(grouped)
             .sort(([, a], [, b]) => {
               // เรียงกลุ่มตามวันของงาน (ใหม่ → เก่า); งานที่ไม่ระบุวันไว้ท้ายสุด
               const da = (a[0]?.jobId ? jobsMap.get(a[0].jobId)?.date : '') ?? ''
               const db = (b[0]?.jobId ? jobsMap.get(b[0].jobId)?.date : '') ?? ''
               if (db !== da) return db.localeCompare(da)
-              // ชื่องานซ้ำ/วันเดียวกัน — เรียงตามชื่อให้ลำดับคงที่
-              return (a[0] ? getJobTitle(a[0]) : '').localeCompare(b[0] ? getJobTitle(b[0]) : '')
+              return getJobTitle(a[0]).localeCompare(getJobTitle(b[0]))
             })
             .map(([groupKey, items]) => {
-            const jobPaid = items.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0)
-            const jobPending = items.filter((p) => p.status === 'pending' || p.status === 'approved').reduce((s, p) => s + p.amount, 0)
-            const jobTotal = jobPaid + jobPending  // ไม่นับ rejected
-            const jobNetTotal = round2(items.filter((p) => p.status !== 'rejected').reduce((s, p) => s + paymentTax(p).net, 0))
-            const jobId = items[0]?.jobId
-            const job = jobId ? jobsMap.get(jobId) : undefined
-            const jobTitle = items[0] ? getJobTitle(items[0]) || 'ไม่ระบุงาน' : 'ไม่ระบุงาน'
-            const jobDateLabel = job ? formatJobDates(job) : undefined
-
-            return (
-              <div key={groupKey} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                {/* Job header */}
-                <div className="px-5 py-4 bg-gray-50 border-b border-gray-100 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-gray-900">{jobTitle}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {jobDateLabel && <><span>{jobDateLabel}</span><span className="mx-1.5 text-gray-300">·</span></>}
-                      {items.length} รายการ
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs justify-end">
-                    {job && (job.budget ?? 0) > 0 && (
-                      <>
-                        <span className="text-gray-500">ราคาขาย <span className="font-semibold text-gray-700">{formatCurrency(job.budget ?? 0)}</span></span>
-                        {(() => {
-                          const remaining = (job.budget ?? 0) - jobTotal
-                          const isOver = remaining < 0
-                          return (
-                            <span className={isOver ? 'text-red-500 font-medium' : 'text-green-600 font-medium'}>
-                              {isOver ? 'เกิน' : 'คงเหลือ'} {formatCurrency(Math.abs(remaining))}
-                            </span>
-                          )
-                        })()}
-                      </>
-                    )}
-                    {jobPaid > 0 && (
-                      <span className="text-green-600 font-medium">จ่ายแล้ว {formatCurrency(jobPaid)}</span>
-                    )}
-                    {jobPending > 0 && (
-                      <span className="text-yellow-600 font-medium">รอดำเนินการ {formatCurrency(jobPending)}</span>
-                    )}
-                    <span className="text-gray-600 font-semibold">รวม {formatCurrency(jobTotal)}</span>
-                    <span className="text-gray-400">(สุทธิ {formatCurrency(jobNetTotal)})</span>
-                  </div>
-                </div>
-
-                {/* จอเล็ก: เลื่อนแนวนอน — คอลัมน์ตายตัวรวม ~900px ถ้าไม่ห่อ ชื่อคนเหลือ 0 และยอด/ปุ่มถูกตัด */}
-                <div className="overflow-x-auto">
-                <div className="min-w-[1040px]">
-                {/* Column headers */}
-                <div className="grid grid-cols-[1fr_150px_160px_130px_140px_140px] gap-x-4 px-5 py-2 bg-gray-50 border-b border-gray-100 text-xs font-medium text-gray-400">
-                  <span>Freelancer / วันที่ทำงาน</span>
-                  <span>ตำแหน่ง</span>
-                  <span>บัญชีธนาคาร</span>
-                  <span>วันที่ขอ</span>
-                  <span className="text-right">จำนวน</span>
-                  <span className="text-center">จัดการ</span>
-                </div>
-
-                {/* Payments in this job */}
-                <div className="divide-y divide-gray-50">
-                  {items.map((payment) => (
-                    <div key={payment.id} className={`grid grid-cols-[1fr_150px_160px_130px_140px_140px] gap-x-4 items-center px-5 py-3 transition-colors ${payment.status === 'paid' ? 'bg-green-50 hover:bg-green-100/60' : 'hover:bg-gray-50'}`}>
-                      {/* col 1: name + badge + work dates */}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-medium text-gray-900 text-sm">{getFreelancerName(payment)}</p>
-                          <Badge label={paymentStatusLabel(payment.status)} colorClass={paymentStatusColor(payment.status)} />
-                        </div>
-                        {payment.workDates && payment.workDates.length > 0 && (
-                          <p className="text-xs text-gray-400 mt-0.5">
-                            {payment.workDates.map((d) => formatDate(d)).join(', ')}
-                          </p>
-                        )}
-                      </div>
-                      {/* col 2: position */}
-                      <div>
-                        {payment.position
-                          ? <span className="px-2 py-0.5 bg-brand-soft text-brand text-xs font-medium rounded-lg whitespace-nowrap">{payment.position}</span>
-                          : <span className="text-gray-300 text-xs">-</span>
-                        }
-                      </div>
-                      {/* col 3: bank */}
-                      <div className="min-w-0">
-                        <p className="text-xs text-gray-500 truncate">{getBankName(payment)}</p>
-                        <p className="text-xs text-gray-700">{getBankAccount(payment)}</p>
-                      </div>
-                      {/* col 4: requested date */}
-                      <div>
-                        <p className="text-xs text-gray-400">{formatDateTime(payment.requestedAt)}</p>
-                      </div>
-                      {/* col 5: amount + tax */}
-                      <div className="text-right">
-                        <p className="font-semibold text-gray-900 text-sm">{formatCurrency(payment.amount)}</p>
-{queueLabel(payment) && <p className="text-xs text-gray-500 tabular-nums">{queueLabel(payment)}</p>}
-                        {payment.expenseAmount && (
-                          <p className="text-xs text-orange-500 font-medium mt-0.5">+{formatCurrency(payment.expenseAmount)} ค่าใช้จ่าย</p>
-                        )}
-                        <p className="text-xs text-gray-400">ภาษี {formatCurrency(paymentTax(payment).tax)} · โอน <span className="text-brand font-medium">{formatCurrency(paymentPayout(payment))}</span></p>
-                      </div>
-                      {/* col 6: actions */}
-                      <div className="flex items-center justify-center">
-                        <ActionButtons payment={payment} />
-                      </div>
+              const job = items[0].jobId ? jobsMap.get(items[0].jobId) : undefined
+              const budget = job?.budget ?? 0
+              // เทียบราคาขายกับค่าจ้าง "ทุกสถานะ" ของงาน (ไม่นับปฏิเสธ) — ไม่ขึ้นกับแท็บที่เปิดอยู่
+              const jobCost = job ? round2(payments.filter((p) => p.jobId === job.id && p.status !== 'rejected').reduce((s, p) => s + p.amount, 0)) : 0
+              const remaining = round2(budget - jobCost)
+              return (
+                <section key={groupKey} className="grid border-t-2 border-gray-900 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-x-8">
+                  {/* งานอยู่ซ้าย คนที่เบิกอยู่ขวา — เลื่อนรายการยาวแล้วหัวงานยังเห็น */}
+                  <div className="flex gap-4 py-4 xl:sticky xl:top-0 xl:block xl:self-start">
+                    {job && <div className="w-20 shrink-0 xl:mb-3 xl:w-auto"><JobDateBlock job={job} month /></div>}
+                    <div className="min-w-0">
+                      <h2 className="font-bold leading-snug text-gray-900">{getJobTitle(items[0]) || 'ไม่ระบุงาน'}</h2>
+                      <p className="mt-1 text-sm text-gray-600">
+                        {items.length} รายการ{filterStatus !== 'all' && <> · ยอดโอน <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(sumPayout(items))}</span></>}
+                      </p>
+                      {budget > 0 && (
+                        <p className="mt-1 text-sm tabular-nums text-gray-500">
+                          ราคาขาย {formatCurrency(budget)}<br />
+                          <span className={remaining < 0 ? 'font-semibold text-red-600' : ''}>{remaining < 0 ? 'ค่าจ้างเกิน' : 'หลังหักค่าจ้างเหลือ'} {formatCurrency(Math.abs(remaining))}</span>
+                        </p>
+                      )}
                     </div>
-                  ))}
-                </div>
-                </div>
-                </div>
-              </div>
-            )
-          })}
+                  </div>
+                  <ul className="divide-y divide-gray-200 border-t border-gray-200 xl:border-t-0">{items.map((p) => renderRow(p, false))}</ul>
+                </section>
+              )
+            })}
         </div>
       )}
 
@@ -826,7 +621,7 @@ export default function PaymentsPage() {
           <div className="space-y-4">
             <div className="bg-gray-50 rounded-xl p-4 space-y-1.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-500">Freelancer</span>
+                <span className="text-gray-500">ทีมงาน</span>
                 <span className="font-medium">{getFreelancerName(selectedPayment)}</span>
               </div>
               <div className="flex justify-between">
@@ -843,7 +638,7 @@ export default function PaymentsPage() {
                 <div className="flex justify-between gap-4">
                   <span className="text-gray-500 shrink-0">วันที่ทำงาน</span>
                   <span className="font-medium text-right">
-                    {selectedPayment.workDates.map((d) => formatDate(d)).join(', ')}
+                    {workDatesLabel(selectedPayment.workDates)}
                   </span>
                 </div>
               )}
@@ -858,7 +653,7 @@ export default function PaymentsPage() {
                   <span className="text-gray-500">ค่าใช้จ่ายเพิ่มเติม <span className="text-xs text-gray-400">(ไม่หัก 3%)</span></span>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-orange-600">{formatCurrency(selectedPayment.expenseAmount)}</span>
-                    <SlipButton payment={selectedPayment} />
+                    <SlipButton payment={selectedPayment} onOpen={setSlipUrl} onError={() => showToast('เปิดสลิปไม่ได้', 'error')} />
                   </div>
                 </div>
               )}
@@ -1027,7 +822,7 @@ export default function PaymentsPage() {
           {newJobDates.length === 1 && (
             <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-xl px-3 py-2.5">
               <CalendarDaysIcon className="w-4 h-4 text-gray-400 shrink-0" />
-              <span>{formatDate(newJobDates[0])}</span>
+              <span>{workDatesLabel(newJobDates)}</span>
             </div>
           )}
 
@@ -1227,7 +1022,7 @@ export default function PaymentsPage() {
             {editJobDates.length === 1 && (
               <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-xl px-3 py-2.5">
                 <CalendarDaysIcon className="w-4 h-4 text-gray-400 shrink-0" />
-                <span>{formatDate(editJobDates[0])}</span>
+                <span>{workDatesLabel(editJobDates)}</span>
               </div>
             )}
 

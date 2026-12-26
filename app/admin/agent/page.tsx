@@ -304,7 +304,7 @@ export default function SystemAgentPage() {
   )
 
   return (
-    <div className="flex gap-4 h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-4rem)]">
+    <div className="flex gap-4 h-[calc(100dvh-11rem)] lg:h-[calc(100dvh-4rem)]">
       <aside className="hidden lg:flex flex-col w-60 shrink-0">
         <p className="px-1 pb-2 text-xs font-semibold text-gray-400">ประวัติแชท</p>
         <div className="flex-1 overflow-y-auto">{historyList}</div>
