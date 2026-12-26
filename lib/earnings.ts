@@ -13,7 +13,7 @@ export type EarningsBasis = 'gross' | 'net' | 'payout'
 
 export const EARNINGS_BASIS_LABELS: Record<EarningsBasis, string> = {
   gross: 'ยอดขอเบิก',
-  net: 'สุทธิหลังหัก 3%',
+  net: 'หลังหักภาษี',
   payout: 'ยอดโอนจริง',
 }
 

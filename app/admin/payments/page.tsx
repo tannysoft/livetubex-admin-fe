@@ -24,7 +24,7 @@ import { round2 } from '@/lib/accounting/calc'
 import { deleteField } from 'firebase/firestore'
 import { getStorageDownloadUrl, uploadExpenseSlip } from '@/lib/firebase-storage'
 import type { Freelancer, Job, Payment, PaymentStatus, Position } from '@/lib/types'
-import { PAYMENT_TAX_DECIMALS, calcTax, paymentTax, paymentTaxDecimals, paymentPayout, formatCurrency, formatDatePill } from '@/lib/utils'
+import { PAYMENT_TAX_DECIMALS, calcTax, paymentTax, paymentTaxDecimals, paymentPayout, formatCurrency } from '@/lib/utils'
 import { dateRuns, formatDateRuns, jobDays } from '@/lib/job-dates'
 import ActionMenu, { type ActionMenuItem } from '@/components/ui/ActionMenu'
 import CountTabs from '@/components/ui/CountTabs'
@@ -33,6 +33,8 @@ import JobDateBlock from '@/components/admin/JobDateBlock'
 import { useAuth } from '@/lib/auth-context'
 import { canAccessPath } from '@/lib/roles'
 import { format, parseISO } from 'date-fns'
+import ApprovePaymentForm, { paymentQueues, type ApproveChanges } from '@/components/payments/ApprovePaymentForm'
+import WorkDatePicker from '@/components/payments/WorkDatePicker'
 import QueueAmountInput, { queueTotal } from '@/components/payments/QueueAmountInput'
 import FreelancerSelect from '@/components/admin/FreelancerSelect'
 import { Skeleton, SkeletonImage } from '@/components/ui/Skeleton'
@@ -215,18 +217,14 @@ function PaymentsContent() {
     setActionType(type)
   }
 
-  const handleAction = async () => {
+  const handleAction = async (approval?: { changes: ApproveChanges; notes: string }) => {
     if (!selectedPayment || !actionType) return
     const finalAmount = parseFloat(editAmount)
     if (isNaN(finalAmount) || finalAmount <= 0) return
     setSaving(true)
     try {
       if (actionType === 'approve') {
-        // อัปเดต amount ถ้า admin แก้ไข
-        if (finalAmount !== selectedPayment.amount) {
-          await updatePayment(selectedPayment.id, { amount: finalAmount })
-        }
-        await approvePayment(selectedPayment.id, adminNotes)
+        await approvePayment(selectedPayment.id, approval?.notes, approval?.changes)
       } else if (actionType === 'paid') {
         // อัปเดต amount ใน payments doc ก่อน ถ้า admin แก้ไข
         if (finalAmount !== selectedPayment.amount) {
@@ -272,15 +270,9 @@ function PaymentsContent() {
     setEditPosition(payment.position ?? '')
     setEditWorkDates(payment.workDates ?? [])
     // ข้อมูลเก่าไม่มีคิว → ตั้งจากวันที่ทำงาน (ถ้าหารลงตัว) ไม่งั้น 1 คิว × ยอดเดิม — ยอดรวมเท่าเดิมเสมอ
-    if (payment.queueCount && payment.ratePerQueue) {
-      setEditQueuesOverride(String(payment.queueCount))
-      setEditRate(String(payment.ratePerQueue))
-    } else {
-      const n = payment.workDates?.length ?? 0
-      const q = n > 1 && payment.amount % n === 0 ? n : 1
-      setEditQueuesOverride(String(q))
-      setEditRate(String(payment.amount / q))
-    }
+    const { queues, rate } = paymentQueues(payment)
+    setEditQueuesOverride(String(queues))
+    setEditRate(String(rate))
     setEditNotes(payment.notes ?? '')
     const hasExpense = !!(payment.expenseAmount && payment.expenseAmount > 0)
     setEditShowExpense(hasExpense)
@@ -615,7 +607,7 @@ function PaymentsContent() {
         isOpen={!!selectedPayment && !!actionType}
         onClose={() => { setSelectedPayment(null); setActionType(null) }}
         title={actionTitle}
-        size="sm"
+        size={actionType === 'approve' ? 'md' : 'sm'}
       >
         {selectedPayment && (
           <div className="space-y-4">
@@ -634,7 +626,7 @@ function PaymentsContent() {
                   <span className="text-gray-900">{selectedPayment.position}</span>
                 </div>
               )}
-              {selectedPayment.workDates && selectedPayment.workDates.length > 0 && (
+              {actionType !== 'approve' && selectedPayment.workDates && selectedPayment.workDates.length > 0 && (
                 <div className="flex justify-between gap-4">
                   <span className="text-gray-500 shrink-0">วันที่ทำงาน</span>
                   <span className="font-medium text-right">
@@ -664,11 +656,22 @@ function PaymentsContent() {
                 </div>
               )}
             </div>
+            {actionType === 'approve' && (
+              <ApprovePaymentForm
+                key={selectedPayment.id}
+                payment={selectedPayment}
+                job={selectedPayment.jobId ? jobsMap.get(selectedPayment.jobId) : undefined}
+                saving={saving}
+                onCancel={() => { setSelectedPayment(null); setActionType(null) }}
+                onApprove={(changes, notes) => handleAction({ changes, notes })}
+              />
+            )}
+            {actionType !== 'approve' && <>
             {queueLabel(selectedPayment) && <p className="text-xs text-gray-500">ที่ขอเบิก: {queueLabel(selectedPayment)} = {formatCurrency(selectedPayment.queueCount! * selectedPayment.ratePerQueue!)}</p>}
             {/* Amount editor */}
-            {actionType !== 'unapprove' && actionType !== 'unpay' && (() => {
+            {actionType === 'paid' && (() => {
               const amt = parseFloat(editAmount) || 0
-              const { tax, net } = calcTax(amt, paymentTaxDecimals(actionType === 'paid' ? { status: 'approved' } : selectedPayment))
+              const { tax, net } = calcTax(amt, paymentTaxDecimals({ status: 'approved' }))
               const isEdited = amt !== selectedPayment.amount
               return (
                 <div className={`rounded-2xl p-5 text-white transition-colors bg-ink ${isEdited ? 'ring-2 ring-orange-400 ring-offset-2' : ''}`}>
@@ -703,6 +706,13 @@ function PaymentsContent() {
                 </div>
               )
             })()}
+
+            {actionType === 'reject' && (
+              <div className="flex items-baseline justify-between rounded-2xl bg-gray-50 px-4 py-3">
+                <span className="text-sm text-gray-500">ยอดที่ขอเบิก</span>
+                <span className="text-xl font-bold tabular-nums text-ink">{formatCurrency(selectedPayment.amount)}</span>
+              </div>
+            )}
 
             {actionType === 'unapprove' && (
               <p className="text-sm text-yellow-700 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3">
@@ -740,16 +750,17 @@ function PaymentsContent() {
                 ยกเลิก
               </button>
               <button
-                onClick={handleAction}
+                onClick={() => handleAction()}
                 disabled={saving}
                 className={`btn text-white ${
                   actionType === 'reject' ? 'bg-red-500 hover:bg-red-600' : actionType === 'unapprove' || actionType === 'unpay' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-brand hover:bg-brand-dark'
                 }`}
               >
                 {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                {actionType === 'approve' ? 'อนุมัติ' : actionType === 'paid' ? 'ยืนยันโอนเงิน' : actionType === 'unapprove' || actionType === 'unpay' ? 'ยืนยัน' : 'ปฏิเสธ'}
+                {actionType === 'paid' ? 'ยืนยันโอนเงิน' : actionType === 'unapprove' || actionType === 'unpay' ? 'ยืนยัน' : 'ปฏิเสธ'}
               </button>
             </div>
+            </>}
           </div>
         )}
       </Modal>
@@ -795,27 +806,7 @@ function PaymentsContent() {
               <label className="field-label">
                 วันที่ทำงาน <span className="text-gray-400 font-normal">(เลือกได้หลายวัน)</span>
               </label>
-              <div className="flex flex-wrap gap-2">
-                {newJobDates.map((date) => {
-                  const active = newWorkDates.includes(date)
-                  return (
-                    <button
-                      key={date}
-                      type="button"
-                      onClick={() => setNewWorkDates((prev) =>
-                        active ? prev.filter((d) => d !== date) : [...prev, date]
-                      )}
-                      className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                        active
-                          ? 'bg-brand text-white shadow-sm'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      }`}
-                    >
-                      {formatDatePill(date)}
-                    </button>
-                  )
-                })}
-              </div>
+              <WorkDatePicker days={newJobDates} value={newWorkDates} onChange={setNewWorkDates} />
             </div>
           )}
 
@@ -998,25 +989,7 @@ function PaymentsContent() {
                 <label className="field-label">
                   วันที่ทำงาน <span className="text-gray-400 font-normal">(เลือกได้หลายวัน)</span>
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  {editJobDates.map((date) => {
-                    const active = editWorkDates.includes(date)
-                    return (
-                      <button
-                        key={date}
-                        type="button"
-                        onClick={() => setEditWorkDates((prev) =>
-                          active ? prev.filter((d) => d !== date) : [...prev, date]
-                        )}
-                        className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
-                          active ? 'bg-brand text-white shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                        }`}
-                      >
-                        {formatDatePill(date)}
-                      </button>
-                    )
-                  })}
-                </div>
+                <WorkDatePicker days={editJobDates} value={editWorkDates} onChange={setEditWorkDates} />
               </div>
             )}
             {editJobDates.length === 1 && (
@@ -1146,7 +1119,7 @@ function PaymentsContent() {
               <button
                 onClick={handleEdit}
                 disabled={editSaving}
-                className="px-5 py-2 text-sm font-medium text-white bg-indigo-500 rounded-xl hover:bg-indigo-600 disabled:opacity-60 flex items-center gap-2"
+                className="btn btn-primary"
               >
                 {editSaving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                 บันทึกการแก้ไข

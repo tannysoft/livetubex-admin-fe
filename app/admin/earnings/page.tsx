@@ -1,15 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import {
-  ArrowDownTrayIcon,
-  ChartBarSquareIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  MagnifyingGlassIcon,
-} from '@heroicons/react/24/outline'
+import { ArrowDownTrayIcon, ChevronDownIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import FormListbox from '@/components/ui/FormListbox'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { dateRuns, formatDateRuns } from '@/lib/job-dates'
 import { getPayments, getFreelancers, getJobs } from '@/lib/firebase-utils'
 import type { Freelancer, Job, Payment } from '@/lib/types'
 import {
@@ -29,6 +25,7 @@ import {
 import {
   formatCurrency,
   formatDate,
+  THAI_MONTHS,
   THAI_MONTHS_SHORT,
   thaiMonthYearLabel,
   thaiYear,
@@ -43,11 +40,13 @@ interface FreelancerRow {
   total: EarningsTotals
 }
 
-/** ตัวเลขในตาราง — 0 แสดงเป็นขีดจางๆ ให้อ่านง่าย */
-function Cell({ value }: { value: number }) {
-  if (value === 0) return <span className="text-gray-200">–</span>
-  return <span>{new Intl.NumberFormat('th-TH').format(Math.round(value))}</span>
-}
+const whole = (n: number) => new Intl.NumberFormat('th-TH').format(Math.round(n))
+
+/** สีเข้มตามสัดส่วนของเดือนที่มากที่สุด — เห็นเดือนที่งานแน่นโดยไม่ต้องอ่านตัวเลข */
+const heat = (ratio: number) => ({
+  backgroundColor: `color-mix(in srgb, var(--brand) ${Math.round(10 + ratio * ratio * 80)}%, white)`,
+  color: ratio > 0.75 ? '#fff' : undefined,
+})
 
 export default function AdminEarningsPage() {
   const [payments, setPayments] = useState<Payment[]>([])
@@ -58,6 +57,7 @@ export default function AdminEarningsPage() {
   const [year, setYear] = useState(new Date().getFullYear())
   const [basis, setBasis] = useState<EarningsBasis>('gross')
   const [search, setSearch] = useState('')
+  const [month, setMonth] = useState<number | null>(null)   // 0 = ม.ค. · null = ทั้งปี
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function AdminEarningsPage() {
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
-    return rows.filter((r) => r.freelancer.name.toLowerCase().includes(q))
+    return rows.filter((r) => `${r.freelancer.name} ${r.freelancer.nickname ?? ''}`.toLowerCase().includes(q))
   }, [rows, search])
 
   // แถวรวมท้ายตาราง — รวมจากแถวที่แสดงอยู่ (สอดคล้องกับที่ตาเห็น)
@@ -172,222 +172,243 @@ export default function AdminEarningsPage() {
 
   const yearOptions = (availableYears.length > 0 ? availableYears : [year]).map((y) => ({
     value: String(y),
-    label: String(thaiYear(y)),
+    label: `ปี ${thaiYear(y)}`,
   }))
 
-  const gridCols = 'grid-cols-[minmax(180px,1fr)_repeat(12,minmax(72px,1fr))_minmax(110px,1fr)]'
+  // เลือกเดือนแล้ว = เหลือเฉพาะคนที่ได้เงินเดือนนั้น เรียงตามยอดของเดือน (CSV ยังออกทั้งปีเสมอ)
+  const shownOf = (r: FreelancerRow) => (month === null ? r.total : r.months[month])
+  const listRows = month === null
+    ? visibleRows
+    : visibleRows
+        .filter((r) => r.months[month].count > 0)
+        .sort((a, b) => basisAmount(b.months[month], basis) - basisAmount(a.months[month], basis))
+
+  const shownTotal = month === null ? footerTotal : footerMonths[month]
+  const periodLabel = month === null ? `ปี ${thaiYear(year)}` : `${THAI_MONTHS[month]} ${thaiYear(year)}`
+  const chartMax = Math.max(1, ...footerMonths.map((m) => basisAmount(m, basis)))
+  const cellMax = Math.max(1, ...visibleRows.flatMap((r) => r.months.map((m) => basisAmount(m, basis))))
+
+  const rowGrid = 'grid grid-cols-[minmax(0,1fr)_auto_1.25rem] items-center gap-x-4 xl:grid-cols-[minmax(11rem,1fr)_minmax(0,41rem)_7.5rem_1.25rem]'
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายได้ Freelancer รายเดือน</h1>
-          <p className="text-gray-500 mt-1 text-sm">
-            สรุปเฉพาะรายการที่จ่ายแล้ว เข้าเดือนตามวันที่โอนจริง (paidAt)
-          </p>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-3xl font-bold text-ink sm:text-4xl">รายได้รายเดือน</h1>
+        <div className="flex items-center gap-2">
+          <div className="w-32">
+            <FormListbox value={String(year)} onChange={(v) => { setYear(Number(v)); setMonth(null) }} options={yearOptions} />
+          </div>
+          <button type="button" onClick={handleExportCsv} disabled={visibleRows.length === 0} className="btn btn-line">
+            <ArrowDownTrayIcon className="h-4 w-4" />
+            CSV
+          </button>
         </div>
-        <button
-          onClick={handleExportCsv}
-          disabled={visibleRows.length === 0}
-          className="btn btn-line"
-        >
-          <ArrowDownTrayIcon className="w-4 h-4" />
-          Export CSV
-        </button>
       </div>
 
-      {/* Controls */}
-      <div className="flex flex-wrap items-center gap-3">
-        <FormListbox
-          value={String(year)}
-          onChange={(v) => { setYear(Number(v)); setExpanded(new Set()) }}
-          options={yearOptions}
-          buttonClassName="w-28"
-        />
+      {/* ยอดรวม + กราฟ 12 เดือน */}
+      <section className="rounded-3xl border border-gray-200 bg-white p-5 sm:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-base text-gray-500">{EARNINGS_BASIS_LABELS[basis]} {periodLabel}</p>
+            {loading ? (
+              <Skeleton className="mt-2 h-12 w-56 rounded-xl" />
+            ) : (
+              <p className="mt-1 text-4xl font-bold tracking-tight text-ink tabular-nums sm:text-5xl">{formatCurrency(basisAmount(shownTotal, basis))}</p>
+            )}
+            <p className="mt-2 text-sm text-gray-500">
+              {listRows.length} คน · {shownTotal.count} รายการ · นับตามวันที่โอนเงิน
+            </p>
+          </div>
 
-        {/* Basis toggle */}
-        <div className="inline-flex rounded-xl border border-gray-200 overflow-hidden bg-white">
-          {BASIS_OPTIONS.map((b) => (
-            <button
-              key={b}
-              onClick={() => setBasis(b)}
-              title={EARNINGS_BASIS_HINTS[b]}
-              className={`px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                basis === b ? 'bg-brand text-white' : 'text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              {EARNINGS_BASIS_LABELS[b]}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative">
-          <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหาชื่อ freelancer"
-            className="field w-56 pl-9 pr-3"
-          />
-        </div>
-
-        <span className="text-sm text-gray-400">
-          {visibleRows.length} คน · {footerTotal.count} รายการ
-        </span>
-      </div>
-
-      {/* Summary cards */}
-      {!loading && visibleRows.length > 0 && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { label: `ยอดขอเบิกรวม ${thaiYear(year)}`, value: footerTotal.gross, cls: 'text-gray-900' },
-            { label: 'ภาษีหัก ณ ที่จ่าย 3%', value: footerTotal.tax, cls: 'text-red-500' },
-            { label: 'สุทธิหลังหักภาษี', value: footerTotal.net, cls: 'text-green-600' },
-            { label: 'ยอดโอนจริง (รวมค่าใช้จ่าย)', value: footerTotal.payout, cls: 'text-blue-600' },
-          ].map((card) => (
-            <div key={card.label} className="card px-4 py-3.5">
-              <p className="text-xs text-gray-500">{card.label}</p>
-              <p className={`text-lg font-bold mt-1 ${card.cls}`}>{formatCurrency(card.value)}</p>
+          <div className="lg:text-right">
+            <div role="group" aria-label="ดูยอดแบบไหน" className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 lg:inline-grid">
+              {BASIS_OPTIONS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={basis === b}
+                  onClick={() => setBasis(b)}
+                  className={`min-h-10 rounded-lg px-3 text-sm font-semibold leading-tight transition-colors ${basis === b ? 'bg-white text-ink shadow-sm' : 'text-gray-500 hover:text-ink'}`}
+                >
+                  {EARNINGS_BASIS_LABELS[b]}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* Table */}
-      {loading ? (
-        <div className="card p-5 space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-9 w-full rounded-lg" />
-          ))}
-        </div>
-      ) : visibleRows.length === 0 ? (
-        <div className="card py-16 text-center">
-          <ChartBarSquareIcon className="w-10 h-10 text-gray-300 mx-auto" />
-          <p className="text-gray-400 text-sm mt-3">
-            {rows.length === 0 ? `ยังไม่มีรายการที่จ่ายแล้วในปี ${thaiYear(year)}` : 'ไม่พบ freelancer ที่ค้นหา'}
-          </p>
-        </div>
-      ) : (
-        <div className="panel">
-          <div className="overflow-x-auto">
-            <div className="min-w-[1100px]">
-              {/* Column headers */}
-              <div className={`grid ${gridCols} gap-x-2 px-5 py-2.5 bg-gray-50 border-b border-gray-100 text-xs font-medium text-gray-400`}>
-                <span>Freelancer</span>
-                {THAI_MONTHS_SHORT.map((m) => (
-                  <span key={m} className="text-right">{m}</span>
-                ))}
-                <span className="text-right">รวมทั้งปี</span>
-              </div>
-
-              {/* Rows */}
-              <div className="divide-y divide-gray-50">
-                {visibleRows.map((row) => {
-                  const fid = row.freelancer.id
-                  const isOpen = expanded.has(fid)
-                  return (
-                    <div key={fid}>
-                      <button
-                        onClick={() => toggleRow(fid)}
-                        className={`w-full grid ${gridCols} gap-x-2 items-center px-5 py-3 text-left transition-colors ${isOpen ? 'bg-red-50/40' : 'hover:bg-gray-50'}`}
-                      >
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          {isOpen
-                            ? <ChevronDownIcon className="w-4 h-4 text-gray-400 shrink-0" />
-                            : <ChevronRightIcon className="w-4 h-4 text-gray-300 shrink-0" />
-                          }
-                          <span className="text-sm font-medium text-gray-900 truncate">{row.freelancer.name}</span>
-                          <span className="text-xs text-gray-400 shrink-0">({row.total.count})</span>
-                        </span>
-                        {row.months.map((m, i) => (
-                          <span key={i} className="text-sm text-gray-700 text-right tabular-nums">
-                            <Cell value={basisAmount(m, basis)} />
-                          </span>
-                        ))}
-                        <span className="text-sm font-bold text-gray-900 text-right tabular-nums">
-                          {formatCurrency(basisAmount(row.total, basis))}
-                        </span>
-                      </button>
-
-                      {/* รายการย่อยรายเดือน */}
-                      {isOpen && (
-                        <div className="bg-gray-50/70 border-t border-gray-100 px-5 py-3 space-y-3">
-                          {groupByMonth(row.entries, year).map((month) => (
-                            <div key={month.key} className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-                              <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-100">
-                                <p className="text-sm font-semibold text-gray-800">
-                                  {thaiMonthYearLabel(month.year, month.month)}
-                                  <span className="ml-2 text-xs font-normal text-gray-400">{month.count} รายการ</span>
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  ยอดเบิก <span className="font-semibold text-gray-800">{formatCurrency(month.gross)}</span>
-                                  <span className="mx-1.5 text-gray-300">·</span>
-                                  ภาษี <span className="text-red-500">{formatCurrency(month.tax)}</span>
-                                  <span className="mx-1.5 text-gray-300">·</span>
-                                  โอนจริง <span className="font-semibold text-green-600">{formatCurrency(month.payout)}</span>
-                                </p>
-                              </div>
-                              <div className="divide-y divide-gray-50">
-                                {month.entries.map((e) => (
-                                  <div key={e.payment.id} className="grid grid-cols-[1fr_120px_120px_110px_110px] gap-x-3 items-center px-4 py-2.5">
-                                    <div className="min-w-0">
-                                      <p className="text-sm text-gray-800 truncate">{e.jobTitle}</p>
-                                      {e.payment.workDates && e.payment.workDates.length > 0 && (
-                                        <p className="text-xs text-gray-400 truncate">
-                                          {e.payment.workDates.map((d) => formatDate(d)).join(', ')}
-                                        </p>
-                                      )}
-                                    </div>
-                                    <div>
-                                      {e.payment.position
-                                        ? <span className="px-2 py-0.5 bg-brand-soft text-brand text-xs font-medium rounded-lg">{e.payment.position}</span>
-                                        : <span className="text-gray-300 text-xs">-</span>
-                                      }
-                                    </div>
-                                    <p className="text-xs text-gray-400">
-                                      จ่าย {e.payment.paidAt ? formatDate(e.payment.paidAt) : '-'}
-                                    </p>
-                                    <p className="text-sm text-gray-900 text-right tabular-nums">
-                                      {formatCurrency(e.gross)}
-                                      <span className="block text-xs text-gray-400">ภาษี {formatCurrency(e.tax)}</span>
-                                    </p>
-                                    <p className="text-sm font-semibold text-green-600 text-right tabular-nums">
-                                      {formatCurrency(e.payout)}
-                                      {e.expense > 0 && (
-                                        <span className="block text-xs font-normal text-orange-500">
-                                          +ค่าใช้จ่าย {formatCurrency(e.expense)}
-                                        </span>
-                                      )}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-
-              {/* Footer totals */}
-              <div className={`grid ${gridCols} gap-x-2 items-center px-5 py-3 bg-gray-50 border-t border-gray-100`}>
-                <span className="text-sm font-semibold text-gray-700">รวมทุกคน</span>
-                {footerMonths.map((m, i) => (
-                  <span key={i} className="text-sm font-semibold text-gray-700 text-right tabular-nums">
-                    <Cell value={basisAmount(m, basis)} />
-                  </span>
-                ))}
-                <span className="text-sm font-bold text-brand text-right tabular-nums">
-                  {formatCurrency(basisAmount(footerTotal, basis))}
-                </span>
-              </div>
-            </div>
+            <p className="mt-2 text-sm text-gray-500">{EARNINGS_BASIS_HINTS[basis]}</p>
           </div>
         </div>
-      )}
+
+        <div className="mt-8 grid grid-cols-12" role="group" aria-label="เลือกเดือน">
+          {footerMonths.map((m, i) => {
+            const value = basisAmount(m, basis)
+            const active = month === i
+            return (
+              <button
+                key={i}
+                type="button"
+                aria-pressed={active}
+                aria-label={`${THAI_MONTHS[i]} ${formatCurrency(value)}`}
+                disabled={loading || m.count === 0}
+                onClick={() => setMonth(active ? null : i)}
+                className="group flex min-w-0 flex-col items-center disabled:cursor-default"
+              >
+                <span className="flex h-40 w-full flex-col items-center justify-end px-0.5 sm:h-48 sm:px-2">
+                  {value > 0 && (
+                    <span className={`mb-1.5 hidden text-xs tabular-nums lg:block ${active ? 'font-bold text-ink' : 'text-gray-500'}`}>{whole(value)}</span>
+                  )}
+                  <span
+                    style={{ height: loading ? '40%' : value > 0 ? `${Math.max(3, (value / chartMax) * 84)}%` : '4px' }}
+                    className={`w-full max-w-14 rounded-t-lg transition-[height,background-color] duration-300 ${
+                      loading ? 'skeleton' : value === 0 ? 'bg-gray-100' : month === null || active ? 'bg-brand group-hover:bg-brand-dark' : 'bg-brand-tint group-hover:bg-brand/50'
+                    }`}
+                  />
+                </span>
+                <span className="h-px w-full bg-gray-200" />
+                <span className={`mt-2 text-[0.6875rem] sm:text-sm ${active ? 'font-bold text-ink' : m.count ? 'text-gray-600' : 'text-gray-300'}`}>{THAI_MONTHS_SHORT[i]}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-gray-200 pt-5 sm:grid-cols-4">
+          {([
+            ['ค่าจ้าง', shownTotal.gross, ''],
+            ['หักภาษี 3%', shownTotal.tax, '−'],
+            ['ค่าใช้จ่ายที่เบิกคืน', shownTotal.expense, '+'],
+            ['โอนจริง', shownTotal.payout, '='],
+          ] as const).map(([label, value, sign]) => (
+            <div key={label}>
+              <dt className="text-sm text-gray-500">{label}</dt>
+              <dd className="mt-0.5 text-lg font-bold text-ink tabular-nums sm:text-xl">
+                {sign && <span className="mr-1 font-normal text-gray-400">{sign}</span>}
+                {formatCurrency(value)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* รายคน */}
+      <section>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-2xl font-bold text-ink">รายคน</h2>
+            {month !== null && (
+              <button type="button" onClick={() => setMonth(null)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-sm font-semibold text-white">
+                {periodLabel}
+                <XMarkIcon className="h-4 w-4" aria-label="กลับไปดูทั้งปี" />
+              </button>
+            )}
+          </div>
+          <div className="relative sm:w-72">
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ชื่อหรือชื่อเล่น" aria-label="ค้นหาชื่อ" className="field pl-11!" />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}</div>
+        ) : listRows.length === 0 ? (
+          <p className="rounded-3xl border border-dashed border-gray-300 px-6 py-14 text-center text-gray-500">
+            {search.trim() ? `ไม่พบชื่อที่ตรงกับ “${search.trim()}”` : 'ยังไม่มีการโอนเงินในช่วงนี้'}
+          </p>
+        ) : (
+          <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white">
+            <div className={`${rowGrid} hidden border-b border-gray-200 px-5 py-3 text-sm text-gray-500 xl:grid`}>
+              <span>ชื่อ</span>
+              <span className="grid grid-cols-12 gap-1 text-center text-xs">
+                {THAI_MONTHS_SHORT.map((m, i) => <span key={m} className={month === i ? 'font-bold text-ink' : ''}>{m}</span>)}
+              </span>
+              <span className="text-right">{month === null ? 'รวมทั้งปี' : THAI_MONTHS[month]}</span>
+            </div>
+            <ul className="divide-y divide-gray-200">
+              {listRows.map((row) => {
+                const f = row.freelancer
+                const open = expanded.has(f.id)
+                const months = groupByMonth(row.entries, year).filter((g) => month === null || g.month === month + 1)
+                return (
+                  <li key={f.id}>
+                    <button type="button" aria-expanded={open} onClick={() => toggleRow(f.id)} className={`${rowGrid} w-full px-4 py-4 text-left transition-colors hover:bg-gray-50 sm:px-5`}>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <FreelancerAvatar freelancer={f} className="h-11 w-11 rounded-full text-base" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-base font-bold text-ink">{f.nickname || f.name}</span>
+                          {f.nickname && <span className="block truncate text-sm text-gray-500">{f.name}</span>}
+                        </span>
+                      </span>
+
+                      <span className="hidden grid-cols-12 gap-1 xl:grid">
+                        {row.months.map((m, i) => {
+                          const value = basisAmount(m, basis)
+                          return (
+                            <span
+                              key={i}
+                              style={value > 0 ? heat(value / cellMax) : undefined}
+                              className={`flex h-9 items-center justify-center rounded-lg text-[0.6875rem] font-semibold tabular-nums ${value > 0 ? '' : 'bg-gray-50'} ${month !== null && month !== i ? 'opacity-30' : ''}`}
+                            >
+                              {value > 0 ? whole(value) : ''}
+                            </span>
+                          )
+                        })}
+                      </span>
+
+                      <span className="text-right">
+                        <span className="block text-lg font-bold text-ink tabular-nums">{formatCurrency(basisAmount(shownOf(row), basis))}</span>
+                        <span className="block text-sm text-gray-500">{shownOf(row).count} รายการ</span>
+                      </span>
+                      <ChevronDownIcon className={`h-5 w-5 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+
+                      {/* จอเล็ก: แท่งย่อ 12 เดือนแทนตารางตัวเลข */}
+                      <span aria-hidden className="col-span-full mt-3 grid h-8 grid-cols-12 items-end gap-1 xl:hidden">
+                        {row.months.map((m, i) => {
+                          const value = basisAmount(m, basis)
+                          return <span key={i} style={{ height: value > 0 ? `${Math.max(12, (value / cellMax) * 100)}%` : '3px' }} className={`rounded-sm ${value > 0 ? 'bg-brand' : 'bg-gray-200'} ${month !== null && month !== i ? 'opacity-25' : ''}`} />
+                        })}
+                      </span>
+                    </button>
+
+                    {open && (
+                      <div className="space-y-6 border-t border-gray-200 bg-gray-50 px-4 py-5 sm:px-5 xl:pl-19">
+                        {months.map((g) => (
+                          <div key={g.key}>
+                            <div className="flex items-baseline justify-between gap-4 pb-2">
+                              <h3 className="font-bold text-ink">{thaiMonthYearLabel(g.year, g.month)}</h3>
+                              <p className="font-bold text-ink tabular-nums">{formatCurrency(basisAmount(g, basis))}</p>
+                            </div>
+                            <ul className="divide-y divide-gray-200 border-t border-gray-300">
+                              {g.entries.map((e) => (
+                                <li key={e.payment.id} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-ink">{e.jobTitle}</p>
+                                    <p className="text-sm text-gray-500">
+                                      {[
+                                        e.payment.position,
+                                        e.payment.workDates?.length ? formatDateRuns(dateRuns([...e.payment.workDates].sort()), { shortYear: true }) : '',
+                                        e.payment.paidAt ? `โอน ${formatDate(e.payment.paidAt)}` : '',
+                                      ].filter(Boolean).join(' · ')}
+                                    </p>
+                                  </div>
+                                  <div className="sm:text-right">
+                                    <p className="font-semibold text-ink tabular-nums">{formatCurrency(basisAmount(e, basis))}</p>
+                                    <p className="text-sm text-gray-500 tabular-nums">
+                                      ค่าจ้าง {formatCurrency(e.gross)} · ภาษี {formatCurrency(e.tax)}
+                                      {e.expense > 0 && ` · ค่าใช้จ่าย ${formatCurrency(e.expense)}`}
+                                    </p>
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+      </section>
     </div>
   )
 }
