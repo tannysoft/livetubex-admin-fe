@@ -11,6 +11,7 @@ import SendJobModal from '@/components/admin/SendJobModal'
 import GoogleCalendarButton, { GoogleAddedBadge } from '@/components/admin/GoogleCalendarButton'
 import { JobStatusDot } from '@/components/ui/StatusDot'
 import JobDateBlock from '@/components/admin/JobDateBlock'
+import { jobSearchText, matchesJobQuery } from '@/components/ui/JobSelect'
 import Modal from '@/components/ui/Modal'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -430,7 +431,7 @@ function JobPicker({ jobs, onCalendar, month, onClose, onAdded }: {
   const kw = q.trim().toLowerCase()
   const list = jobs
     .filter((j) => !onCalendar.has(j.id) && j.status !== 'cancelled')
-    .filter((j) => !kw || [j.title, j.location, j.clientName].some((v) => v?.toLowerCase().includes(kw)))
+    .filter((j) => !kw || matchesJobQuery(jobSearchText(j, true), kw))
     .sort((a, b) => {
       const am = (a.date ?? '').startsWith(month) ? 0 : 1
       const bm = (b.date ?? '').startsWith(month) ? 0 : 1
@@ -454,7 +455,7 @@ function JobPicker({ jobs, onCalendar, month, onClose, onAdded }: {
       <div className="space-y-3">
         <label className="relative block">
           <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่องาน, สถานที่, ลูกค้า" className={`${inputCls} pl-9`} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่องาน วันที่ สถานที่ หรือลูกค้า" className={`${inputCls} pl-9`} />
         </label>
         <ul className="max-h-[50vh] overflow-y-auto divide-y divide-gray-50 border border-gray-100 rounded-xl">
           {list.length === 0 && <li className="px-4 py-8 text-center text-sm text-gray-400">ไม่มีงานที่ยังไม่อยู่บนปฏิทิน</li>}

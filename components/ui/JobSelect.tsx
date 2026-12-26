@@ -25,7 +25,7 @@ type JobSelectProps = {
 }
 
 /** ข้อความที่ใช้ค้น: ชื่อ สถานที่ ลูกค้า + วันงานทุกวันหลายรูปแบบ (24 ธ.ค. 2569, 24 ธันวาคม, 24/12/2569, 24/12/69) */
-function searchText(job: Job, showClient: boolean): string {
+export function jobSearchText(job: Job, showClient: boolean): string {
   const days = jobDays(job).map((iso) => {
     const [y, m, d] = iso.split('-').map(Number)
     const be = y + 543
@@ -36,7 +36,7 @@ function searchText(job: Job, showClient: boolean): string {
 }
 
 /** ทุกคำต้องเจอ · เลข 1–2 หลักต้องตรงทั้งตัว ("5" ไม่ไปเจอ 15 หรือ 2569) */
-function matches(text: string, query: string): boolean {
+export function matchesJobQuery(text: string, query: string): boolean {
   return query.split(/\s+/).filter(Boolean).every((w) =>
     /^\d{1,2}$/.test(w) ? new RegExp(`(^|\\D)0?${Number(w)}(\\D|$)`).test(text) : text.includes(w))
 }
@@ -53,10 +53,10 @@ export default function JobSelect({
   const indexed = useMemo(
     () => [...jobs]
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-      .map((job) => ({ job, text: searchText(job, showClient) })),
+      .map((job) => ({ job, text: jobSearchText(job, showClient) })),
     [jobs, showClient],
   )
-  const found = useMemo(() => (q ? indexed.filter((x) => matches(x.text, q)) : indexed), [indexed, q])
+  const found = useMemo(() => (q ? indexed.filter((x) => matchesJobQuery(x.text, q)) : indexed), [indexed, q])
   const shown = found.slice(0, MAX_SHOWN)
   // งานที่เลือกไว้ต้องอยู่ในรายการเสมอ แม้เก่าเกินจำนวนที่วาด
   const picked = !q && found.slice(MAX_SHOWN).find((x) => x.job.id === value)
