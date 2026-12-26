@@ -29,21 +29,40 @@ function TodoStep({ title, count, unit, amount, amountLabel, action, href }: {
   action: string
   href: string | null
 }) {
+  const loading = count === undefined
+  const tone = !loading && count > 0 ? 'text-gray-900' : 'text-gray-300'
+  const money = <>{amountLabel} <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(amount)}</span></>
   const body = (
     <>
-      <p className="font-medium text-gray-900">{title}</p>
-      {count === undefined ? <Skeleton className="mt-2 h-24 w-40 rounded-lg" /> : <><p className={`mt-2 text-6xl font-bold leading-none tabular-nums ${count > 0 ? 'text-gray-900' : 'text-gray-300'}`}>
-        {count}<span className="ml-2 text-base font-medium text-gray-500">{unit}</span>
-      </p>
-      <p className="mt-3 text-sm text-gray-600">{amountLabel} <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(amount)}</span></p></>}
-      {href && count !== undefined && (
-        <p className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-gray-900 group-hover:text-brand">
-          {count > 0 ? action : 'ไม่มีค้าง'} <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      {/* มือถือ: แถวเดียว — ชื่อ+ยอดซ้าย จำนวนขวา */}
+      <div className="flex min-h-11 items-center gap-3 sm:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="font-medium leading-snug text-gray-900">{title}</p>
+          {loading ? <Skeleton className="mt-1 h-4 w-28 rounded" /> : <p className="text-sm text-gray-600">{money}</p>}
+        </div>
+        {loading ? <Skeleton className="h-8 w-16 rounded-lg" /> : (
+          <p className={`shrink-0 text-3xl font-bold leading-none tabular-nums ${tone}`}>
+            {count}<span className="ml-1.5 inline-block w-11 text-sm font-medium text-gray-500">{unit}</span>
+          </p>
+        )}
+        {href && <ArrowRightIcon className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />}
+      </div>
+
+      <div className="hidden sm:block">
+        <p className="font-medium text-gray-900">{title}</p>
+        {loading ? <Skeleton className="mt-2 h-24 w-40 rounded-lg" /> : <><p className={`mt-2 text-6xl font-bold leading-none tabular-nums ${tone}`}>
+          {count}<span className="ml-2 text-base font-medium text-gray-500">{unit}</span>
         </p>
-      )}
+        <p className="mt-3 text-sm text-gray-600">{money}</p></>}
+        {href && !loading && (
+          <p className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-gray-900 group-hover:text-brand">
+            {count > 0 ? action : 'ไม่มีค้าง'} <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </p>
+        )}
+      </div>
     </>
   )
-  const cls = 'group block py-5 sm:px-6 sm:py-1 sm:first:pl-0'
+  const cls = 'group block py-2.5 active:bg-gray-50 sm:px-6 sm:py-1 sm:first:pl-0 sm:active:bg-transparent'
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
@@ -180,7 +199,7 @@ export default function AdminDashboard() {
   const freelancersMap = new Map((freelancers ?? []).map((f) => [f.id, f]))
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6 sm:space-y-10">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-sm text-gray-600">{formatDateRuns([{ start: today, end: today }])}</p>
@@ -196,7 +215,7 @@ export default function AdminDashboard() {
       {!upcoming ? <Skeleton className="h-72 w-full rounded-2xl" /> : <Schedule jobs={upcoming} today={today} jobHref={(j) => to('/admin/jobs/new') && `/admin/jobs/new?id=${j.id}`} calendarHref={to('/admin/calendar')} />}
 
       <section>
-        <h2 className="text-xl font-bold text-gray-900 sm:mb-5">ต้องทำตอนนี้</h2>
+        <h2 className="text-xl font-bold text-gray-900 max-sm:border-b-2 max-sm:border-gray-900 max-sm:pb-2 sm:mb-5">ต้องทำตอนนี้</h2>
         <div className="grid divide-y divide-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <TodoStep title="คำขอเบิกรออนุมัติ" count={pending?.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(pending ?? [])} action="ตรวจและอนุมัติ" href={to('/admin/payments?status=pending')} />
           <TodoStep title="อนุมัติแล้ว รอโอน" count={approved?.length} unit="รายการ" amountLabel="ยอดโอน" amount={sumPayout(approved ?? [])} action="ไปจ่ายเงิน" href={to('/admin/payout')} />
@@ -204,7 +223,7 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <div className="grid items-start gap-10 lg:grid-cols-2">
+      <div className="grid items-start gap-7 sm:gap-10 lg:grid-cols-2">
         <Panel title="งานที่จะถึง" href={to('/admin/jobs')} empty={upcoming?.length === 0 ? 'ยังไม่มีงานที่จะถึง' : null}>
           {!upcoming && <RowsSkeleton />}
           {upcoming?.slice(0, 5).map((job) => (
