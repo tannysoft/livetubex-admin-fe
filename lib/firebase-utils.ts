@@ -34,7 +34,7 @@ async function getDocsByIds<T>(name: string, ids: string[]): Promise<Map<string,
 // ⚠️ budget เป็นข้อมูลลับ — เก็บแยกที่ jobFinance/{jobId} (Firestore rules: admin-only)
 // jobs doc หลักไม่มี budget เพื่อไม่ให้หลุดไปกับ getJobs() ฝั่ง LIFF
 
-/** อ่านงานจาก Firestore — สถานะเก่า 'published' (เลิกใช้ ธ.ค. 2569) = กำลังดำเนินการ */
+/** อ่านงานจาก Firestore — สถานะเก่า 'published' (เลิกใช้ ธ.ค. 2569) = ยืนยันแล้ว */
 const toJob = (data: object): Job => {
   const job = data as Omit<Job, 'status'> & { status: Job['status'] | 'published' }
   return { ...job, status: job.status === 'published' ? 'in_progress' : job.status }

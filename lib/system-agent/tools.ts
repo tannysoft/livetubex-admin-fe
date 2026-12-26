@@ -28,6 +28,7 @@ export interface AgentTool {
 }
 
 const JOB_STATUSES: JobStatus[] = ['draft', 'in_progress', 'completed', 'cancelled']
+const JOB_STATUS_HINT = JOB_STATUSES.map((s) => `${s} = ${jobStatusLabel(s)}`).join(', ')
 const date = (description: string) => ({ type: 'string', description: `${description} รูปแบบ YYYY-MM-DD (ค.ศ.)` })
 
 export const AGENT_TOOLS: AgentTool[] = [
@@ -41,7 +42,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         query: { type: 'string', description: 'คำค้นในชื่องาน/สถานที่/ลูกค้า (ไม่ใส่ = ทั้งหมด)' },
         from: date('ตั้งแต่วันที่'),
         to: date('ถึงวันที่'),
-        status: { type: 'string', enum: JOB_STATUSES },
+        status: { type: 'string', enum: JOB_STATUSES, description: JOB_STATUS_HINT },
         limit: { type: 'number', description: 'จำนวนสูงสุด (ค่าเริ่มต้น 30, สูงสุด 100)' },
       },
     },
@@ -100,7 +101,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         clientName: { type: 'string', description: 'ชื่อลูกค้า / Event' },
         docNumber: { type: 'string', description: 'เลขที่เอกสารอ้างอิง (ใบเสนอราคา/PO) ถ้าผู้ใช้บอก' },
         description: { type: 'string' },
-        status: { type: 'string', enum: JOB_STATUSES, description: 'ค่าเริ่มต้น draft' },
+        status: { type: 'string', enum: JOB_STATUSES, description: `${JOB_STATUS_HINT} · ค่าเริ่มต้น draft` },
         budget: { type: 'number', description: 'ราคาขาย (บาท) ถ้าผู้ใช้บอก' },
         accountingStatus: { type: 'string', description: 'id หรือชื่อสถานะบัญชี' },
         notes: { type: 'string' },
@@ -118,7 +119,7 @@ export const AGENT_TOOLS: AgentTool[] = [
         title: { type: 'string' }, date: date('วันเริ่ม'), endDate: date('วันสุดท้าย ("" = งานวันเดียว)'),
         dates: { type: 'array', items: { type: 'string', description: 'YYYY-MM-DD' }, description: 'งานเว้นวัน: วันงานทุกวัน เช่น 22,23,25 (ใช้แทน date/endDate · date = วันแรก) — งานวันติดกันไม่ต้องส่ง' },
         location: { type: 'string' }, mapUrl: { type: 'string', description: 'ลิงก์ Google Maps ("" = ลบ)' }, clientName: { type: 'string' }, docNumber: { type: 'string' }, description: { type: 'string' },
-        status: { type: 'string', enum: JOB_STATUSES }, budget: { type: 'number' }, notes: { type: 'string' },
+        status: { type: 'string', enum: JOB_STATUSES, description: JOB_STATUS_HINT }, budget: { type: 'number' }, notes: { type: 'string' },
       },
       required: ['jobId'],
     },
