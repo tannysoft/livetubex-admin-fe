@@ -133,11 +133,12 @@ export function thaiMonthYearLabel(year: number, month: number): string {
 }
 
 /** แปลง paymentCycle value → label ภาษาไทย เช่น "2026-04-mid" → "กลางเดือนเมษายน 2569" */
-export function paymentCycleLabel(value: string): string {
+export function paymentCycleLabel(value: string, short = false): string {
   const [year, month, cycle] = value.split('-')
   if (!year || !month || !cycle) return value
-  const monthName = THAI_MONTHS[parseInt(month) - 1] ?? month
+  const monthName = (short ? THAI_MONTHS_SHORT : THAI_MONTHS)[parseInt(month) - 1] ?? month
   const buddhistYear = parseInt(year) + 543
+  if (short) return `${cycle === 'mid' ? 'กลาง' : 'สิ้น'} ${monthName} ${buddhistYear}`
   const prefix = cycle === 'mid' ? 'กลางเดือน' : 'สิ้นเดือน'
   return `${prefix}${monthName} ${buddhistYear}`
 }

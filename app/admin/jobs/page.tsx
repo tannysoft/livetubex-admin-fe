@@ -212,7 +212,7 @@ function JobsContent() {
   const monthTitle = (key: string) => (key ? thaiMonthYearLabel(Number(key.slice(0, 4)), Number(key.slice(5, 7))) : 'ยังไม่ระบุวัน')
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex items-end justify-between gap-4">
         <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">งานถ่ายทอดสด</h1>
         <Link
@@ -288,8 +288,8 @@ function JobsContent() {
             : <p className="mt-1 text-sm">กด “เพิ่มงาน” เพื่อเริ่ม</p>}
         </div>
       ) : months.map((month, mi) => (
-        <section key={`${month.key}-${mi}`} className="!mt-10">
-          <div className="flex items-baseline justify-between border-b-2 border-gray-900 pb-2">
+        <section key={`${month.key}-${mi}`} className="!mt-6 lg:!mt-8">
+          <div className="flex items-baseline justify-between border-b-2 border-gray-900 pb-1.5">
             <h2 className="text-xl font-bold text-gray-900">{monthTitle(month.key)}{view === 'all' && month.past && <span className="ml-2 text-sm font-medium text-gray-500">จบแล้ว</span>}</h2>
             <p className="text-sm text-gray-600">{month.jobs.length} งาน</p>
           </div>
@@ -300,25 +300,28 @@ function JobsContent() {
               const cancelled = job.status === 'cancelled'
               const mapUrl = safeMapUrl(job.mapUrl)
               return (
-                <li key={job.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 py-5 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5">
+                <li key={job.id} className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-x-3 py-3 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5">
                   <div className={cancelled ? 'opacity-50' : ''}><JobDateBlock job={job} /></div>
 
-                  <div className={`min-w-0 ${cancelled ? 'opacity-60' : ''}`}>
-                    <Link href={`/admin/jobs/new?id=${job.id}`} className="line-clamp-2 text-lg font-semibold leading-snug text-gray-900 transition-colors hover:text-brand">
+                  <div className={`col-span-2 min-w-0 lg:col-span-1 ${cancelled ? 'opacity-60' : ''}`}>
+                    <Link href={`/admin/jobs/new?id=${job.id}`} className="line-clamp-2 text-base font-semibold leading-snug text-gray-900 transition-colors hover:text-brand">
                       {job.title}
                     </Link>
-                    <p className="mt-1 text-sm text-gray-600">{job.clientName || 'ไม่ระบุลูกค้า'}{job.docNumber && ` · ${job.docNumber}`}</p>
-                    <div className="mt-0.5 text-sm text-gray-500">
+                    {/* มือถือ: ลูกค้า + สถานที่อยู่บรรทัดเดียวกัน ยาวเกินค่อยขึ้นบรรทัดใหม่ */}
+                    <div className="mt-0.5 flex flex-wrap gap-x-2 text-sm lg:block">
+                    <p className="text-gray-600">{job.clientName || 'ไม่ระบุลูกค้า'}{job.docNumber && ` · ${job.docNumber}`}</p>
+                    <div className={`min-w-0 text-gray-500 ${!mapUrl && !job.location ? 'max-lg:hidden' : ''}`}>
                       {mapUrl ? (
                         <a href={mapUrl} target="_blank" rel="noopener noreferrer" title="เปิด Google Maps" className="inline-flex max-w-full items-start gap-1 hover:text-brand">
                           <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" /><span className="line-clamp-2">{job.location || 'แผนที่'}</span>
                         </a>
                       ) : <span className="line-clamp-2">{job.location || 'ไม่ระบุสถานที่'}</span>}
                     </div>
+                    </div>
                     {!showing && <p className="mt-1 flex items-center gap-1 text-sm text-gray-500"><EyeSlashIcon className="h-4 w-4" /> ซ่อนจากทีมงาน</p>}
                   </div>
 
-                  <div className="col-start-2 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:col-start-auto lg:mt-0.5 lg:flex-col lg:items-start">
+                  <div className="col-span-2 col-start-2 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:col-span-1 lg:col-start-auto lg:mt-0.5 lg:flex-col lg:items-start">
                     <span className="flex items-center gap-1.5">
                       <JobStatusDot status={job.status} />
                       <GoogleAddedBadge addedAt={googleAdded.get(job.id)} />
@@ -331,12 +334,12 @@ function JobsContent() {
                     />
                   </div>
 
-                  <div className="col-start-2 mt-3 flex items-baseline gap-2 lg:col-start-auto lg:mt-0 lg:block lg:text-right">
-                    <p className="text-lg font-bold tabular-nums text-gray-900">{formatCurrency(job.budget ?? 0)}</p>
-                    {job.paymentCycle && <p className="text-xs text-gray-500">{paymentCycleLabel(job.paymentCycle)}</p>}
+                  <div className="col-start-2 mt-1.5 min-w-0 self-center lg:col-start-auto lg:mt-0 lg:self-start lg:text-right">
+                    <p className="text-base font-bold leading-tight tabular-nums text-gray-900 lg:text-lg">{formatCurrency(job.budget ?? 0)}</p>
+                    {job.paymentCycle && <p className="text-xs leading-tight text-gray-500"><span className="lg:hidden">{paymentCycleLabel(job.paymentCycle, true)}</span><span className="max-lg:hidden">{paymentCycleLabel(job.paymentCycle)}</span></p>}
                   </div>
 
-                  <div className="col-start-2 mt-3 flex items-center justify-between gap-1 lg:col-start-auto lg:mt-0 lg:justify-end">
+                  <div className="mt-1.5 flex items-center justify-end gap-1 self-center lg:mt-0 lg:self-start">
                     {cancelled ? <span /> : (
                       <button
                         onClick={() => (ended ? setDoneJob(job) : setSendJob(job))}
@@ -374,7 +377,7 @@ function JobsContent() {
       {failed ? (
         <LoadFailed onRetry={() => loadJobs()} label={jobs.length ? 'โหลดงานที่เหลือไม่สำเร็จ' : undefined} />
       ) : !full && (
-        <div aria-label="กำลังโหลดงาน" className="!mt-10 space-y-6 border-t-2 border-gray-900 pt-5">
+        <div aria-label="กำลังโหลดงาน" className="!mt-6 space-y-6 border-t-2 border-gray-900 pt-5">
           {Array.from({ length: visible.length ? 2 : 5 }).map((_, i) => (
             <div key={i} className="flex gap-6"><Skeleton className="h-10 w-16 rounded-md" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3 w-1/3 rounded-md" /></div></div>
           ))}
