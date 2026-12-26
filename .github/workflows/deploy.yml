@@ -7,7 +7,8 @@ name: Deploy to Firebase
 #
 # ── Secrets ที่ต้องตั้งใน repo (Settings → Secrets and variables → Actions) ──
 #   FIREBASE_SERVICE_ACCOUNT : เนื้อ JSON ของ service account (ทั้งไฟล์)
-#       (สร้างโดย `firebase init hosting:github`)
+#       (สร้างโดย `firebase init hosting:github` — คำสั่งนี้ตั้งชื่อเป็น
+#        FIREBASE_SERVICE_ACCOUNT_<PROJECT> ให้เอง รีโปนี้ใช้ชื่อนั้นเป็นตัวสำรอง)
 #   FIREBASE_PROJECT_ID      : project id ของ tenant นี้ เช่น livetubex-admin
 #   NEXT_PUBLIC_FIREBASE_API_KEY
 #   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
@@ -39,6 +40,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # ค่าว่าง = build ผ่านแต่เว็บใช้ไม่ได้ → หยุดก่อนและบอกชื่อที่ขาด
+      - name: Check required secrets
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_LIVETUBEX_ADMIN }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ secrets.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ secrets.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ secrets.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_LINE_LIFF_ID: ${{ secrets.NEXT_PUBLIC_LINE_LIFF_ID }}
+          NEXT_PUBLIC_BOOTSTRAP_OWNER_EMAIL: ${{ secrets.NEXT_PUBLIC_BOOTSTRAP_OWNER_EMAIL }}
+        run: |
+          missing=0
+          for name in FIREBASE_SERVICE_ACCOUNT FIREBASE_PROJECT_ID NEXT_PUBLIC_FIREBASE_API_KEY NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN NEXT_PUBLIC_FIREBASE_PROJECT_ID NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID NEXT_PUBLIC_FIREBASE_APP_ID NEXT_PUBLIC_LINE_LIFF_ID NEXT_PUBLIC_BOOTSTRAP_OWNER_EMAIL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing secret: $name"
+              missing=1
+            fi
+          done
+          exit $missing
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -77,5 +101,5 @@ jobs:
           # functions/rules ต้องการ IAM roles เพิ่ม — deploy มือ หรือเพิ่มสิทธิ์ทีหลัง
           args: deploy --only hosting --force
         env:
-          GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GCP_SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_LIVETUBEX_ADMIN }}
           PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
