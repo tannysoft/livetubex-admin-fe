@@ -53,7 +53,7 @@ export default function AdminEarningsPage() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
 
-  const [year, setYear] = useState(new Date().getFullYear())
+  const [pickedYear, setYear] = useState(new Date().getFullYear())
   const [basis, setBasis] = useState<EarningsBasis>('gross')
   const [search, setSearch] = useState('')
   const [month, setMonth] = useState<number | null>(null)   // 0 = ม.ค. · null = ทั้งปี
@@ -84,11 +84,8 @@ export default function AdminEarningsPage() {
   const availableYears = useMemo(() => earningsYears(allEntries), [allEntries])
 
   // ถ้าปีปัจจุบันยังไม่มีข้อมูล ให้เด้งไปปีล่าสุดที่มี
-  useEffect(() => {
-    if (availableYears.length === 0) return
-    if (!availableYears.includes(year)) setYear(availableYears[0])
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [availableYears])
+  // ปีที่เลือกไม่มีข้อมูล = ใช้ปีล่าสุดที่มี
+  const year = availableYears.length === 0 || availableYears.includes(pickedYear) ? pickedYear : availableYears[0]
 
   const rows = useMemo((): FreelancerRow[] => {
     const byFreelancer = new Map<string, EarningsEntry[]>()

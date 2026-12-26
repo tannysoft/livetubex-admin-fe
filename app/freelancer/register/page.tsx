@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CameraIcon, CheckCircleIcon, PhotoIcon, XMarkIcon } from '@heroicons/react/24/outline'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import FormListbox from '@/components/ui/FormListbox'
 import BankMark from '@/components/admin/BankMark'
 import LiffShell from '@/components/liff/LiffShell'
@@ -79,12 +79,13 @@ export default function FreelancerRegisterPage() {
     register,
     control,
     handleSubmit,
-    watch,
     reset,
     formState: { errors },
   } = useForm<FormData>({
     defaultValues: { namePrefix: 'นาย', firstName: '', lastName: '', phone: '', email: '', bankName: '', bankAccount: '', position: '', nickname: '' },
   })
+  const currentPosition = useWatch({ control, name: 'position' })
+  const bankName = useWatch({ control, name: 'bankName' })
 
   useEffect(() => {
     async function init() {
@@ -239,8 +240,6 @@ export default function FreelancerRegisterPage() {
   }
 
   const saving = pageState === 'saving'
-  const currentPosition = watch('position')
-  const bankName = watch('bankName')
   const positionOptions = positions.map((p) => ({ value: p.name, label: p.name }))
   // ตำแหน่งเดิมที่ถูกลบออกจากระบบแล้ว ยังต้องเห็นค่าเดิม
   if (currentPosition && !positions.some((p) => p.name === currentPosition)) positionOptions.unshift({ value: currentPosition, label: currentPosition })

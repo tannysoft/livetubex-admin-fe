@@ -138,7 +138,7 @@ function ClaimForm({ freelancer, lineUserId, jobs, payments, positions, initialJ
           {days.length === 1 ? (
             <p className="font-semibold text-ink">{formatDateRuns(dateRuns(days))}</p>
           ) : (
-            <WorkDatePicker days={days} value={dates} onChange={setDates} />
+            <WorkDatePicker days={days} value={dates} onChange={(v) => { setDates(v); setError('') }} />
           )}
         </div>
       )}
