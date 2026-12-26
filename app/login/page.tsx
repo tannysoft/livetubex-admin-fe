@@ -36,22 +36,25 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white lg:grid lg:grid-cols-2">
-      {/* แบรนด์: มือถือ = แถบบน · จอกว้าง = ครึ่งซ้าย */}
-      <div className="flex flex-col justify-between gap-10 bg-ink px-6 pb-10 pt-8 text-white lg:p-12 xl:p-16">
-        <Logo width={168} height={26} href="/" white />
-        <div className="max-w-lg">
-          <span aria-hidden className="mb-5 block h-1 w-12 rounded-full bg-brand" />
-          <p className="text-balance text-3xl font-bold leading-tight lg:text-5xl lg:leading-tight">{brand.tagline || brand.appName}</p>
-          <p className="mt-2 text-white/60 lg:mt-4 lg:text-lg">สำหรับผู้ดูแลระบบ</p>
+    <div className="flex min-h-dvh flex-col bg-ink lg:grid lg:grid-cols-[minmax(0,1fr)_30rem] xl:grid-cols-[minmax(0,1fr)_34rem]">
+      {/* ภาพเป็นขาวดำ แล้วย้อมด้วยสีแบรนด์ — เปลี่ยนสีในตั้งค่าแบรนด์แล้วภาพเปลี่ยนตาม */}
+      <div className="relative isolate h-[calc(100dvh-23rem)] min-h-52 max-h-[60dvh] lg:max-h-none shrink-0 overflow-hidden bg-black lg:h-auto">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/login-stage.jpg" alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-[70%_72%] lg:object-[75%_60%]" />
+        <div aria-hidden className="absolute inset-0 bg-brand mix-blend-color" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-transparent" />
+        <div className="relative p-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-white lg:p-12 xl:p-16">
+          <div className="lg:hidden"><Logo width={190} height={24} href="/" white /></div>
+          <div className="hidden lg:block"><Logo width={300} height={32} href="/" white /></div>
+          <p className="mt-3 text-balance text-base font-medium text-white/85 lg:mt-6 lg:text-2xl">{brand.tagline || brand.appName}</p>
         </div>
       </div>
 
-      <main className="flex flex-1 justify-center px-6 py-10 lg:items-center lg:p-12">
+      <main className="relative -mt-7 flex flex-1 justify-center rounded-t-[1.75rem] bg-white px-6 pb-10 pt-8 lg:mt-0 lg:items-center lg:rounded-none lg:px-12 lg:py-12">
         <div className="w-full max-w-sm">
-          <h1 className="text-3xl font-bold text-gray-900 lg:text-4xl">เข้าสู่ระบบ</h1>
+          <h1 className="text-2xl font-bold text-gray-900 lg:text-4xl">เข้าสู่ระบบ</h1>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4 lg:mt-8 lg:space-y-5">
             <div>
               <label htmlFor="login-email" className="field-label">อีเมล</label>
               <input
@@ -91,7 +94,7 @@ export default function LoginPage() {
 
             {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-600">{error}</p>}
 
-            <button type="submit" disabled={loading} className="btn btn-primary w-full">
+            <button type="submit" disabled={loading} className="btn btn-primary !mt-5 min-h-12 w-full text-base">
               {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
               {loading ? 'กำลังเข้าสู่ระบบ' : 'เข้าสู่ระบบ'}
             </button>
