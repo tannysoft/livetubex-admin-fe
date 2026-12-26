@@ -5,6 +5,7 @@ import {
   ChartBarIcon, TagIcon, TruckIcon, BanknotesIcon,
 } from '@heroicons/react/24/outline'
 import FormListbox from '@/components/ui/FormListbox'
+import { ExpensePayee, useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getExpensesByPeriod, expenseStatusLabel } from '@/lib/accounting/expenses'
 import { getExpenseCategories } from '@/lib/accounting/expense-categories'
@@ -39,6 +40,7 @@ export default function ExpenseReportPage() {
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [items, setItems] = useState<Expense[]>([])
+  const { personOf } = useAccountingPeople()
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -259,7 +261,7 @@ export default function ExpenseReportPage() {
                       <div className="text-gray-900">{e.categoryName}</div>
                       <div className="text-xs text-gray-500 truncate max-w-md">{e.description}</div>
                     </td>
-                    <td className="px-5 py-2 text-gray-700">{e.vendorSnapshot?.name ?? '—'}</td>
+                    <td className="px-5 py-2 text-gray-700"><ExpensePayee expense={e} person={personOf(e)} /></td>
                     <td className="px-5 py-2 text-right font-semibold tabular-nums">{formatCurrency(e.paidAmount)}</td>
                     <td className="px-5 py-2 text-center">
                       <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full">

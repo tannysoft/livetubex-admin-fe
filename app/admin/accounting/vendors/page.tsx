@@ -8,6 +8,8 @@ import {
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import VendorForm, { type VendorFormData } from '@/components/admin/accounting/VendorForm'
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
+import { useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getVendors, createVendor, updateVendor, deleteVendor } from '@/lib/accounting/vendors'
 import type { Vendor, VendorType } from '@/lib/types'
@@ -26,6 +28,7 @@ const typeLabel: Record<VendorType, string> = {
 
 export default function VendorsPage() {
   const [vendors, setVendors] = useState<Vendor[]>([])
+  const { personOfVendor } = useAccountingPeople()
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -149,11 +152,16 @@ export default function VendorsPage() {
           <ul className="divide-y divide-gray-50">
             {filtered.map((v) => {
               const Icon = typeIcon[v.type]
+              const person = personOfVendor(v)
               return (
                 <li key={v.id} className="flex items-center gap-3 px-5 py-4">
-                  <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-5 h-5 text-brand" />
-                  </div>
+                  {person ? (
+                    <FreelancerAvatar freelancer={person} className="h-10 w-10 rounded-full text-sm" />
+                  ) : (
+                    <div className="w-10 h-10 bg-brand-soft rounded-xl flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-5 h-5 text-brand" />
+                    </div>
+                  )}
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

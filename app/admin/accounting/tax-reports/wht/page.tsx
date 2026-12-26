@@ -6,6 +6,7 @@ import {
   ArrowDownTrayIcon, UserIcon, BuildingOffice2Icon,
 } from '@heroicons/react/24/outline'
 import FormListbox from '@/components/ui/FormListbox'
+import { ExpensePayee, useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getWhtExpensesByPeriod } from '@/lib/accounting/tax-reports'
 import { getVendors } from '@/lib/accounting/vendors'
@@ -62,6 +63,7 @@ export default function WhtReportPage() {
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const { personOf } = useAccountingPeople()
   const [vendorMap, setVendorMap] = useState<Map<string, Vendor>>(new Map())
   const [loading, setLoading] = useState(true)
 
@@ -151,7 +153,7 @@ export default function WhtReportPage() {
               <td className="px-5 py-2">{e.code}</td>
               <td className="px-5 py-2 whitespace-nowrap">{formatDate(e.date)}</td>
               <td className="px-5 py-2">
-                <div>{e.vendorSnapshot?.name ?? '(ไม่ระบุ)'}</div>
+                <div><ExpensePayee expense={e} person={personOf(e)} empty="(ไม่ระบุ)" /></div>
                 {e.sourceType === 'freelancer_payment' && (
                   <span className="text-[10px] px-1.5 py-0.5 bg-purple-50 text-purple-700 rounded-full">Freelancer</span>
                 )}

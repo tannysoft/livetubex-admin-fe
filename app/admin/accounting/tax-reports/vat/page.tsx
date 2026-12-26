@@ -7,6 +7,7 @@ import {
   ArrowTrendingUpIcon, ArrowTrendingDownIcon, ScaleIcon,
 } from '@heroicons/react/24/outline'
 import FormListbox from '@/components/ui/FormListbox'
+import { ExpensePayee, useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getTaxInvoicesByPeriod, getVatExpensesByPeriod } from '@/lib/accounting/tax-reports'
 import { formatCurrency, formatDate } from '@/lib/utils'
@@ -45,6 +46,7 @@ export default function VatReportPage() {
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [taxInvoices, setTaxInvoices] = useState<TaxInvoice[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const { personOf } = useAccountingPeople()
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -306,7 +308,7 @@ export default function VatReportPage() {
                       <div className="text-gray-900">{e.categoryName}</div>
                       <div className="text-xs text-gray-500 truncate max-w-xs">{e.description.split('\n')[0]}</div>
                     </td>
-                    <td className="px-5 py-2 text-gray-700">{e.vendorSnapshot?.name ?? '-'}</td>
+                    <td className="px-5 py-2 text-gray-700"><ExpensePayee expense={e} person={personOf(e)} empty="-" /></td>
                     <td className="px-5 py-2 text-gray-600">{e.vendorSnapshot?.taxId ?? '-'}</td>
                     <td className="px-5 py-2 text-right tabular-nums">{formatCurrency(e.amount)}</td>
                     <td className="px-5 py-2 text-right tabular-nums text-blue-700">{formatCurrency(e.vatAmount)}</td>

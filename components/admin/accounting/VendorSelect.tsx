@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react'
 import { ChevronDownIcon, PlusIcon, BuildingOffice2Icon, UserIcon, UsersIcon } from '@heroicons/react/24/outline'
+import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
+import { useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import type { Vendor, VendorType } from '@/lib/types'
 import { getActiveVendors } from '@/lib/accounting/vendors'
 
@@ -23,6 +25,7 @@ const typeIcon: Record<VendorType, typeof BuildingOffice2Icon> = {
 
 export default function VendorSelect({ value, onChange, onCreateNew, reloadKey, invalid, allowEmpty }: Props) {
   const [vendors, setVendors] = useState<Vendor[]>([])
+  const { personOfVendor } = useAccountingPeople()
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -92,15 +95,20 @@ export default function VendorSelect({ value, onChange, onCreateNew, reloadKey, 
           ) : (
             filtered.map((v) => {
               const Icon = typeIcon[v.type]
+              const person = personOfVendor(v)
               return (
                 <ComboboxOption
                   key={v.id}
                   value={v}
                   className="flex items-center gap-3 px-3 py-2.5 cursor-pointer data-focus:bg-gray-100 data-selected:bg-gray-100"
                 >
-                  <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-4 h-4 text-gray-500" />
-                  </div>
+                  {person ? (
+                    <FreelancerAvatar freelancer={person} className="h-8 w-8 rounded-full text-xs" />
+                  ) : (
+                    <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-4 h-4 text-gray-500" />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-gray-900 truncate">{v.name}</div>
                     <div className="text-xs text-gray-500 flex items-center gap-2 truncate">
