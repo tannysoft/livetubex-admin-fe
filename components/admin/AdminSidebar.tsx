@@ -41,7 +41,7 @@ import Logo from '@/components/ui/Logo'
 import { useEffect, useState } from 'react'
 import { adminLogout } from '@/lib/auth'
 import { useAuth } from '@/lib/auth-context'
-import { ROLE_LABELS, sectionForPath, canAccessSection } from '@/lib/roles'
+import { ROLE_LABELS, sectionForPath, canAccessSection, defaultLandingForRole } from '@/lib/roles'
 
 type NavItemDef = {
   href: string
@@ -210,6 +210,8 @@ export default function AdminSidebar() {
   const close = () => setPanel(null)
   const router = useRouter()
   const { user, role } = useAuth()
+  // โลโก้ไปหน้าแรกของหลังบ้านตรง ๆ — ห้ามใช้ '/' (ใน LINE จะเด้งไป /freelancer)
+  const homeHref = role ? defaultLandingForRole(role) : '/admin'
   const { main, groups } = useVisibleNav()
 
   useEffect(() => {
@@ -235,7 +237,7 @@ export default function AdminSidebar() {
       {/* มือถือ: โลโก้บน + แถบเมนูล่าง */}
       <div className="sticky top-0 z-40 flex h-14 items-center bg-ink px-4 lg:hidden">
         {/* Logo มีลิงก์ในตัวแล้ว — ห้ามครอบ <Link> ซ้ำ (a ซ้อน a) */}
-        <Logo width={124} height={19} white />
+        <Logo width={124} height={19} href={homeHref} white />
       </div>
       <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {tabs.map((item) => {
@@ -256,7 +258,7 @@ export default function AdminSidebar() {
 
       {/* จอใหญ่: แถบเมนูเข้ม */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-24 flex-col bg-ink lg:flex">
-        <div className="flex h-16 shrink-0 items-center justify-center"><Logo width={80} height={12} white /></div>
+        <div className="flex h-16 shrink-0 items-center justify-center"><Logo width={80} height={12} href={homeHref} white /></div>
         <nav aria-label="เมนูหลัก" className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3 [scrollbar-width:none]">
           {main.map((item) => {
             const on = isActive(pathname, item)
