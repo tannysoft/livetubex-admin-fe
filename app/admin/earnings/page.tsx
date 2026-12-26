@@ -5,7 +5,7 @@ import { ArrowDownTrayIcon, ChevronDownIcon, MagnifyingGlassIcon, XMarkIcon } fr
 import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
 import FormListbox from '@/components/ui/FormListbox'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { dateRuns, formatDateRuns } from '@/lib/job-dates'
+import { dateRuns, formatDateRuns, formatThaiDay } from '@/lib/job-dates'
 import { getPayments, getFreelancers, getJobs } from '@/lib/firebase-utils'
 import type { Freelancer, Job, Payment } from '@/lib/types'
 import {
@@ -24,7 +24,6 @@ import {
 } from '@/lib/earnings'
 import {
   formatCurrency,
-  formatDate,
   THAI_MONTHS,
   THAI_MONTHS_SHORT,
   thaiMonthYearLabel,
@@ -384,7 +383,7 @@ export default function AdminEarningsPage() {
                                       {[
                                         e.payment.position,
                                         e.payment.workDates?.length ? formatDateRuns(dateRuns([...e.payment.workDates].sort()), { shortYear: true }) : '',
-                                        e.payment.paidAt ? `โอน ${formatDate(e.payment.paidAt)}` : '',
+                                        e.payment.paidAt ? `โอน ${formatThaiDay(e.payment.paidAt)}` : '',
                                       ].filter(Boolean).join(' · ')}
                                     </p>
                                   </div>

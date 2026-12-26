@@ -105,3 +105,12 @@ export function formatDateRuns(runs: { start: string; end: string }[], opts: { s
 }
 
 export const formatJobDates = (job: JobDateFields, opts?: { shortYear?: boolean }) => (job.date ? formatDateRuns(jobDateRuns(job), opts) : '')
+
+/** วันที่จาก ISO datetime (เวลาท้องถิ่น) เป็น พ.ศ. เช่น paidAt → "26 ธ.ค. 2569" */
+export function formatThaiDay(iso?: string): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return formatDateRuns([{ start: day, end: day }])
+}
