@@ -1,10 +1,11 @@
 'use client'
 
 import FormCheckbox from '@/components/ui/FormCheckbox'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { usePathname, useSearchParams } from 'next/navigation'
 import {
-  ChevronLeftIcon, ChevronRightIcon, PlusIcon, VideoCameraIcon, PencilSquareIcon, TrashIcon, CheckIcon, MagnifyingGlassIcon, MapPinIcon,
+  ChevronLeftIcon, ChevronRightIcon, EllipsisHorizontalIcon, PlusIcon, VideoCameraIcon, PencilSquareIcon, TrashIcon, CheckIcon, MagnifyingGlassIcon, MapPinIcon,
 } from '@heroicons/react/24/outline'
 import SendJobModal from '@/components/admin/SendJobModal'
 import GoogleCalendarButton, { GoogleAddedBadge } from '@/components/admin/GoogleCalendarButton'
@@ -21,6 +22,8 @@ import { THAI_MONTHS, formatDate, formatDatePill, jobStatusColor, jobStatusLabel
 import { formatJobDates, jobDateRuns } from '@/lib/job-dates'
 import type { CalendarEntry, Job } from '@/lib/types'
 import { safeMapUrl } from '@/lib/job-map'
+import { useAuth } from '@/lib/auth-context'
+import { canAccessPath } from '@/lib/roles'
 
 const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
 const MAX_CHIPS = 3
@@ -93,8 +96,26 @@ type Editing =
  * กดวันว่าง = เพิ่มโน้ตวันนั้น · กดรายการ = แก้โน้ต/เอาออก
  */
 export default function CalendarPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-[480px] w-full rounded-xl" />}>
+      <CalendarView />
+    </Suspense>
+  )
+}
+
+function CalendarView() {
   const today = ymd(new Date())
-  const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
+  // เดือนที่ดูอยู่อยู่ใน URL (?m=YYYY-MM) — เปิดงานแล้วย้อนกลับมาได้เดือนเดิม
+  const pathname = usePathname()
+  const monthParam = useSearchParams().get('m')
+  const cursor = useMemo(() => {
+    const hit = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthParam ?? '')
+    if (hit) return { y: Number(hit[1]), m: Number(hit[2]) - 1 }
+    const d = new Date()
+    return { y: d.getFullYear(), m: d.getMonth() }
+  }, [monthParam])
+  const setCursor = (d: Date) => window.history.replaceState(null, '', `${pathname}?m=${ymd(d).slice(0, 7)}`)
+  const { role } = useAuth()
   const [jobs, setJobs] = useState<Job[]>([])
   const [entries, setEntries] = useState<CalendarEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -144,10 +165,12 @@ export default function CalendarPage() {
     .filter((it, i, arr) => arr.findIndex((x) => x.entry.id === it.entry.id) === i)
     .sort((a, b) => a.start.localeCompare(b.start))
 
-  const shift = (n: number) => setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
+  const shift = (n: number) => setCursor(new Date(cursor.y, cursor.m + n, 1))
 
   const onSaved = (e: CalendarEntry) => setEntries((list) => (list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]))
   const onRemoved = (id: string) => setEntries((list) => list.filter((x) => x.id !== id))
+  /** งาน → หน้างานนั้น · โน้ต หรือ role ที่เข้าหน้างานไม่ได้ → เปิดหน้าต่างเหมือนเดิม */
+  const jobHref = (it: Item) => (it.job && role && canAccessPath(role, '/admin/jobs/new') ? `/admin/jobs/new?id=${it.job.id}&from=calendar&m=${monthKey}` : undefined)
   const openItem = (it: Item) => setEditing(it.entry.type === 'job' ? { kind: 'job', entry: it.entry } : { kind: 'note', entry: it.entry, date: it.start })
 
   return (
@@ -174,7 +197,7 @@ export default function CalendarPage() {
           <button onClick={() => shift(-1)} aria-label="เดือนก่อน" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"><ChevronLeftIcon className="w-5 h-5" /></button>
           <h2 className="text-lg font-semibold text-gray-900 min-w-[120px] sm:min-w-[170px] text-center whitespace-nowrap">{THAI_MONTHS[cursor.m]} {thaiYear(cursor.y)}</h2>
           <button onClick={() => shift(1)} aria-label="เดือนถัดไป" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"><ChevronRightIcon className="w-5 h-5" /></button>
-          <button onClick={() => { const d = new Date(); setCursor({ y: d.getFullYear(), m: d.getMonth() }) }} className="ml-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 whitespace-nowrap">วันนี้</button>
+          <button onClick={() => setCursor(new Date())} className="ml-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 whitespace-nowrap">วันนี้</button>
           <div className="ml-auto flex items-center gap-3 text-xs text-gray-500 flex-wrap justify-end">
             <span className="hidden sm:inline-flex items-center gap-3 flex-wrap">
               {acctStatuses.map((st) => (
@@ -227,7 +250,7 @@ export default function CalendarPage() {
                     )
                   })}
                   {segs.filter((sg) => sg.lane < MAX_CHIPS).map((sg) => (
-                    <SpanBar key={sg.item.key} seg={sg} onClick={() => openItem(sg.item)} />
+                    <SpanBar key={sg.item.key} seg={sg} href={jobHref(sg.item)} onClick={() => openItem(sg.item)} />
                   ))}
                 </div>
               )
@@ -245,8 +268,8 @@ export default function CalendarPage() {
           ) : (
             <ul className="divide-y divide-gray-50">
               {monthItems.map((it) => (
-                <li key={it.entry.id}>
-                  <button onClick={() => openItem(it)} className="w-full flex items-start gap-3 px-5 py-3 text-left hover:bg-gray-50">
+                <li key={it.entry.id} className="flex items-start hover:bg-gray-50">
+                  <ItemTarget href={jobHref(it)} onClick={() => openItem(it)} className="flex-1 min-w-0 flex items-start gap-3 px-5 py-3 text-left">
                     <span className="shrink-0 w-24 text-xs text-gray-500 pt-0.5 tabular-nums">{it.job && it.job.dates?.length ? formatJobDates(it.job) : it.start === it.end ? formatDatePill(it.start) : `${formatDatePill(it.start)} – ${formatDatePill(it.end)}`}</span>
                     <span className="shrink-0 w-2.5 h-2.5 rounded-full mt-1.5" style={{ background: it.color ?? 'var(--brand)' }} />
                     <span className="flex-1 min-w-0">
@@ -259,7 +282,12 @@ export default function CalendarPage() {
                       {it.job?.location && <span className="flex items-center gap-1 text-xs text-gray-500 mt-0.5"><MapPinIcon className="w-3.5 h-3.5" />{it.job.location}</span>}
                       {it.entry.note && <span className="block text-xs text-gray-600 mt-0.5 whitespace-pre-wrap">{it.entry.note}</span>}
                     </span>
-                  </button>
+                  </ItemTarget>
+                  {jobHref(it) && (
+                    <button onClick={() => openItem(it)} aria-label={`ตัวเลือกของ ${it.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="shrink-0 m-1.5 mr-3 p-2 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+                      <EllipsisHorizontalIcon className="w-5 h-5" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -311,7 +339,7 @@ export default function CalendarPage() {
         <Modal isOpen onClose={() => setDayOpen(null)} title={formatDate(dayOpen)} size="md">
           <div className="space-y-1.5">
             {onDay(dayOpen).map((it) => (
-              <Chip key={it.key} item={it} day={dayOpen} weekday={0} large onClick={() => { setDayOpen(null); openItem(it) }} />
+              <Chip key={it.key} item={it} href={jobHref(it)} onClick={() => { setDayOpen(null); openItem(it) }} />
             ))}
             <button onClick={() => { const d = dayOpen; setDayOpen(null); setEditing({ kind: 'note', date: d }) }} className="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-gray-300 text-sm text-gray-600 hover:border-brand hover:text-brand">
               <PlusIcon className="w-4 h-4" /> เพิ่มโน้ตวันนี้
@@ -323,16 +351,25 @@ export default function CalendarPage() {
   )
 }
 
-/** แถบบนตารางเดือน — ตำแหน่ง absolute ตามคอลัมน์/เลน · ต่อจากสัปดาห์ก่อน/ไปสัปดาห์หน้า = ขอบฝั่งนั้นไม่มน */
-function SpanBar({ seg, onClick }: { seg: Segment; onClick: () => void }) {
+/** ตัวกดของรายการ — มี href = ลิงก์ไปหน้างาน (เปิดแท็บใหม่ได้) ไม่มี = ปุ่มเปิดหน้าต่าง */
+function ItemTarget({ href, onClick, className, title, children }: { href?: string; onClick: () => void; className: string; title?: string; children: React.ReactNode }) {
+  return href
+    ? <Link href={href} title={title} className={className}>{children}</Link>
+    : <button type="button" onClick={onClick} title={title} className={className}>{children}</button>
+}
+
+/**
+ * แถบบนตารางเดือน — ตำแหน่ง absolute ตามคอลัมน์/เลน · ต่อจากสัปดาห์ก่อน/ไปสัปดาห์หน้า = ขอบฝั่งนั้นไม่มน
+ * กดแถบ = ไปหน้างาน · ปุ่ม ⋯ = หน้าต่างตัวเลือก (จอเล็กแถบแคบเกิน ใช้ ⋯ ในรายการใต้ปฏิทินแทน)
+ */
+function SpanBar({ seg, href, onClick }: { seg: Segment; href?: string; onClick: () => void }) {
   const { item, c0, c1, lane, contLeft, contRight } = seg
   const color = item.color
   const inset = 4
   return (
-    <button
-      onClick={(e) => { e.stopPropagation(); onClick() }}
-      title={item.title}
-      className={`absolute h-[18px] flex items-center gap-1 px-1.5 text-[11px] text-left text-white hover:brightness-110 ${color ? '' : 'bg-brand'} ${contLeft ? 'rounded-l-none' : 'rounded-l-md'} ${contRight ? 'rounded-r-none' : 'rounded-r-md'}`}
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className={`group/bar absolute h-[18px] flex items-center overflow-hidden text-[11px] text-white hover:brightness-110 ${color ? '' : 'bg-brand'} ${contLeft ? 'rounded-l-none' : 'rounded-l-md'} ${contRight ? 'rounded-r-none' : 'rounded-r-md'}`}
       style={{
         top: LANE_TOP + lane * LANE_H,
         left: `calc(${(c0 / 7) * 100}% + ${contLeft ? 0 : inset}px)`,
@@ -340,28 +377,36 @@ function SpanBar({ seg, onClick }: { seg: Segment; onClick: () => void }) {
         ...(color ? { background: color } : {}),
       }}
     >
-      {item.job && <VideoCameraIcon className="w-3 h-3 shrink-0" />}
-      <span className="truncate">{contLeft ? '↳ ' : ''}{item.title}</span>
-      {item.entry.googleAddedAt && <CheckIcon className="w-3 h-3 shrink-0 ml-auto stroke-[3]" aria-label="ลง Google Calendar แล้ว" />}
-    </button>
+      <ItemTarget href={href} onClick={onClick} title={item.title} className="flex-1 min-w-0 h-full flex items-center gap-1 px-1.5 text-left">
+        {item.job && <VideoCameraIcon className="w-3 h-3 shrink-0" />}
+        <span className="truncate">{contLeft ? '↳ ' : ''}{item.title}</span>
+        {item.entry.googleAddedAt && <CheckIcon className="w-3 h-3 shrink-0 ml-auto stroke-[3]" aria-label="ลง Google Calendar แล้ว" />}
+      </ItemTarget>
+      {href && (
+        <button type="button" onClick={onClick} aria-label={`ตัวเลือกของ ${item.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="hidden sm:flex shrink-0 h-full w-6 items-center justify-center opacity-70 hover:bg-black/20 hover:opacity-100 focus-visible:opacity-100">
+          <EllipsisHorizontalIcon className="w-4 h-4" />
+        </button>
+      )}
+    </div>
   )
 }
 
-/** แถบรายการในช่องวัน — งาน = สีแบรนด์, โน้ต = สีที่เลือก · วันต่อเนื่องของงานหลายวันจางลง (ชื่อโชว์วันแรก/ต้นสัปดาห์) */
-function Chip({ item, day, weekday, onClick, large }: { item: Item; day: string; weekday: number; onClick: () => void; large?: boolean }) {
-  const cont = item.start !== day && weekday !== 0 && !large
+/** แถวรายการในหน้าต่าง "+N รายการ" ของวัน — กด = ไปหน้างาน · ⋯ = หน้าต่างตัวเลือก */
+function Chip({ item, href, onClick }: { item: Item; href?: string; onClick: () => void }) {
   const color = item.color
   return (
-    <button
-      onClick={(e) => { e.stopPropagation(); onClick() }}
-      title={item.title}
-      className={`w-full flex items-center gap-1 rounded-md text-left truncate ${large ? 'px-3 py-2 text-sm' : 'px-1.5 py-0.5 text-[11px]'} ${color ? '' : 'bg-brand'} text-white ${cont ? 'opacity-60' : ''} hover:brightness-110`}
-      style={color ? { background: color } : undefined}
-    >
-      {item.job && <VideoCameraIcon className={`${large ? 'w-4 h-4' : 'w-3 h-3'} shrink-0`} />}
-      <span className="truncate">{cont ? '↳ ' : ''}{item.title}</span>
-      {item.entry.googleAddedAt && !cont && <CheckIcon className={`${large ? 'w-4 h-4' : 'w-3 h-3'} shrink-0 ml-auto stroke-[3]`} aria-label="ลง Google Calendar แล้ว" />}
-    </button>
+    <div className={`flex items-center overflow-hidden rounded-md text-sm text-white hover:brightness-110 ${color ? '' : 'bg-brand'}`} style={color ? { background: color } : undefined}>
+      <ItemTarget href={href} onClick={onClick} title={item.title} className="flex-1 min-w-0 flex items-center gap-1 px-3 py-2 text-left">
+        {item.job && <VideoCameraIcon className="w-4 h-4 shrink-0" />}
+        <span className="truncate">{item.title}</span>
+        {item.entry.googleAddedAt && <CheckIcon className="w-4 h-4 shrink-0 ml-auto stroke-[3]" aria-label="ลง Google Calendar แล้ว" />}
+      </ItemTarget>
+      {href && (
+        <button type="button" onClick={onClick} aria-label={`ตัวเลือกของ ${item.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="shrink-0 self-stretch px-2.5 hover:bg-black/20">
+          <EllipsisHorizontalIcon className="w-5 h-5" />
+        </button>
+      )}
+    </div>
   )
 }
 

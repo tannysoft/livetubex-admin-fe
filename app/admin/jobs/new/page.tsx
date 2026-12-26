@@ -18,6 +18,10 @@ function JobEditor() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const editId = searchParams.get('id')
+  // มาจากปฏิทินงาน → ย้อนกลับ/บันทึก/ยกเลิก กลับไปเดือนเดิมในปฏิทิน
+  const fromCalendar = searchParams.get('from') === 'calendar'
+  const month = searchParams.get('m')
+  const backHref = fromCalendar ? `/admin/calendar${month ? `?m=${encodeURIComponent(month)}` : ''}` : '/admin/jobs'
 
   const [loading, setLoading] = useState(!!editId)
   const [saving, setSaving] = useState(false)
@@ -45,7 +49,7 @@ function JobEditor() {
     try {
       if (editId) {
         await updateJob(editId, data)
-        router.push('/admin/jobs')
+        router.push(backHref)
         return
       }
       const id = await createJob(data)
@@ -61,11 +65,11 @@ function JobEditor() {
     <div className="space-y-6">
       <div>
         <Link
-          href="/admin/jobs"
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-2"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          งานถ่ายทอดสด
+          {fromCalendar ? 'ปฏิทินงาน' : 'งานถ่ายทอดสด'}
         </Link>
         <div className="flex items-start justify-between gap-3 flex-wrap">
         <h1 className="text-2xl font-bold text-gray-900">
@@ -106,7 +110,7 @@ function JobEditor() {
             key={`${existing?.status ?? ''}-${existing?.showInLiff ?? ''}`}
             defaultValues={existing ?? undefined}
             onSubmit={handleSubmit}
-            onCancel={() => router.push('/admin/jobs')}
+            onCancel={() => router.push(backHref)}
             isLoading={saving}
             accountingStatuses={acctStatuses}
           />

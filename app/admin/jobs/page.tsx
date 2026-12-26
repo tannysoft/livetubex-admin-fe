@@ -80,7 +80,7 @@ function JobsContent() {
   // สถานะทางบัญชี — รายการ/สีแก้ได้ (settings/jobAccounting) · ค่าของงานอยู่ใน jobFinance (มากับ getJobsWithBudget)
   const [acctStatuses, setAcctStatuses] = useState<AccountingStatusDef[]>([])
   const [acctFilter, setAcctFilter] = useState(params.get('acct') === 'todo' ? ACCT_TODO : ACCT_ALL) // '' = ไม่ระบุ
-  const [view, setView] = useState<View>(params.get('view') === 'past' ? 'past' : params.get('view') === 'all' ? 'all' : 'upcoming')
+  const [view, setView] = useState<View>(params.get('view') === 'past' ? 'past' : params.get('view') === 'upcoming' ? 'upcoming' : 'all')
   const [managing, setManaging] = useState(false)
   useEffect(() => {
     getAccountingStatuses().then(setAcctStatuses).catch((e) => console.error(e))
@@ -176,13 +176,14 @@ function JobsContent() {
     ...((acctUsage.get('') ?? 0) > 0 ? [{ value: '', label: `ไม่ระบุ (${acctUsage.get('')})` }] : []),
   ]
 
-  // แบ่งตามเดือนตามลำดับที่เรียงไว้แล้ว — แท็บ "ทั้งหมด" เดือนเดียวกันอาจมี 2 ช่วง (ที่จะถึง/จบแล้ว)
-  const months: { key: string; jobs: Job[] }[] = []
+  // แบ่งตามเดือนตามลำดับที่เรียงไว้แล้ว — แท็บ "ทั้งหมด" เดือนเดียวกันอาจมี 2 ช่วง (ที่จะถึง/จบแล้ว) จึงกำกับช่วงที่จบแล้วไว้
+  const months: { key: string; past: boolean; jobs: Job[] }[] = []
   for (const j of visible) {
     const key = j.date?.slice(0, 7) ?? ''
+    const isPast = isPastJob(j, todayStr)
     const last = months[months.length - 1]
-    if (last && last.key === key) last.jobs.push(j)
-    else months.push({ key, jobs: [j] })
+    if (last && last.key === key && last.past === isPast) last.jobs.push(j)
+    else months.push({ key, past: isPast, jobs: [j] })
   }
   const monthTitle = (key: string) => (key ? thaiMonthYearLabel(Number(key.slice(0, 4)), Number(key.slice(5, 7))) : 'ยังไม่ระบุวัน')
 
@@ -203,9 +204,9 @@ function JobsContent() {
         value={view}
         onChange={setView}
         tabs={[
+          { value: 'all', label: 'ทั้งหมด', count: matched.length },
           { value: 'upcoming', label: 'ที่จะถึง', count: upcoming.length },
           { value: 'past', label: 'จบแล้ว', count: past.length },
-          { value: 'all', label: 'ทั้งหมด', count: matched.length },
         ]}
       />
 
@@ -271,7 +272,7 @@ function JobsContent() {
       ) : months.map((month, mi) => (
         <section key={`${month.key}-${mi}`} className="!mt-10">
           <div className="flex items-baseline justify-between border-b-2 border-gray-900 pb-2">
-            <h2 className="text-xl font-bold text-gray-900">{monthTitle(month.key)}</h2>
+            <h2 className="text-xl font-bold text-gray-900">{monthTitle(month.key)}{view === 'all' && month.past && <span className="ml-2 text-sm font-medium text-gray-500">จบแล้ว</span>}</h2>
             <p className="text-sm text-gray-600">{month.jobs.length} งาน</p>
           </div>
           <ul className="divide-y divide-gray-200">
