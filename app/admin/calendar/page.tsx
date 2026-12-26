@@ -9,6 +9,8 @@ import {
 } from '@heroicons/react/24/outline'
 import SendJobModal from '@/components/admin/SendJobModal'
 import GoogleCalendarButton, { GoogleAddedBadge } from '@/components/admin/GoogleCalendarButton'
+import { JobStatusDot } from '@/components/ui/StatusDot'
+import JobDateBlock from '@/components/admin/JobDateBlock'
 import Modal from '@/components/ui/Modal'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -18,7 +20,7 @@ import AccountingStatusMenu, { AccountingPill } from '@/components/admin/Account
 import {
   CALENDAR_COLORS, addCalendarEntry, addJobToCalendar, deleteCalendarEntry, setGoogleAdded, getCalendarEntries, updateCalendarEntry,
 } from '@/lib/calendar'
-import { THAI_MONTHS, formatDate, formatDatePill, jobStatusColor, jobStatusLabel, thaiYear } from '@/lib/utils'
+import { THAI_MONTHS, formatDate, jobStatusColor, jobStatusLabel, thaiYear } from '@/lib/utils'
 import { formatJobDates, jobDateRuns } from '@/lib/job-dates'
 import type { CalendarEntry, Job } from '@/lib/types'
 import { safeMapUrl } from '@/lib/job-map'
@@ -262,30 +264,38 @@ function CalendarView() {
       {/* รายการของเดือน — อ่านง่ายบนมือถือที่ช่องวันเล็ก */}
       {!loading && (
         <div className="panel">
-          <p className="px-5 py-3 text-sm font-semibold text-gray-800 border-b border-gray-100">รายการเดือน{THAI_MONTHS[cursor.m]} ({monthItems.length})</p>
+          <div className="flex items-baseline justify-between border-b border-gray-200 py-3">
+            <h2 className="text-xl font-bold text-gray-900">{THAI_MONTHS[cursor.m]} {thaiYear(cursor.y)}</h2>
+            <p className="text-sm text-gray-600">{monthItems.length} รายการ</p>
+          </div>
           {monthItems.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-gray-400">ยังไม่มีงานหรือโน้ตในเดือนนี้ — กด “เพิ่มงานจากรายการงาน” หรือกดวันในปฏิทินเพื่อจดโน้ต</p>
           ) : (
-            <ul className="divide-y divide-gray-50">
+            <ul className="divide-y divide-gray-200">
               {monthItems.map((it) => (
-                <li key={it.entry.id} className="flex items-start hover:bg-gray-50">
-                  <ItemTarget href={jobHref(it)} onClick={() => openItem(it)} className="flex-1 min-w-0 flex items-start gap-3 px-5 py-3 text-left">
-                    <span className="shrink-0 w-24 text-xs text-gray-500 pt-0.5 tabular-nums">{it.job && it.job.dates?.length ? formatJobDates(it.job) : it.start === it.end ? formatDatePill(it.start) : `${formatDatePill(it.start)} – ${formatDatePill(it.end)}`}</span>
-                    <span className="shrink-0 w-2.5 h-2.5 rounded-full mt-1.5" style={{ background: it.color ?? 'var(--brand)' }} />
-                    <span className="flex-1 min-w-0">
-                      <span className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium text-gray-900">{it.title}</span>
-                        {it.job && <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${jobStatusColor(it.job.status)}`}>{jobStatusLabel(it.job.status)}</span>}
-                        {it.job && acctStatuses.length > 0 && <AccountingPill status={acctStatuses.find((st) => st.id === it.job!.accountingStatus)} />}
-                        <GoogleAddedBadge addedAt={it.entry.googleAddedAt} />
-                      </span>
-                      {it.job?.location && <span className="flex items-center gap-1 text-xs text-gray-500 mt-0.5"><MapPinIcon className="w-3.5 h-3.5" />{it.job.location}</span>}
-                      {it.entry.note && <span className="block text-xs text-gray-600 mt-0.5 whitespace-pre-wrap">{it.entry.note}</span>}
-                    </span>
+                <li key={it.entry.id} className="flex items-start transition-colors hover:bg-gray-50/70">
+                  <ItemTarget href={jobHref(it)} onClick={() => openItem(it)} className="group grid min-w-0 flex-1 grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 py-3 text-left lg:grid-cols-[6rem_minmax(0,1fr)] lg:gap-x-5">
+                    <div>
+                      <JobDateBlock job={it.job ?? { date: it.start, endDate: it.end }} />
+                      {it.entry.googleAddedAt && <CheckIcon role="img" aria-label="เพิ่มลง Google Calendar แล้ว" className="mt-1 h-4 w-4 stroke-[2.5] text-green-600" />}
+                    </div>
+                    {/* เส้นสี = สีเดียวกับแถบบนปฏิทิน */}
+                    <div className="relative min-w-0 pl-3.5">
+                      <span aria-hidden className="absolute inset-y-0.5 left-0 w-1 rounded-full" style={{ background: it.color ?? 'var(--brand)' }} />
+                      <p className="line-clamp-2 text-base font-semibold leading-snug text-gray-900 transition-colors group-hover:text-brand">{it.title}</p>
+                      {it.job?.location && <p className="mt-0.5 line-clamp-1 text-sm text-gray-500">{it.job.location}</p>}
+                      {it.entry.note && <p className="mt-0.5 whitespace-pre-wrap text-sm text-gray-600">{it.entry.note}</p>}
+                      {it.job && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <JobStatusDot status={it.job.status} />
+                          {acctStatuses.length > 0 && <AccountingPill status={acctStatuses.find((st) => st.id === it.job!.accountingStatus)} />}
+                        </div>
+                      )}
+                    </div>
                   </ItemTarget>
                   {jobHref(it) && (
-                    <button onClick={() => openItem(it)} aria-label={`ตัวเลือกของ ${it.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="shrink-0 m-1.5 mr-3 p-2 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700">
-                      <EllipsisHorizontalIcon className="w-5 h-5" />
+                    <button onClick={() => openItem(it)} aria-label={`ตัวเลือกของ ${it.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="mt-1.5 shrink-0 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900">
+                      <EllipsisHorizontalIcon className="h-5 w-5" />
                     </button>
                   )}
                 </li>

@@ -6,7 +6,7 @@ const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
 const at = (d: string) => new Date(d + 'T00:00:00')
 
 /** วันงานตัวใหญ่ "22–23" + วันในสัปดาห์ · งานเว้นวัน/ข้ามเดือนบอกวันเต็มเป็นตัวเล็กแทน */
-export default function JobDateBlock({ job, month = false }: { job: Job; month?: boolean }) {
+export default function JobDateBlock({ job, month = false }: { job: Pick<Job, 'date' | 'endDate' | 'dates'>; month?: boolean }) {
   const runs = jobDateRuns(job)
   if (!runs.length) return <p className="text-sm text-gray-500">ยังไม่ระบุวัน</p>
   const s = at(runs[0].start)
