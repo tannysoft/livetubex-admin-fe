@@ -300,10 +300,10 @@ function JobsContent() {
               const cancelled = job.status === 'cancelled'
               const mapUrl = safeMapUrl(job.mapUrl)
               return (
-                <li key={job.id} className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-x-3 py-3 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5">
+                <li key={job.id} className="relative grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-x-4 py-4 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5 lg:py-3">
                   <div className={cancelled ? 'opacity-50' : ''}><JobDateBlock job={job} /></div>
 
-                  <div className={`col-span-2 min-w-0 lg:col-span-1 ${cancelled ? 'opacity-60' : ''}`}>
+                  <div className={`col-span-2 min-w-0 pr-10 lg:col-span-1 lg:pr-0 ${cancelled ? 'opacity-60' : ''}`}>
                     <Link href={`/admin/jobs/new?id=${job.id}`} className="line-clamp-2 text-base font-semibold leading-snug text-gray-900 transition-colors hover:text-brand">
                       {job.title}
                     </Link>
@@ -315,16 +315,19 @@ function JobsContent() {
                         <a href={mapUrl} target="_blank" rel="noopener noreferrer" title="เปิด Google Maps" className="inline-flex max-w-full items-start gap-1 hover:text-brand">
                           <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" /><span className="line-clamp-2">{job.location || 'แผนที่'}</span>
                         </a>
-                      ) : <span className="line-clamp-2">{job.location || 'ไม่ระบุสถานที่'}</span>}
+                      ) : <span className="inline-flex max-w-full items-start gap-1">{job.location && <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />}<span className="line-clamp-2">{job.location || 'ไม่ระบุสถานที่'}</span></span>}
                     </div>
                     </div>
                     {!showing && <p className="mt-1 flex items-center gap-1 text-sm text-gray-500"><EyeSlashIcon className="h-4 w-4" /> ซ่อนจากทีมงาน</p>}
                   </div>
 
-                  <div className="col-span-2 col-start-2 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 lg:col-span-1 lg:col-start-auto lg:mt-0.5 lg:flex-col lg:items-start">
+                  {/* มือถือ: ซ้าย = สถานะ/ยอดเงิน, ขวา = สถานะบัญชี/ปุ่ม ชิดขอบเดียวกันทุกแถว */}
+                  <div className="col-span-2 col-start-2 mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:col-span-1 lg:col-start-auto lg:mt-0.5 lg:flex-col lg:items-start lg:justify-start">
                     <span className="flex items-center gap-1.5">
                       <JobStatusDot status={job.status} />
-                      <GoogleAddedBadge addedAt={googleAdded.get(job.id)} />
+                      {/* มือถือ: ไอคอนอย่างเดียว ไม่ให้แถวล้นเมื่อชื่อสถานะบัญชียาว */}
+                      {googleAdded.get(job.id) && <CalendarDaysIcon role="img" aria-label="ลง Google Calendar แล้ว" className="h-4 w-4 shrink-0 text-green-600 lg:hidden" />}
+                      <span className="max-lg:hidden"><GoogleAddedBadge addedAt={googleAdded.get(job.id)} /></span>
                     </span>
                     <AccountingStatusMenu
                       statuses={acctStatuses}
@@ -334,12 +337,12 @@ function JobsContent() {
                     />
                   </div>
 
-                  <div className="col-start-2 mt-1.5 min-w-0 self-center lg:col-start-auto lg:mt-0 lg:self-start lg:text-right">
-                    <p className="text-base font-bold leading-tight tabular-nums text-gray-900 lg:text-lg">{formatCurrency(job.budget ?? 0)}</p>
+                  <div className="col-start-2 mt-2.5 min-w-0 self-center lg:col-start-auto lg:mt-0 lg:self-start lg:text-right">
+                    <p className={`text-base font-bold leading-tight tabular-nums lg:text-lg ${job.budget ? 'text-gray-900' : 'text-gray-400'}`}>{formatCurrency(job.budget ?? 0)}</p>
                     {job.paymentCycle && <p className="text-xs leading-tight text-gray-500"><span className="lg:hidden">{paymentCycleLabel(job.paymentCycle, true)}</span><span className="max-lg:hidden">{paymentCycleLabel(job.paymentCycle)}</span></p>}
                   </div>
 
-                  <div className="mt-1.5 flex items-center justify-end gap-1 self-center lg:mt-0 lg:self-start">
+                  <div className="mt-2.5 flex items-center justify-end gap-1 self-center lg:mt-0 lg:self-start">
                     {cancelled ? <span /> : (
                       <button
                         onClick={() => (ended ? setDoneJob(job) : setSendJob(job))}
@@ -350,21 +353,23 @@ function JobsContent() {
                         {ended ? 'แจ้งเบิกเงิน' : 'ส่งรายละเอียด'}
                       </button>
                     )}
-                    <ActionMenu
-                      label={`คำสั่งเพิ่มเติมของ ${job.title}`}
-                      items={[
-                        { label: 'แก้ไขงาน', icon: PencilIcon, href: `/admin/jobs/new?id=${job.id}` },
-                        ...(ended || cancelled ? [{ label: 'ส่งรายละเอียดทาง LINE', icon: PaperAirplaneIcon, onClick: () => setSendJob(job) }] : []),
-                        ...(!ended && !cancelled ? [{ label: 'งานเสร็จแล้ว แจ้งเบิกเงิน', icon: CheckBadgeIcon, onClick: () => setDoneJob(job) }] : []),
-                        ...(job.date ? [{
-                          label: googleAdded.get(job.id) ? 'เปิด Google Calendar อีกครั้ง' : 'เพิ่มลง Google Calendar',
-                          icon: CalendarDaysIcon, href: googleCalendarUrl(job), external: true,
-                          onClick: () => { setGoogleAdded(job.id, true).then((at) => markGoogle(job.id, at)).catch((e) => console.error(e)) },
-                        }] : []),
-                        { label: showing ? 'ซ่อนจากทีมงาน' : 'แสดงให้ทีมงานเห็น', icon: showing ? EyeSlashIcon : EyeIcon, onClick: () => handleToggleShowInLiff(job) },
-                        { label: 'ลบงาน', icon: TrashIcon, danger: true, onClick: () => setDeleteJobId(job.id) },
-                      ]}
-                    />
+                    <div className="absolute -right-2 top-2.5 lg:static">
+                      <ActionMenu
+                        label={`คำสั่งเพิ่มเติมของ ${job.title}`}
+                        items={[
+                          { label: 'แก้ไขงาน', icon: PencilIcon, href: `/admin/jobs/new?id=${job.id}` },
+                          ...(ended || cancelled ? [{ label: 'ส่งรายละเอียดทาง LINE', icon: PaperAirplaneIcon, onClick: () => setSendJob(job) }] : []),
+                          ...(!ended && !cancelled ? [{ label: 'งานเสร็จแล้ว แจ้งเบิกเงิน', icon: CheckBadgeIcon, onClick: () => setDoneJob(job) }] : []),
+                          ...(job.date ? [{
+                            label: googleAdded.get(job.id) ? 'เปิด Google Calendar อีกครั้ง' : 'เพิ่มลง Google Calendar',
+                            icon: CalendarDaysIcon, href: googleCalendarUrl(job), external: true,
+                            onClick: () => { setGoogleAdded(job.id, true).then((at) => markGoogle(job.id, at)).catch((e) => console.error(e)) },
+                          }] : []),
+                          { label: showing ? 'ซ่อนจากทีมงาน' : 'แสดงให้ทีมงานเห็น', icon: showing ? EyeSlashIcon : EyeIcon, onClick: () => handleToggleShowInLiff(job) },
+                          { label: 'ลบงาน', icon: TrashIcon, danger: true, onClick: () => setDeleteJobId(job.id) },
+                        ]}
+                      />
+                    </div>
                   </div>
                 </li>
               )
