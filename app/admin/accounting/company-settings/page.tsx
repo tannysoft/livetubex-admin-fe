@@ -1,17 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowDownTrayIcon,
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-  BuildingOffice2Icon,
-  PlusIcon,
-  TrashIcon,
-  BanknotesIcon,
-  PencilSquareIcon,
-  ArrowUpTrayIcon,
-} from '@heroicons/react/24/outline'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowUpTrayIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import {
   DEFAULT_COMPANY_SETTINGS,
   getCompanySettings,
@@ -19,7 +9,8 @@ import {
 } from '@/lib/accounting/company-settings'
 import { uploadCompanySignature, getStorageDownloadUrl } from '@/lib/firebase-storage'
 import type { BankAccount, CompanySettings } from '@/lib/types'
-import { Skeleton } from '@/components/ui/Skeleton'
+import FormSection from '@/components/ui/FormSection'
+import { Note, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 
 const emptyBank: BankAccount = { bankName: '', accountNo: '', accountName: '', branch: '' }
 
@@ -27,7 +18,10 @@ export default function CompanySettingsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [data, setData] = useState<CompanySettings>(DEFAULT_COMPANY_SETTINGS)
-  const [toast, setToast] = useState<{ type: 'ok' | 'fail'; message: string } | null>(null)
+  const [saved, setSaved] = useState<CompanySettings>(DEFAULT_COMPANY_SETTINGS)
+  const [savedSignatureUrl, setSavedSignatureUrl] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [toast, setToast] = useState<SaveResult>(null)
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null)
   const [uploadingSig, setUploadingSig] = useState(false)
   const sigInputRef = useRef<HTMLInputElement>(null)
@@ -37,12 +31,16 @@ export default function CompanySettingsPage() {
       try {
         const s = await getCompanySettings()
         setData(s)
+        setSaved(s)
         if (s.signaturePath) {
           try {
             const url = await getStorageDownloadUrl(s.signaturePath)
             setSignatureUrl(url)
+            setSavedSignatureUrl(url)
           } catch { /* ignore */ }
         }
+      } catch {
+        setLoadFailed(true)
       } finally {
         setLoading(false)
       }
@@ -57,10 +55,10 @@ export default function CompanySettingsPage() {
       setData((prev) => ({ ...prev, signaturePath: path }))
       const url = await getStorageDownloadUrl(path)
       setSignatureUrl(url)
-      setToast({ type: 'ok', message: 'อัพโหลดลายเซ็นเรียบร้อย — อย่าลืมกด "บันทึกการตั้งค่า"' })
+      setToast({ type: 'ok', message: 'อัปโหลดลายเซ็นแล้ว กดบันทึกเพื่อใช้งาน' })
     } catch (e) {
       console.error(e)
-      setToast({ type: 'fail', message: 'อัพโหลดลายเซ็นไม่สำเร็จ' })
+      setToast({ type: 'fail', message: 'อัปโหลดลายเซ็นไม่สำเร็จ กรุณาลองใหม่' })
     } finally {
       setUploadingSig(false)
     }
@@ -76,6 +74,8 @@ export default function CompanySettingsPage() {
     setSaving(true)
     try {
       await saveCompanySettings(data)
+      setSaved(data)
+      setSavedSignatureUrl(signatureUrl)
       setToast({ type: 'ok', message: 'บันทึกข้อมูลบริษัทเรียบร้อย' })
     } catch {
       setToast({ type: 'fail', message: 'บันทึกไม่สำเร็จ กรุณาลองใหม่' })
@@ -103,230 +103,163 @@ export default function CompanySettingsPage() {
     setData((prev) => ({ ...prev, bankAccounts: prev.bankAccounts.filter((_, i) => i !== idx) }))
   }
 
-  const inputCls = 'field'
-  const labelCls = 'field-label'
+  const reset = () => {
+    setData(saved)
+    setSignatureUrl(savedSignatureUrl)
+    setToast(null)
+  }
+
+  const dirty = JSON.stringify(data) !== JSON.stringify(saved)
+
+  const text = (key: 'name' | 'nameEn' | 'taxId' | 'branch' | 'phone' | 'email' | 'website', props?: { type?: string; placeholder?: string }) => (
+    <input
+      value={data[key] ?? ''}
+      onChange={(e) => update(key, e.target.value)}
+      className="field"
+      {...props}
+    />
+  )
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ข้อมูลบริษัท</h1>
-        <p className="text-gray-500 mt-1">ข้อมูลที่ใช้ออกใบเสนอราคา ใบแจ้งหนี้ ใบกำกับภาษี และใบเสร็จ</p>
-      </div>
+    <div>
+      <SettingsHeader title="ข้อมูลบริษัท" hint="ใช้ออกใบเสนอราคา ใบแจ้งหนี้ ใบกำกับภาษี และใบเสร็จ" />
 
-      {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-lg text-sm font-medium ${
-          toast.type === 'ok' ? 'bg-green-500 text-white' : 'bg-yellow-500 text-white'
-        }`}>
-          {toast.type === 'ok'
-            ? <CheckCircleIcon className="w-5 h-5 shrink-0" />
-            : <ExclamationCircleIcon className="w-5 h-5 shrink-0" />
-          }
-          {toast.message}
-        </div>
-      )}
+      {loading ? (
+        <SettingsSkeleton rows={3} />
+      ) : loadFailed ? (
+        <Note tone="danger">โหลดข้อมูลบริษัทไม่สำเร็จ กรุณารีเฟรชหน้านี้ก่อนแก้ไข เพื่อไม่ให้ทับข้อมูลเดิม</Note>
+      ) : (
+        <>
+          <FormSection title="ชื่อและที่อยู่" hint="พิมพ์ที่หัวเอกสารทุกใบ">
+            <Field label="ชื่อบริษัท (ไทย)" required wide>{text('name')}</Field>
+            <Field label="ชื่อบริษัท (อังกฤษ)" wide>{text('nameEn')}</Field>
+            <Field label="เลขทะเบียนนิติบุคคล" required>{text('taxId', { placeholder: 'ตัวเลข 13 หลัก' })}</Field>
+            <Field label="สาขา" required>{text('branch')}</Field>
+            <Field label="ที่อยู่" required wide>
+              <textarea value={data.address} onChange={(e) => update('address', e.target.value)} rows={3} className="field" />
+            </Field>
+          </FormSection>
 
-      {/* Card: Company Info */}
-      <div className="panel">
-        <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100">
-          <div className="p-2 bg-red-50 rounded-xl">
-            <BuildingOffice2Icon className="w-5 h-5 text-brand" />
-          </div>
-          <div>
-            <h2 className="font-semibold text-gray-900">ข้อมูลทั่วไป</h2>
-            <p className="text-xs text-gray-500 mt-0.5">ชื่อ ที่อยู่ และข้อมูลติดต่อ</p>
-          </div>
-        </div>
+          <FormSection title="ช่องทางติดต่อ" hint="ให้ลูกค้าติดต่อกลับจากเอกสาร">
+            <Field label="เบอร์โทร">{text('phone', { type: 'tel' })}</Field>
+            <Field label="อีเมล">{text('email', { type: 'email' })}</Field>
+            <Field label="เว็บไซต์" wide>{text('website')}</Field>
+          </FormSection>
 
-        <div className="px-6 py-5 space-y-4">
-          {loading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-10 w-full rounded-xl" />
-              <Skeleton className="h-10 w-full rounded-xl" />
-              <Skeleton className="h-20 w-full rounded-xl" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
-                <label className={labelCls}>ชื่อบริษัท (ไทย) <span className="req">*</span></label>
-                <input value={data.name} onChange={(e) => update('name', e.target.value)} className={inputCls} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={labelCls}>ชื่อบริษัท (อังกฤษ)</label>
-                <input value={data.nameEn ?? ''} onChange={(e) => update('nameEn', e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>เลขทะเบียนนิติบุคคล <span className="req">*</span></label>
-                <input value={data.taxId} onChange={(e) => update('taxId', e.target.value)} className={inputCls} placeholder="เลขนิติบุคคล 13 หลัก" />
-              </div>
-              <div>
-                <label className={labelCls}>สาขา <span className="req">*</span></label>
-                <input value={data.branch} onChange={(e) => update('branch', e.target.value)} className={inputCls} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={labelCls}>ที่อยู่ <span className="req">*</span></label>
-                <textarea value={data.address} onChange={(e) => update('address', e.target.value)} rows={3} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>เบอร์โทร</label>
-                <input value={data.phone ?? ''} onChange={(e) => update('phone', e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>อีเมล</label>
-                <input value={data.email ?? ''} onChange={(e) => update('email', e.target.value)} className={inputCls} type="email" />
-              </div>
-              <div>
-                <label className={labelCls}>เว็บไซต์</label>
-                <input value={data.website ?? ''} onChange={(e) => update('website', e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>อัตรา VAT (%)</label>
-                <input
-                  type="number"
-                  value={data.vatRate}
-                  onChange={(e) => update('vatRate', Number(e.target.value))}
-                  className={inputCls}
-                  min={0}
-                  max={100}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+          <FormSection title="ภาษีมูลค่าเพิ่ม" hint="อัตราตั้งต้นของเอกสารใหม่">
+            <Field label="อัตรา VAT (%)">
+              <input
+                type="number"
+                value={data.vatRate}
+                onChange={(e) => update('vatRate', Number(e.target.value))}
+                className="field tabular-nums"
+                min={0}
+                max={100}
+              />
+            </Field>
+          </FormSection>
 
-      {/* Card: Bank Accounts */}
-      <div className="panel">
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-red-50 rounded-xl">
-              <BanknotesIcon className="w-5 h-5 text-brand" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-gray-900">บัญชีธนาคารบริษัท</h2>
-              <p className="text-xs text-gray-500 mt-0.5">แสดงในใบแจ้งหนี้สำหรับลูกค้าโอนเงิน</p>
-            </div>
-          </div>
-          <button
-            onClick={addBank}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors"
-          >
-            <PlusIcon className="w-4 h-4" />
-            เพิ่มบัญชี
-          </button>
-        </div>
-
-        <div className="px-6 py-5 space-y-4">
-          {loading ? (
-            <Skeleton className="h-20 w-full rounded-xl" />
-          ) : data.bankAccounts.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-4">ยังไม่มีบัญชีธนาคาร — กด &quot;เพิ่มบัญชี&quot;</p>
-          ) : (
-            data.bankAccounts.map((bank, idx) => (
-              <div key={idx} className="bg-gray-50 rounded-2xl p-4 space-y-3 relative">
-                <button
-                  onClick={() => removeBank(idx)}
-                  className="absolute top-3 right-3 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                >
-                  <TrashIcon className="w-4 h-4" />
-                </button>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={labelCls}>ธนาคาร</label>
-                    <input value={bank.bankName} onChange={(e) => updateBank(idx, 'bankName', e.target.value)} className={inputCls} placeholder="กสิกรไทย" />
+          <FormSection title="บัญชีรับโอน" hint="แสดงในใบแจ้งหนี้ให้ลูกค้าโอนเงิน">
+            <div className="sm:col-span-2 space-y-4">
+              {data.bankAccounts.map((bank, idx) => (
+                <div key={idx} className="rounded-2xl border border-gray-200 p-4 sm:p-5">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h3 className="min-w-0 truncate font-semibold text-gray-900">{bank.bankName.trim() || `บัญชีที่ ${idx + 1}`}</h3>
+                    <button
+                      type="button"
+                      onClick={() => removeBank(idx)}
+                      aria-label={`ลบบัญชี ${bank.bankName.trim() || idx + 1}`}
+                      className="-m-1.5 shrink-0 rounded-lg p-2.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                    >
+                      <TrashIcon className="h-5 w-5" />
+                    </button>
                   </div>
-                  <div>
-                    <label className={labelCls}>เลขบัญชี</label>
-                    <input value={bank.accountNo} onChange={(e) => updateBank(idx, 'accountNo', e.target.value)} className={inputCls} />
-                  </div>
-                  <div>
-                    <label className={labelCls}>ชื่อบัญชี</label>
-                    <input value={bank.accountName} onChange={(e) => updateBank(idx, 'accountName', e.target.value)} className={inputCls} />
-                  </div>
-                  <div>
-                    <label className={labelCls}>สาขา</label>
-                    <input value={bank.branch ?? ''} onChange={(e) => updateBank(idx, 'branch', e.target.value)} className={inputCls} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="ธนาคาร">
+                      <input value={bank.bankName} onChange={(e) => updateBank(idx, 'bankName', e.target.value)} className="field" placeholder="เช่น กสิกรไทย" />
+                    </Field>
+                    <Field label="สาขา">
+                      <input value={bank.branch ?? ''} onChange={(e) => updateBank(idx, 'branch', e.target.value)} className="field" />
+                    </Field>
+                    <Field label="เลขบัญชี">
+                      <input value={bank.accountNo} onChange={(e) => updateBank(idx, 'accountNo', e.target.value)} className="field tabular-nums" inputMode="numeric" />
+                    </Field>
+                    <Field label="ชื่อบัญชี">
+                      <input value={bank.accountName} onChange={(e) => updateBank(idx, 'accountName', e.target.value)} className="field" />
+                    </Field>
                   </div>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Card: Signature */}
-      <div className="panel">
-        <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100">
-          <div className="p-2 bg-red-50 rounded-xl">
-            <PencilSquareIcon className="w-5 h-5 text-brand" />
-          </div>
-          <div>
-            <h2 className="font-semibold text-gray-900">ลายเซ็นผู้มีอำนาจ</h2>
-            <p className="text-xs text-gray-500 mt-0.5">จะแสดงในเอกสาร PDF (ใบเสนอราคา, ใบแจ้งหนี้, ใบกำกับภาษี, ใบเสร็จ)</p>
-          </div>
-        </div>
-        <div className="px-6 py-5 space-y-3">
-          {signatureUrl ? (
-            <div className="relative inline-block bg-gray-50 rounded-2xl p-4 border border-gray-200">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={signatureUrl} alt="ลายเซ็น" className="max-h-32 max-w-xs object-contain" />
-            </div>
-          ) : (
-            <p className="text-sm text-gray-400 italic">ยังไม่มีลายเซ็น</p>
-          )}
-
-          <div className="flex gap-2">
-            <input
-              ref={sigInputRef}
-              type="file"
-              accept="image/png,image/jpeg"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) handleSignatureUpload(file)
-                e.target.value = ''
-              }}
-            />
-            <button
-              onClick={() => sigInputRef.current?.click()}
-              disabled={uploadingSig}
-              className="btn btn-quiet"
-            >
-              {uploadingSig
-                ? <span className="w-4 h-4 border-2 border-gray-500 border-t-transparent rounded-full animate-spin" />
-                : <ArrowUpTrayIcon className="w-4 h-4" />
-              }
-              {signatureUrl ? 'เปลี่ยนลายเซ็น' : 'อัพโหลดลายเซ็น'}
-            </button>
-            {signatureUrl && (
-              <button
-                onClick={() => {
-                  setData((prev) => ({ ...prev, signaturePath: '' }))
-                  setSignatureUrl(null)
-                }}
-                className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 text-sm font-medium rounded-xl hover:bg-red-100 transition-colors"
-              >
-                <TrashIcon className="w-4 h-4" />
-                ลบลายเซ็น
+              ))}
+              {data.bankAccounts.length === 0 && (
+                <p className="text-sm text-gray-600">ยังไม่มีบัญชี ใบแจ้งหนี้จะไม่แสดงช่องทางโอนเงิน</p>
+              )}
+              <button type="button" onClick={addBank} className="btn btn-quiet">
+                <PlusIcon className="h-4 w-4" />
+                เพิ่มบัญชี
               </button>
-            )}
-          </div>
-          <p className="text-xs text-gray-500">แนะนำ PNG พื้นหลังโปร่งใส ขนาดประมาณ 400×200 px</p>
-        </div>
-      </div>
+            </div>
+          </FormSection>
 
-      <div className="flex justify-end">
-        <button
-          onClick={handleSave}
-          disabled={saving || loading}
-          className="btn btn-primary"
-        >
-          {saving && (
-            <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-          )}
-          <ArrowDownTrayIcon className="w-4 h-4" />
-          บันทึกการตั้งค่า
-        </button>
-      </div>
+          <FormSection title="ลายเซ็นผู้มีอำนาจ" hint="แสดงท้ายเอกสาร PDF ใช้ไฟล์ PNG พื้นหลังโปร่งใส ขนาดประมาณ 400×200 px">
+            <div className="sm:col-span-2 space-y-4">
+              <div className="flex h-44 items-end justify-center rounded-2xl border border-gray-200 bg-white px-6 pb-5">
+                <div className="flex w-64 max-w-full flex-col items-center">
+                  {signatureUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={signatureUrl} alt="ลายเซ็นปัจจุบัน" className="max-h-24 max-w-full object-contain" />
+                  )}
+                  <span className="mt-2 w-full border-t border-gray-300 pt-2 text-center text-sm text-gray-600">
+                    {signatureUrl ? 'ผู้มีอำนาจลงนาม' : data.signaturePath ? 'มีลายเซ็นแล้ว แต่แสดงภาพไม่ได้' : 'ยังไม่มีลายเซ็น'}
+                  </span>
+                </div>
+              </div>
+              <input
+                ref={sigInputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) handleSignatureUpload(file)
+                  e.target.value = ''
+                }}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => sigInputRef.current?.click()} disabled={uploadingSig} className="btn btn-quiet">
+                  <ArrowUpTrayIcon className="h-4 w-4" />
+                  {uploadingSig ? 'กำลังอัปโหลด…' : data.signaturePath ? 'เปลี่ยนลายเซ็น' : 'อัปโหลดลายเซ็น'}
+                </button>
+                {data.signaturePath && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setData((prev) => ({ ...prev, signaturePath: '' }))
+                      setSignatureUrl(null)
+                    }}
+                    disabled={uploadingSig}
+                    className="btn text-red-600 hover:bg-red-50"
+                  >
+                    ลบลายเซ็น
+                  </button>
+                )}
+              </div>
+            </div>
+          </FormSection>
+
+          <SaveBar dirty={dirty} saving={saving} result={toast} onSave={handleSave} onReset={reset} blocked={uploadingSig ? 'กำลังอัปโหลดลายเซ็น' : undefined} />
+        </>
+      )}
     </div>
+  )
+}
+
+function Field({ label, required, wide, children }: { label: string; required?: boolean; wide?: boolean; children: ReactNode }) {
+  return (
+    <label className={`block min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
+      <span className="field-label">
+        {label} {required && <span className="req">*</span>}
+      </span>
+      {children}
+    </label>
   )
 }

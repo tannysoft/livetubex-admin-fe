@@ -5,6 +5,8 @@ import {
   PlusIcon, TrashIcon, KeyIcon, NoSymbolIcon, CheckCircleIcon,
   ShieldCheckIcon, ExclamationCircleIcon, LockClosedIcon,
 } from '@heroicons/react/24/outline'
+import ActionMenu from '@/components/ui/ActionMenu'
+import { Note, SettingsHeader } from '@/components/admin/settings/SettingsUI'
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
@@ -15,7 +17,7 @@ import {
   setAdminUserDisabled, deleteAdminUser, resetAdminUserPassword,
 } from '@/lib/adminUsers'
 import {
-  ADMIN_ROLES, ROLE_LABELS, ROLE_DESCRIPTIONS, ROLE_BADGE_COLOR, isBootstrapOwnerEmail,
+  ADMIN_ROLES, ROLE_LABELS, ROLE_DESCRIPTIONS, isBootstrapOwnerEmail,
 } from '@/lib/roles'
 import { formatDate } from '@/lib/utils'
 import type { AdminUser, AdminRole } from '@/lib/types'
@@ -72,7 +74,7 @@ export default function UsersPage() {
     try {
       await updateAdminUserRole(u.uid, newRole)
       setUsers((prev) => prev.map((x) => x.uid === u.uid ? { ...x, role: newRole } : x))
-      showToast(true, `เปลี่ยน role ของ ${u.email} เป็น ${ROLE_LABELS[newRole]}`)
+      showToast(true, `เปลี่ยนสิทธิ์ของ ${u.email} เป็น ${ROLE_LABELS[newRole]}`)
     } catch (e) {
       showToast(false, errMsg(e))
     } finally { setBusy(null) }
@@ -110,146 +112,145 @@ export default function UsersPage() {
 
   if (!isOwner) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center gap-3">
-        <LockClosedIcon className="w-12 h-12 text-gray-300" />
-        <p className="text-gray-500">เฉพาะ <b>เจ้าของระบบ (Owner)</b> เท่านั้นที่จัดการผู้ใช้ได้</p>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
+        <LockClosedIcon className="h-8 w-8 text-gray-400" aria-hidden="true" />
+        <h1 className="text-lg font-semibold text-gray-900">หน้านี้เปิดได้เฉพาะเจ้าของระบบ</h1>
+        <p className="text-sm text-gray-500">ถ้าต้องการเพิ่มผู้ใช้หรือเปลี่ยนสิทธิ์ ให้ติดต่อเจ้าของระบบ</p>
       </div>
     )
   }
 
+  const hint = loading || loadError
+    ? 'เพิ่มคนเข้าใช้ระบบ และกำหนดว่าใครทำอะไรได้บ้าง'
+    : `ทั้งหมด ${stats.total} คน ใช้งานอยู่ ${stats.active} คน`
+
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">จัดการผู้ใช้</h1>
-          <p className="text-gray-500 mt-1">
-            ผู้ใช้แอดมิน {stats.total} คน · ใช้งานอยู่ {stats.active}
-          </p>
-        </div>
-        <button
-          onClick={() => setAddOpen(true)}
-          className="btn btn-primary"
-        >
-          <PlusIcon className="w-4 h-4" />
-          เพิ่มผู้ใช้
-        </button>
-      </div>
+      <SettingsHeader
+        title="ผู้ใช้และสิทธิ์"
+        hint={hint}
+        action={
+          <button type="button" onClick={() => setAddOpen(true)} className="btn btn-primary">
+            <PlusIcon className="h-4 w-4" aria-hidden="true" />
+            เพิ่มผู้ใช้
+          </button>
+        }
+      />
 
-      {/* role legend */}
-      <div className="flex flex-wrap gap-3">
-        {ADMIN_ROLES.map((r) => (
-          <div key={r} className="flex items-center gap-2 text-xs bg-white border border-gray-100 rounded-xl px-3 py-2">
-            <span className={`px-2 py-0.5 rounded-full font-medium ${ROLE_BADGE_COLOR[r]}`}>{ROLE_LABELS[r]}</span>
-            <span className="text-gray-500">{ROLE_DESCRIPTIONS[r]}</span>
-          </div>
-        ))}
-      </div>
+      {loadError && (
+        <Note tone="danger">
+          <p>โหลดรายชื่อไม่สำเร็จ: {loadError}</p>
+          <p className="mt-1">ต้อง deploy Cloud Functions ก่อนใช้งานหน้านี้</p>
+          <button type="button" onClick={load} className="mt-2 font-semibold underline underline-offset-4">ลองใหม่</button>
+        </Note>
+      )}
 
-      <div className="panel">
-        {loading ? (
-          <div className="p-5 space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-md" />)}
-          </div>
-        ) : loadError ? (
-          <div className="py-16 text-center">
-            <ExclamationCircleIcon className="w-10 h-10 text-amber-400 mx-auto" />
-            <p className="text-gray-500 text-sm mt-3">โหลดรายชื่อไม่สำเร็จ: {loadError}</p>
-            <p className="text-xs text-gray-400 mt-1">(ต้อง deploy Cloud Functions ก่อนใช้งาน)</p>
-            <button onClick={load} className="mt-3 text-brand hover:underline text-sm">ลองใหม่</button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
-                <tr>
-                  <th className="px-5 py-3 text-left font-semibold">ผู้ใช้</th>
-                  <th className="px-5 py-3 text-left font-semibold w-44">Role</th>
-                  <th className="px-5 py-3 text-center font-semibold">สถานะ</th>
-                  <th className="px-5 py-3 text-left font-semibold">สร้างเมื่อ</th>
-                  <th className="px-5 py-3 text-right font-semibold w-32"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {users.map((u) => {
-                  const locked = isBootstrap(u)
-                  const rowBusy = busy === u.uid
-                  return (
-                    <tr key={u.uid} className={`hover:bg-gray-50 ${u.disabled ? 'opacity-50' : ''}`}>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-gray-900">{u.email}</span>
-                          {isSelf(u) && <span className="text-[10px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded-full">คุณ</span>}
-                          {locked && <ShieldCheckIcon className="w-3.5 h-3.5 text-purple-500" title="Owner ตั้งต้น" />}
-                        </div>
-                        {u.name && <div className="text-xs text-gray-500">{u.name}</div>}
-                      </td>
-                      <td className="px-5 py-3">
-                        {locked ? (
-                          <span className={`inline-block text-xs px-2.5 py-1 rounded-full font-medium ${ROLE_BADGE_COLOR[u.role]}`}>
-                            {ROLE_LABELS[u.role]}
-                          </span>
-                        ) : (
-                          <FormListbox
-                            value={u.role}
-                            onChange={(v) => handleRoleChange(u, v as AdminRole)}
-                            options={roleOptions}
-                            disabled={rowBusy}
-                          />
-                        )}
-                      </td>
-                      <td className="px-5 py-3 text-center">
-                        <span className={`inline-block text-xs px-2.5 py-1 rounded-full font-medium ${
-                          u.disabled ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-700'
-                        }`}>
-                          {u.disabled ? 'ปิดใช้งาน' : 'ใช้งานอยู่'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-gray-500 whitespace-nowrap">
-                        {u.createdAt ? formatDate(u.createdAt.slice(0, 10)) : '—'}
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => setResetTarget(u)}
-                            disabled={rowBusy}
-                            className="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40"
-                            title="ตั้งรหัสผ่านใหม่"
-                          >
-                            <KeyIcon className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleToggleDisabled(u)}
-                            disabled={rowBusy || locked || isSelf(u)}
-                            className="p-2 text-gray-400 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors disabled:opacity-40"
-                            title={u.disabled ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
-                          >
-                            {u.disabled ? <CheckCircleIcon className="w-4 h-4" /> : <NoSymbolIcon className="w-4 h-4" />}
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget(u)}
-                            disabled={rowBusy || locked || isSelf(u)}
-                            className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40"
-                            title="ลบผู้ใช้"
-                          >
-                            <TrashIcon className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      {!loadError && (
+        <section className="panel" aria-label="รายชื่อผู้ใช้" aria-busy={loading}>
+          {loading ? (
+            <div className="space-y-3 p-5">
+              {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-md" />)}
+            </div>
+          ) : users.length === 0 ? (
+            <p className="px-5 py-12 text-center text-sm text-gray-500">ยังไม่มีผู้ใช้</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {users.map((u) => {
+                const locked = isBootstrap(u)
+                const rowBusy = busy === u.uid
+                const editable = !locked && !isSelf(u)
+                return (
+                  <li
+                    key={u.uid}
+                    className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-3 px-4 py-4 sm:px-5 md:grid-cols-[2.5rem_minmax(0,1fr)_11rem_2.5rem]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold uppercase ${
+                        u.disabled ? 'bg-gray-100 text-gray-400' : 'bg-ink text-white'
+                      }`}
+                    >
+                      {(u.name || u.email).slice(0, 1)}
+                    </span>
+
+                    <div className="min-w-0">
+                      <p className="flex min-w-0 items-center gap-2">
+                        <span className={`truncate font-semibold ${u.disabled ? 'text-gray-500' : 'text-gray-900'}`}>{u.name || u.email}</span>
+                        {isSelf(u) && <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">คุณ</span>}
+                      </p>
+                      {u.name && <p className="truncate text-sm text-gray-500">{u.email}</p>}
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        {u.disabled && <span className="font-semibold text-red-700">ปิดใช้งานอยู่</span>}
+                        {u.disabled && u.createdAt && <span className="mx-1.5" aria-hidden="true">·</span>}
+                        {u.createdAt && <span className="whitespace-nowrap">เพิ่มเมื่อ {formatDate(u.createdAt.slice(0, 10))}</span>}
+                      </p>
+                    </div>
+
+                    <div className="col-start-2 row-start-2 md:col-start-3 md:row-start-1">
+                      {locked ? (
+                        <p className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
+                          <ShieldCheckIcon className="h-4 w-4 text-gray-500" aria-hidden="true" />
+                          <span>{ROLE_LABELS[u.role]} (ตั้งต้น)</span>
+                        </p>
+                      ) : (
+                        <FormListbox
+                          value={u.role}
+                          onChange={(v) => handleRoleChange(u, v as AdminRole)}
+                          options={roleOptions}
+                          disabled={rowBusy}
+                        />
+                      )}
+                    </div>
+
+                    <div className="col-start-3 row-start-1 flex justify-end md:col-start-4">
+                      {rowBusy ? (
+                        <span role="status" aria-label="กำลังบันทึก" className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-700" />
+                      ) : (
+                        <ActionMenu
+                          label={`จัดการ ${u.name || u.email}`}
+                          items={[
+                            { label: 'ตั้งรหัสผ่านใหม่', icon: KeyIcon, onClick: () => setResetTarget(u) },
+                            ...(editable ? [
+                              {
+                                label: u.disabled ? 'เปิดใช้งาน' : 'ปิดใช้งาน',
+                                icon: u.disabled ? CheckCircleIcon : NoSymbolIcon,
+                                onClick: () => handleToggleDisabled(u),
+                              },
+                              { label: 'ลบผู้ใช้', icon: TrashIcon, onClick: () => setDeleteTarget(u), danger: true },
+                            ] : []),
+                          ]}
+                        />
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="role-guide">
+        <h2 id="role-guide" className="text-base font-semibold text-gray-900">แต่ละสิทธิ์ทำอะไรได้</h2>
+        <dl className="mt-3 divide-y divide-gray-200 border-y border-gray-200">
+          {ADMIN_ROLES.map((r) => (
+            <div key={r} className="grid gap-x-6 gap-y-1 py-3 text-sm sm:grid-cols-[11rem_minmax(0,1fr)]">
+              <dt className="font-semibold text-gray-900">{ROLE_LABELS[r]}</dt>
+              <dd className="text-gray-600">{ROLE_DESCRIPTIONS[r]}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-lg text-sm font-medium ${
-          toast.ok ? 'bg-green-500 text-white' : 'bg-yellow-500 text-white'
-        }`}>
-          {toast.ok ? <CheckCircleIcon className="w-5 h-5 shrink-0" /> : <ExclamationCircleIcon className="w-5 h-5 shrink-0" />}
-          {toast.msg}
+        <div
+          role={toast.ok ? 'status' : 'alert'}
+          className={`fixed inset-x-4 bottom-24 z-50 flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg sm:left-auto sm:max-w-sm lg:bottom-6 lg:right-6 ${
+            toast.ok ? 'bg-ink' : 'bg-red-700'
+          }`}
+        >
+          {toast.ok ? <CheckCircleIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> : <ExclamationCircleIcon className="h-5 w-5 shrink-0" aria-hidden="true" />}
+          <span className="min-w-0 break-words">{toast.msg}</span>
         </div>
       )}
 
@@ -279,9 +280,6 @@ export default function UsersPage() {
     </div>
   )
 }
-
-const inputCls = 'field'
-const labelCls = 'field-label'
 
 function AddUserModal({ isOpen, onClose, onCreated, onError }: {
   isOpen: boolean
@@ -318,29 +316,31 @@ function AddUserModal({ isOpen, onClose, onCreated, onError }: {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="เพิ่มผู้ใช้แอดมิน" size="md">
       <div className="space-y-4">
+        <label className="block">
+          <span className="field-label">อีเมล <span className="req">*</span></span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" placeholder="user@example.com" autoComplete="off" />
+        </label>
+        <label className="block">
+          <span className="field-label">ชื่อ</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} className="field" placeholder="ชื่อผู้ใช้" />
+          <span className="mt-1 block text-xs text-gray-500">ไม่บังคับ</span>
+        </label>
+        <label className="block">
+          <span className="field-label">รหัสผ่าน <span className="req">*</span></span>
+          <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} className="field" placeholder="ตั้งรหัสผ่านให้ผู้ใช้" autoComplete="new-password" />
+          <span className="mt-1 block text-xs text-gray-500">อย่างน้อย 6 ตัว</span>
+        </label>
         <div>
-          <label className={labelCls}>อีเมล <span className="req">*</span></label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="user@example.com" autoComplete="off" />
-        </div>
-        <div>
-          <label className={labelCls}>ชื่อ (ไม่บังคับ)</label>
-          <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="ชื่อผู้ใช้" />
-        </div>
-        <div>
-          <label className={labelCls}>รหัสผ่าน * (อย่างน้อย 6 ตัว)</label>
-          <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="ตั้งรหัสผ่านให้ผู้ใช้" autoComplete="new-password" />
-        </div>
-        <div>
-          <label className={labelCls}>Role <span className="req">*</span></label>
-          <FormListbox value={role} onChange={(v) => setRole(v as AdminRole)} options={roleOptions} buttonClassName={inputCls} />
-          <p className="text-xs text-gray-400 mt-1">{ROLE_DESCRIPTIONS[role]}</p>
+          <span className="field-label">สิทธิ์ <span className="req">*</span></span>
+          <FormListbox value={role} onChange={(v) => setRole(v as AdminRole)} options={roleOptions} buttonClassName="field" />
+          <p className="mt-1 text-xs text-gray-500">{ROLE_DESCRIPTIONS[role]}</p>
         </div>
 
-        {error && <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{error}</div>}
+        {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
 
         <div className="form-actions">
-          <button onClick={onClose} className="btn btn-quiet">ยกเลิก</button>
-          <button onClick={submit} disabled={saving} className="btn btn-primary">
+          <button type="button" onClick={onClose} className="btn btn-quiet">ยกเลิก</button>
+          <button type="button" onClick={submit} disabled={saving} className="btn btn-primary">
             {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             เพิ่มผู้ใช้
           </button>
@@ -378,16 +378,18 @@ function ResetPasswordModal({ target, onClose, onDone, onError }: {
   }
 
   return (
-    <Modal isOpen={!!target} onClose={onClose} title={`ตั้งรหัสผ่านใหม่ — ${target?.email ?? ''}`} size="sm">
+    <Modal isOpen={!!target} onClose={onClose} title="ตั้งรหัสผ่านใหม่" size="sm">
       <div className="space-y-4">
-        <div>
-          <label className={labelCls}>รหัสผ่านใหม่ * (อย่างน้อย 6 ตัว)</label>
-          <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="รหัสผ่านใหม่" autoComplete="new-password" />
-        </div>
-        {error && <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{error}</div>}
+        <p className="break-words text-sm text-gray-600">สำหรับ {target?.email}</p>
+        <label className="block">
+          <span className="field-label">รหัสผ่านใหม่ <span className="req">*</span></span>
+          <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} className="field" placeholder="รหัสผ่านใหม่" autoComplete="new-password" />
+          <span className="mt-1 block text-xs text-gray-500">อย่างน้อย 6 ตัว</span>
+        </label>
+        {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
         <div className="form-actions">
-          <button onClick={onClose} className="btn btn-quiet">ยกเลิก</button>
-          <button onClick={submit} disabled={saving} className="btn btn-primary">
+          <button type="button" onClick={onClose} className="btn btn-quiet">ยกเลิก</button>
+          <button type="button" onClick={submit} disabled={saving} className="btn btn-primary">
             {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             บันทึก
           </button>
