@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircleIcon, PhotoIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
-import { getPayments, getJobs, getFreelancers, markPaymentPaid, sendPayoutNotification } from '@/lib/firebase-utils'
+import { getOpenPayments, getJobsByIds, getFreelancers, markPaymentPaid, sendPayoutNotification } from '@/lib/firebase-utils'
 import { syncExpenseFromPayment } from '@/lib/accounting/payment-expense-bridge'
 import { uploadPayoutSlip } from '@/lib/firebase-storage'
 import type { Freelancer, Job, Payment } from '@/lib/types'
 import { PAYMENT_TAX_DECIMALS, paymentTax, paymentPayout, formatCurrency } from '@/lib/utils'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import FormCheckbox from '@/components/ui/FormCheckbox'
+import LoadFailed from '@/components/ui/LoadFailed'
 import CopyButton from '@/components/ui/CopyButton'
 import BankMark from '@/components/admin/BankMark'
 import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
@@ -60,6 +61,8 @@ export default function PayoutPage() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [freelancers, setFreelancers] = useState<Freelancer[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const loadSeq = useRef(0)
   const [confirmGroup, setConfirmGroup] = useState<FreelancerGroup | null>(null)
   const [paying, setPaying] = useState(false)
   const [slipFile, setSlipFile] = useState<File | null>(null)
@@ -79,16 +82,25 @@ export default function PayoutPage() {
   }
 
   const load = async (silent = false) => {
-    if (!silent) setLoading(true)
+    const seq = ++loadSeq.current // รอบเก่าที่ตอบช้า ห้ามทับรอบใหม่
+    if (!silent) { setLoading(true); setFailed(false) }
     try {
-      const [data, jobData, freelancerData] = await Promise.all([
-        getPayments(), getJobs(), getFreelancers(),
-      ])
-      setPayments(data)
+      // หน้านี้ใช้แค่ที่รอโอน — ไม่ต้องอ่านประวัติการเบิกกับงานทั้งหมด
+      const [open, freelancerData] = await Promise.all([getOpenPayments(), getFreelancers()])
+      const approved = open.filter((p) => p.status === 'approved').sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
+      const jobData = await getJobsByIds(approved.map((p) => p.jobId ?? ''))
+      if (seq !== loadSeq.current) return
+      setPayments(approved)
       setJobs(jobData)
       setFreelancers(freelancerData)
+      setFailed(false)
+    } catch (e) {
+      console.error(e)
+      if (seq !== loadSeq.current) return
+      if (silent) showToast('โหลดรายการล่าสุดไม่สำเร็จ กรุณารีเฟรชหน้า', 'error')
+      else setFailed(true)
     } finally {
-      if (!silent) setLoading(false)
+      if (seq === loadSeq.current) setLoading(false)
     }
   }
 
@@ -203,6 +215,8 @@ export default function PayoutPage() {
         <div className="space-y-4">
           {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
         </div>
+      ) : failed ? (
+        <LoadFailed onRetry={() => load()} />
       ) : groups.length === 0 ? (
         <div className="card p-16 text-center">
           <CheckCircleIcon className="w-12 h-12 text-green-400 mx-auto mb-3" />

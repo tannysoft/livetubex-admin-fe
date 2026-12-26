@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CameraIcon, CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
 import FormListbox from '@/components/ui/FormListbox'
+import JobSelect from '@/components/ui/JobSelect'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import WorkDatePicker from '@/components/payments/WorkDatePicker'
 import QueueAmountInput, { queueTotal } from '@/components/payments/QueueAmountInput'
@@ -122,10 +123,11 @@ function ClaimForm({ freelancer, lineUserId, jobs, payments, positions, initialJ
 
       <div>
         <p className="field-label">งาน <span className="req">*</span></p>
-        <FormListbox
+        <JobSelect
           value={jobId}
           onChange={(v) => { setJobId(v); setDates([]); setQueuesOverride(null) }}
-          options={options.map((j) => ({ value: j.id, label: j.title }))}
+          jobs={options}
+          showClient={false}
           placeholder={options.length ? 'เลือกงานที่ทำ' : 'ยังไม่มีงานที่เปิดให้เบิก'}
           disabled={options.length === 0}
         />

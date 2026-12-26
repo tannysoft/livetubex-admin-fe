@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -23,6 +23,7 @@ import { JobStatusDot } from '@/components/ui/StatusDot'
 import JobDateBlock from '@/components/admin/JobDateBlock'
 import {
   getJobsWithBudget,
+  getUpcomingJobsWithBudget,
   updateJob,
   deleteJob,
 } from '@/lib/firebase-utils'
@@ -40,6 +41,7 @@ import { safeMapUrl } from '@/lib/job-map'
 import { isPastJob, jobLastDay, needsBilling } from '@/lib/job-todo'
 import ActionMenu from '@/components/ui/ActionMenu'
 import CountTabs from '@/components/ui/CountTabs'
+import LoadFailed from '@/components/ui/LoadFailed'
 
 type DateMode = 'all' | 'month' | 'range'
 type View = 'upcoming' | 'past' | 'all'
@@ -56,7 +58,20 @@ export default function JobsPage() {
 function JobsContent() {
   const params = useSearchParams()
   const [jobs, setJobs] = useState<Job[]>([])
-  const [loading, setLoading] = useState(true)
+  // full = งานครบทุกงานแล้ว · ก่อนหน้านั้นมีแค่งานที่จะถึง
+  const [full, setFull] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const loadSeq = useRef(0)
+  // ที่แก้/ลบระหว่างรอรายการเต็ม (ซึ่งอาจอ่านก่อนแก้) → ทาทับอีกครั้งตอนมาถึง · null = ลบแล้ว
+  const edits = useRef(new Map<string, Partial<Job> | null>())
+  const withEdits = (list: Job[]) => list.flatMap((j) => {
+    const e = edits.current.get(j.id)
+    return e === null ? [] : [{ ...j, ...e }]
+  })
+  const patchJob = (id: string, patch: Partial<Job> | null) => {
+    edits.current.set(id, patch && { ...edits.current.get(id), ...patch })
+    setJobs(withEdits)
+  }
   const [search, setSearch] = useState('')
   // กรองวันงาน — ตั้งต้น = ทั้งหมด (เหมือนเดิม)
   const today = new Date()
@@ -91,12 +106,12 @@ function JobsContent() {
 
   const handleAccountingStatus = async (job: Job, id: string) => {
     const prev = job.accountingStatus
-    setJobs((list) => list.map((j) => (j.id === job.id ? { ...j, accountingStatus: id || undefined } : j)))
+    patchJob(job.id, { accountingStatus: id || undefined })
     try {
       await setJobAccountingStatus(job.id, id)
     } catch (e) {
       console.error(e)
-      setJobs((list) => list.map((j) => (j.id === job.id ? { ...j, accountingStatus: prev } : j)))
+      patchJob(job.id, { accountingStatus: prev })
     }
   }
 
@@ -107,12 +122,20 @@ function JobsContent() {
   }, [])
 
   const loadJobs = async () => {
-    setLoading(true)
+    const seq = ++loadSeq.current
+    setFailed(false)
     try {
-      const data = await getJobsWithBudget()
-      setJobs(data)
-    } finally {
-      setLoading(false)
+      // งานที่จะถึงก่อน (น้อย เร็ว) แล้วรายการเต็มตามมา
+      const next = await getUpcomingJobsWithBudget(format(new Date(), 'yyyy-MM-dd'))
+      if (seq !== loadSeq.current) return
+      setJobs(withEdits(next))
+      const all = await getJobsWithBudget()
+      if (seq !== loadSeq.current) return
+      setJobs(withEdits(all))
+      setFull(true)
+    } catch (e) {
+      console.error(e)
+      if (seq === loadSeq.current) setFailed(true)
     }
   }
 
@@ -122,7 +145,7 @@ function JobsContent() {
 
   const handleDelete = async (id: string) => {
     await deleteJob(id)
-    loadJobs()
+    patchJob(id, null)
   }
 
   // toggle แสดง/ซ่อนใน LIFF (default = true ถ้าไม่เคยตั้งค่า)
@@ -130,12 +153,12 @@ function JobsContent() {
     const current = job.showInLiff !== false  // undefined → treated as true
     const next = !current
     // optimistic update
-    setJobs((prev) => prev.map((j) => j.id === job.id ? { ...j, showInLiff: next } : j))
+    patchJob(job.id, { showInLiff: next })
     try {
       await updateJob(job.id, { showInLiff: next })
     } catch {
       // rollback ถ้า error
-      setJobs((prev) => prev.map((j) => j.id === job.id ? { ...j, showInLiff: current } : j))
+      patchJob(job.id, { showInLiff: current })
     }
   }
 
@@ -169,10 +192,11 @@ function JobsContent() {
   const filtering = !!q || dateMode !== 'all' || acctFilter !== ACCT_ALL
   const clearFilters = () => { setSearch(''); setDateMode('all'); setAcctFilter(ACCT_ALL) }
 
+  const n = (count: number) => (full ? ` (${count})` : '')
   const acctOptions = [
     { value: ACCT_ALL, label: 'บัญชี: ทั้งหมด' },
-    { value: ACCT_TODO, label: `จบแล้ว รอวางบิล (${jobs.filter((j) => needsBilling(j, todayStr)).length})` },
-    ...acctStatuses.map((st) => ({ value: st.id, label: `${st.label} (${acctUsage.get(st.id) ?? 0})` })),
+    { value: ACCT_TODO, label: `จบแล้ว รอวางบิล${n(jobs.filter((j) => needsBilling(j, todayStr)).length)}` },
+    ...acctStatuses.map((st) => ({ value: st.id, label: `${st.label}${n(acctUsage.get(st.id) ?? 0)}` })),
     ...((acctUsage.get('') ?? 0) > 0 ? [{ value: '', label: `ไม่ระบุ (${acctUsage.get('')})` }] : []),
   ]
 
@@ -204,9 +228,9 @@ function JobsContent() {
         value={view}
         onChange={setView}
         tabs={[
-          { value: 'all', label: 'ทั้งหมด', count: matched.length },
-          { value: 'upcoming', label: 'ที่จะถึง', count: upcoming.length },
-          { value: 'past', label: 'จบแล้ว', count: past.length },
+          { value: 'all', label: 'ทั้งหมด', count: full ? matched.length : undefined },
+          { value: 'upcoming', label: 'ที่จะถึง', count: full ? upcoming.length : undefined },
+          { value: 'past', label: 'จบแล้ว', count: full ? past.length : undefined },
         ]}
       />
 
@@ -256,13 +280,7 @@ function JobsContent() {
       </div>
 
       {/* รายการงาน แบ่งตามเดือน — จอเล็กซ้อนลง ไม่ต้องเลื่อนแนวนอน */}
-      {loading ? (
-        <div className="space-y-6 border-t-2 border-gray-900 pt-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex gap-6"><Skeleton className="h-10 w-16 rounded-md" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3 w-1/3 rounded-md" /></div></div>
-          ))}
-        </div>
-      ) : visible.length === 0 ? (
+      {full && visible.length === 0 ? (
         <div className="border-t-2 border-gray-900 py-16 text-center text-gray-500">
           <p className="text-lg font-semibold text-gray-900">ไม่พบงาน</p>
           {filtering
@@ -352,7 +370,19 @@ function JobsContent() {
         </section>
       ))}
 
-      {managing && (
+      {/* ยังมาไม่ครบ — บอกท้ายรายการ ไม่ให้เข้าใจว่ามีเท่านี้ */}
+      {failed ? (
+        <LoadFailed onRetry={() => loadJobs()} label={jobs.length ? 'โหลดงานที่เหลือไม่สำเร็จ' : undefined} />
+      ) : !full && (
+        <div aria-label="กำลังโหลดงาน" className="!mt-10 space-y-6 border-t-2 border-gray-900 pt-5">
+          {Array.from({ length: visible.length ? 2 : 5 }).map((_, i) => (
+            <div key={i} className="flex gap-6"><Skeleton className="h-10 w-16 rounded-md" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3 w-1/3 rounded-md" /></div></div>
+          ))}
+        </div>
+      )}
+
+      {/* จำนวนงานต่อสถานะต้องครบก่อน (ใช้เตือนตอนลบสถานะ) */}
+      {managing && full && (
         <AccountingStatusManager
           statuses={acctStatuses}
           usage={acctUsage}
@@ -371,7 +401,7 @@ function JobsContent() {
           mode="completed"
           job={doneJob}
           onClose={() => setDoneJob(null)}
-          onJobChanged={(patch) => setJobs((list) => list.map((j) => (j.id === doneJob.id ? { ...j, ...patch } : j)))}
+          onJobChanged={(patch) => patchJob(doneJob.id, patch)}
         />
       )}
 

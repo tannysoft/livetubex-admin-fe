@@ -19,7 +19,8 @@ import {
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
-import { getPayments, getJobsWithBudget, getFreelancers, getPositions, createPayment, updatePayment, approvePayment, markPaymentPaid, rejectPayment, revertPaymentPaid } from '@/lib/firebase-utils'
+import JobSelect from '@/components/ui/JobSelect'
+import { getPayments, getOpenPayments, getPaymentsByIds, getJobsWithBudget, getJobsWithBudgetByIds, getFreelancers, getPositions, createPayment, updatePayment, approvePayment, markPaymentPaid, rejectPayment, revertPaymentPaid } from '@/lib/firebase-utils'
 import { syncExpenseFromPayment, removeExpenseForPayment } from '@/lib/accounting/payment-expense-bridge'
 import { round2 } from '@/lib/accounting/calc'
 import { deleteField } from 'firebase/firestore'
@@ -29,6 +30,7 @@ import { PAYMENT_TAX_DECIMALS, calcTax, paymentTax, paymentTaxDecimals, paymentP
 import { dateRuns, formatDateRuns, jobDays } from '@/lib/job-dates'
 import ActionMenu, { type ActionMenuItem } from '@/components/ui/ActionMenu'
 import CountTabs from '@/components/ui/CountTabs'
+import LoadFailed from '@/components/ui/LoadFailed'
 import { PaymentStatusDot } from '@/components/ui/StatusDot'
 import JobDateBlock from '@/components/admin/JobDateBlock'
 import { useAuth } from '@/lib/auth-context'
@@ -95,6 +97,8 @@ function queueLabel(p: Payment): string {
   return `${p.queueCount.toLocaleString('th-TH')} คิว × ${formatCurrency(p.ratePerQueue)}`
 }
 
+const isOpen = (p: Payment) => p.status === 'pending' || p.status === 'approved'
+
 export default function PaymentsPage() {
   // useSearchParams ใน static export ต้องอยู่ใต้ Suspense
   return <Suspense fallback={null}><PaymentsContent /></Suspense>
@@ -108,6 +112,12 @@ function PaymentsContent() {
   const [freelancers, setFreelancers] = useState<Freelancer[]>([])
   const [positions, setPositions] = useState<Position[]>([])
   const [loading, setLoading] = useState(true)
+  // full = ประวัติครบทุกสถานะแล้ว · ก่อนหน้านั้นมีแค่รายการรออนุมัติ/รอโอน กับงานของรายการเหล่านั้น
+  const [full, setFull] = useState(false)
+  const [partial, setPartial] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const loadSeq = useRef(0)
+  const loaded = useRef<{ payments: Payment[]; jobs: Job[]; full: boolean }>({ payments: [], jobs: [], full: false })
 
   // ── Create form state ─────────────────────────────────────────────────────
   const [createOpen, setCreateOpen] = useState(false)
@@ -165,17 +175,48 @@ function PaymentsContent() {
   }
 
   const load = async (silent = false) => {
+    const seq = ++loadSeq.current // รอบเก่าที่ตอบช้า ห้ามทับรอบใหม่
+    const show = (payments: Payment[], jobs: Job[], full: boolean) => {
+      loaded.current = { payments, jobs, full }
+      setPayments(payments)
+      setJobs(jobs)
+      setFull(full)
+      setPartial(true)
+    }
     if (!silent) setLoading(true)
+    setFailed(false)
     try {
-      const [data, jobData, freelancerData, positionData] = await Promise.all([
-        getPayments(), getJobsWithBudget(), getFreelancers(), getPositions(),
+      // 1) รายการที่ต้องจัดการ — น้อยและใช้ทันที
+      const [open, freelancerData, positionData] = await Promise.all([getOpenPayments(), getFreelancers(), getPositions()])
+      const prev = loaded.current
+      const openIds = new Set(open.map((p) => p.id))
+      const known = new Set(prev.jobs.map((j) => j.id))
+      const [settled, newJobs] = await Promise.all([
+        // ที่เพิ่งโอน/ปฏิเสธไป → อ่านสถานะใหม่ ไม่ให้หายจากยอดระหว่างรอขั้น 2
+        getPaymentsByIds(prev.payments.filter((p) => isOpen(p) && !openIds.has(p.id)).map((p) => p.id)),
+        getJobsWithBudgetByIds(open.map((p) => p.jobId ?? '').filter((id) => !known.has(id))),
       ])
-      setPayments(data)
-      setJobs(jobData)
+      if (seq !== loadSeq.current) return
+      const fresh = [...open, ...settled]
+      const freshIds = new Set(fresh.map((p) => p.id))
       setFreelancers(freelancerData)
       setPositions(positionData)
+      show(
+        [...fresh, ...prev.payments.filter((p) => !isOpen(p) && !freshIds.has(p.id))].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)),
+        [...prev.jobs, ...newJobs],
+        prev.full,
+      )
+      setLoading(false)
+      // 2) ประวัติทั้งหมด + งานทั้งหมด ตามมาเบื้องหลัง
+      const [all, allJobs] = await Promise.all([getPayments(), getJobsWithBudget()])
+      if (seq === loadSeq.current) show(all, allJobs, true)
+    } catch (e) {
+      console.error(e)
+      if (seq !== loadSeq.current) return
+      if (loaded.current.full) showToast('โหลดรายการล่าสุดไม่สำเร็จ กรุณารีเฟรชหน้า', 'error')
+      else setFailed(true)
     } finally {
-      if (!silent) setLoading(false)
+      if (seq === loadSeq.current) setLoading(false)
     }
   }
 
@@ -424,6 +465,8 @@ function PaymentsContent() {
   const matched = payments.filter((p) => getFreelancerName(p).toLowerCase().includes(q) || getJobTitle(p).toLowerCase().includes(q))
   const byStatus = (status: PaymentStatus | 'all') => (status === 'all' ? matched : matched.filter((p) => p.status === status))
   const filtered = byStatus(filterStatus)
+  // แท็บที่ข้อมูลยังมาไม่ครบ — ห้ามโชว์จำนวนหรือ "ไม่มีรายการ"
+  const ready = (status: PaymentStatus | 'all') => full || (partial && (status === 'pending' || status === 'approved'))
 
   const actionTitle = actionType === 'approve' ? 'อนุมัติการเบิกจ่าย' : actionType === 'paid' ? 'ยืนยันการโอนเงิน' : actionType === 'unapprove' ? 'ยกเลิกอนุมัติ' : actionType === 'unpay' ? 'ยกเลิกการโอนเงิน' : 'ปฏิเสธการเบิกจ่าย'
 
@@ -526,6 +569,7 @@ function PaymentsContent() {
         onChange={setFilterStatus}
         tabs={STATUS_TABS.map((t) => {
           const list = byStatus(t.value)
+          if (!ready(t.value)) return t
           return { ...t, count: list.length, detail: t.value === 'all' ? 'ทุกสถานะ' : formatCurrency(sumPayout(list)) }
         })}
       />
@@ -556,7 +600,9 @@ function PaymentsContent() {
       )}
 
       {/* Content */}
-      {loading ? (
+      {failed && !ready(filterStatus) ? (
+        <LoadFailed onRetry={() => load()} />
+      ) : loading || !ready(filterStatus) ? (
         <div className="space-y-6 border-t-2 border-gray-900 pt-5">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="space-y-2"><Skeleton className="h-4 w-1/2 rounded-md" /><Skeleton className="h-3 w-1/3 rounded-md" /></div>
@@ -596,7 +642,7 @@ function PaymentsContent() {
                       <p className="mt-1 text-sm text-gray-600">
                         {items.length} รายการ{filterStatus !== 'all' && <> · ยอดโอน <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(sumPayout(items))}</span></>}
                       </p>
-                      {budget > 0 && (
+                      {full && budget > 0 && (
                         <p className="mt-1 text-sm tabular-nums text-gray-500">
                           ราคาขาย {formatCurrency(budget)}<br />
                           <span className={remaining < 0 ? 'font-semibold text-red-600' : ''}>{remaining < 0 ? 'ค่าจ้างเกิน' : 'หลังหักค่าจ้างเหลือ'} {formatCurrency(Math.abs(remaining))}</span>
@@ -801,11 +847,12 @@ function PaymentsContent() {
           {/* Job */}
           <div>
             <label className="field-label">งาน <span className="req">*</span></label>
-            <FormListbox
+            <JobSelect
               value={newJobId}
               onChange={(v) => { setNewJobId(v); setNewWorkDates([]); setNewQueuesOverride(null) }}
-              options={jobs.map((j) => ({ value: j.id, label: j.title }))}
-              placeholder="เลือกงาน…"
+              jobs={full ? jobs : []}
+              disabled={!full}
+              placeholder={full ? 'เลือกงาน…' : failed ? 'โหลดรายชื่องานไม่สำเร็จ' : 'กำลังโหลดงาน…'}
             />
           </div>
 
@@ -982,12 +1029,12 @@ function PaymentsContent() {
             {/* Job */}
             <div>
               <label className="field-label">งาน <span className="req">*</span></label>
-              <FormListbox
+              <JobSelect
                 value={editJobId}
                 onChange={(v) => { setEditJobId(v); setEditWorkDates([]); setEditQueuesOverride(null) }}
-                options={jobs.map((j) => ({ value: j.id, label: j.title }))}
-                placeholder="เลือกงาน…"
+                jobs={jobs}
               />
+              {!full && !failed && <p className="mt-1 text-xs text-gray-500">กำลังโหลดงานอื่น…</p>}
             </div>
 
             {/* Work dates */}

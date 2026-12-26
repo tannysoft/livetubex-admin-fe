@@ -9,6 +9,7 @@ import {
 } from '@heroicons/react/24/outline'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
+import JobSelect from '@/components/ui/JobSelect'
 import { ExpensePayee, useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import {
@@ -133,7 +134,6 @@ function ExpensesPageInner() {
   const projectOpts = [
     { value: '', label: 'ทุกโปรเจกต์' },
     { value: NO_PROJECT, label: '— ไม่ผูกโปรเจกต์ —' },
-    ...jobs.map((j) => ({ value: j.id, label: j.title })),
   ]
 
   return (
@@ -214,7 +214,7 @@ function ExpensesPageInner() {
           <FormListbox value={categoryFilter} onChange={setCategoryFilter} options={categoryOpts} />
         </div>
         <div className="w-52">
-          <FormListbox value={projectFilter} onChange={setProjectFilter} options={projectOpts} />
+          <JobSelect value={projectFilter} onChange={setProjectFilter} jobs={jobs} extraOptions={projectOpts} ariaLabel="โปรเจกต์" />
         </div>
       </div>
 

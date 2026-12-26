@@ -11,7 +11,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ActionMenu from '@/components/ui/ActionMenu'
 import CountTabs from '@/components/ui/CountTabs'
 import { Dot } from '@/components/ui/StatusDot'
-import FormListbox from '@/components/ui/FormListbox'
+import JobSelect from '@/components/ui/JobSelect'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import { Skeleton } from '@/components/ui/Skeleton'
 import {
@@ -19,7 +19,7 @@ import {
 } from '@/lib/equipment/plans'
 import { PLAN_STATUSES } from '@/lib/equipment/constants'
 import { getJobs } from '@/lib/firebase-utils'
-import { THAI_MONTHS_SHORT, formatDate, thaiYear } from '@/lib/utils'
+import { THAI_MONTHS_SHORT, thaiYear } from '@/lib/utils'
 import VideoFormatPicker from '@/components/admin/equipment/VideoFormatPicker'
 import RecordingFormatsEditor from '@/components/admin/equipment/RecordingFormatsEditor'
 import { DEFAULT_VIDEO_FORMAT, formatShortLabel } from '@/lib/equipment/video-format'
@@ -226,10 +226,11 @@ export default function EquipmentPlansPage() {
         <div className="space-y-4">
           <div>
             <label className="field-label">ผูกกับงาน (ไม่บังคับ)</label>
-            <FormListbox
+            <JobSelect
               value={jobId}
               onChange={pickJob}
-              options={[{ value: '', label: 'ไม่ผูกกับงาน' }, ...jobs.map((j) => ({ value: j.id, label: `${j.title} — ${formatDate(j.date)}` }))]}
+              jobs={jobs}
+              extraOptions={[{ value: '', label: 'ไม่ผูกกับงาน' }]}
             />
           </div>
           <div>
