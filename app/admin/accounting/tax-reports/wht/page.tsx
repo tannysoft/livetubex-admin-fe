@@ -185,11 +185,11 @@ export default function WhtReportPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">รายงานภาษีหัก ณ ที่จ่าย (ภงด.3/53)</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายงานภาษีหัก ณ ที่จ่าย (ภงด.3/53)</h1>
         <p className="text-gray-500 mt-1">รายการที่ต้องหัก ณ ที่จ่ายและนำส่งสรรพากร — แยกตามประเภทผู้ถูกหัก</p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 items-center flex-wrap">
+      <div className="filter-bar gap-3 items-center flex-wrap">
         <span className="text-sm font-medium text-gray-700">งวด:</span>
         <div className="w-44"><FormListbox value={String(month)} onChange={(v) => setMonth(Number(v))} options={monthOptions} /></div>
         <div className="w-32"><FormListbox value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} /></div>
@@ -200,7 +200,7 @@ export default function WhtReportPage() {
 
       {/* Summary */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="card p-5">
           <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
             <UserIcon className="w-4 h-4" />
             ภงด.3 (บุคคลธรรมดา)
@@ -212,7 +212,7 @@ export default function WhtReportPage() {
             </>
           )}
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="card p-5">
           <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
             <BuildingOffice2Icon className="w-4 h-4" />
             ภงด.53 (นิติบุคคล)
@@ -236,7 +236,7 @@ export default function WhtReportPage() {
       </div>
 
       {/* ภงด.3 */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-purple-50 rounded-xl">
@@ -267,7 +267,7 @@ export default function WhtReportPage() {
       </div>
 
       {/* ภงด.53 */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-50 rounded-xl">

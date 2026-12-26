@@ -49,11 +49,11 @@ export default function ReceiptsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">ใบเสร็จรับเงิน</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ใบเสร็จรับเงิน</h1>
         <p className="text-gray-500 mt-1">{items.length} รายการทั้งหมด — บันทึกการรับเงินจากหน้าใบแจ้งหนี้</p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 flex-wrap items-center">
+      <div className="filter-bar gap-3 flex-wrap items-center">
         <div className="relative flex-1 min-w-[240px]">
           <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -61,7 +61,7 @@ export default function ReceiptsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหาด้วยเลขที่, ชื่อลูกค้า, เลข ref"
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            className="field pl-9 pr-3"
           />
         </div>
         <div className="w-44">
@@ -69,7 +69,7 @@ export default function ReceiptsPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         {loading ? (
           <ul className="divide-y divide-gray-50">
             {Array.from({ length: 4 }).map((_, i) => (

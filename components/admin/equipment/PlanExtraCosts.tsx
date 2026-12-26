@@ -18,7 +18,7 @@ interface PlanExtraCostsProps {
   vendorOptions?: string[]
 }
 
-const cellInput = 'w-full px-2 py-1.5 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand disabled:bg-gray-50 disabled:text-gray-500'
+const cellInput = 'field field-sm disabled:bg-gray-50 disabled:text-gray-500'
 
 /** ค่าใช้จ่ายอื่นของงาน (รถตู้, ที่พัก, อาหาร…) — แยกจากรายการอุปกรณ์ จึงไม่ไปโผล่ในใบจัดของ */
 export default function PlanExtraCosts({ costs, onChange, categoryNames, vendorOptions = [] }: PlanExtraCostsProps) {
@@ -34,13 +34,13 @@ export default function PlanExtraCosts({ costs, onChange, categoryNames, vendorO
   const vendors = [...new Set([...costs.map((c) => c.vendor).filter((v): v is string => !!v), ...vendorOptions])].sort()
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="panel">
       <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-4 border-b border-gray-100">
         <div>
           <h2 className="font-semibold text-gray-900">ค่าใช้จ่ายอื่นของงาน</h2>
           <p className="text-xs text-gray-500 mt-0.5">รถตู้ รถขนของ ที่พัก อาหาร ค่าทางด่วน ฯลฯ — ไม่แสดงในใบจัดของ</p>
         </div>
-        <button onClick={add} className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">
+        <button onClick={add} className="btn btn-quiet px-3.5">
           <PlusIcon className="w-4 h-4" /> เพิ่มค่าใช้จ่าย
         </button>
       </div>

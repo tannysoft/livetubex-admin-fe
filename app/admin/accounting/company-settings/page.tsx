@@ -103,13 +103,13 @@ export default function CompanySettingsPage() {
     setData((prev) => ({ ...prev, bankAccounts: prev.bankAccounts.filter((_, i) => i !== idx) }))
   }
 
-  const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
+  const inputCls = 'field'
+  const labelCls = 'field-label'
 
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">ข้อมูลบริษัท</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ข้อมูลบริษัท</h1>
         <p className="text-gray-500 mt-1">ข้อมูลที่ใช้ออกใบเสนอราคา ใบแจ้งหนี้ ใบกำกับภาษี และใบเสร็จ</p>
       </div>
 
@@ -126,7 +126,7 @@ export default function CompanySettingsPage() {
       )}
 
       {/* Card: Company Info */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100">
           <div className="p-2 bg-red-50 rounded-xl">
             <BuildingOffice2Icon className="w-5 h-5 text-brand" />
@@ -147,7 +147,7 @@ export default function CompanySettingsPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className={labelCls}>ชื่อบริษัท (ไทย) *</label>
+                <label className={labelCls}>ชื่อบริษัท (ไทย) <span className="req">*</span></label>
                 <input value={data.name} onChange={(e) => update('name', e.target.value)} className={inputCls} />
               </div>
               <div className="sm:col-span-2">
@@ -155,15 +155,15 @@ export default function CompanySettingsPage() {
                 <input value={data.nameEn ?? ''} onChange={(e) => update('nameEn', e.target.value)} className={inputCls} />
               </div>
               <div>
-                <label className={labelCls}>เลขทะเบียนนิติบุคคล *</label>
+                <label className={labelCls}>เลขทะเบียนนิติบุคคล <span className="req">*</span></label>
                 <input value={data.taxId} onChange={(e) => update('taxId', e.target.value)} className={inputCls} placeholder="เลขนิติบุคคล 13 หลัก" />
               </div>
               <div>
-                <label className={labelCls}>สาขา *</label>
+                <label className={labelCls}>สาขา <span className="req">*</span></label>
                 <input value={data.branch} onChange={(e) => update('branch', e.target.value)} className={inputCls} />
               </div>
               <div className="sm:col-span-2">
-                <label className={labelCls}>ที่อยู่ *</label>
+                <label className={labelCls}>ที่อยู่ <span className="req">*</span></label>
                 <textarea value={data.address} onChange={(e) => update('address', e.target.value)} rows={3} className={inputCls} />
               </div>
               <div>
@@ -195,7 +195,7 @@ export default function CompanySettingsPage() {
       </div>
 
       {/* Card: Bank Accounts */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-red-50 rounded-xl">
@@ -222,7 +222,7 @@ export default function CompanySettingsPage() {
             <p className="text-sm text-gray-400 text-center py-4">ยังไม่มีบัญชีธนาคาร — กด &quot;เพิ่มบัญชี&quot;</p>
           ) : (
             data.bankAccounts.map((bank, idx) => (
-              <div key={idx} className="bg-gray-50 rounded-xl p-4 space-y-3 relative">
+              <div key={idx} className="bg-gray-50 rounded-2xl p-4 space-y-3 relative">
                 <button
                   onClick={() => removeBank(idx)}
                   className="absolute top-3 right-3 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
@@ -254,7 +254,7 @@ export default function CompanySettingsPage() {
       </div>
 
       {/* Card: Signature */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100">
           <div className="p-2 bg-red-50 rounded-xl">
             <PencilSquareIcon className="w-5 h-5 text-brand" />
@@ -266,7 +266,7 @@ export default function CompanySettingsPage() {
         </div>
         <div className="px-6 py-5 space-y-3">
           {signatureUrl ? (
-            <div className="relative inline-block bg-gray-50 rounded-xl p-4 border border-gray-200">
+            <div className="relative inline-block bg-gray-50 rounded-2xl p-4 border border-gray-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={signatureUrl} alt="ลายเซ็น" className="max-h-32 max-w-xs object-contain" />
             </div>
@@ -289,7 +289,7 @@ export default function CompanySettingsPage() {
             <button
               onClick={() => sigInputRef.current?.click()}
               disabled={uploadingSig}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+              className="btn btn-quiet"
             >
               {uploadingSig
                 ? <span className="w-4 h-4 border-2 border-gray-500 border-t-transparent rounded-full animate-spin" />
@@ -318,7 +318,7 @@ export default function CompanySettingsPage() {
         <button
           onClick={handleSave}
           disabled={saving || loading}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50"
+          className="btn btn-primary"
         >
           {saving && (
             <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

@@ -58,7 +58,7 @@ function weekSegments(week: string[], items: Item[]): Segment[] {
   }
   return segs
 }
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 
 function ymd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -177,14 +177,14 @@ function CalendarView() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">ปฏิทินงาน</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ปฏิทินงาน</h1>
           <p className="text-gray-500 mt-1">ดึงงานจากรายการงานถ่ายทอดสดมาวาง และจดโน้ตต่างๆ ตามวัน</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setEditing({ kind: 'note', date: today })} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50">
+          <button onClick={() => setEditing({ kind: 'note', date: today })} className="btn btn-line">
             <PencilSquareIcon className="w-4 h-4" /> เพิ่มโน้ต
           </button>
-          <button onClick={() => setShowPicker(true)} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark">
+          <button onClick={() => setShowPicker(true)} className="btn btn-primary">
             <PlusIcon className="w-4 h-4" /> เพิ่มงานจากรายการงาน
           </button>
         </div>
@@ -192,7 +192,7 @@ function CalendarView() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
           <button onClick={() => shift(-1)} aria-label="เดือนก่อน" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"><ChevronLeftIcon className="w-5 h-5" /></button>
           <h2 className="text-lg font-semibold text-gray-900 min-w-[120px] sm:min-w-[170px] text-center whitespace-nowrap">{THAI_MONTHS[cursor.m]} {thaiYear(cursor.y)}</h2>
@@ -261,7 +261,7 @@ function CalendarView() {
 
       {/* รายการของเดือน — อ่านง่ายบนมือถือที่ช่องวันเล็ก */}
       {!loading && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
+        <div className="panel">
           <p className="px-5 py-3 text-sm font-semibold text-gray-800 border-b border-gray-100">รายการเดือน{THAI_MONTHS[cursor.m]} ({monthItems.length})</p>
           {monthItems.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-gray-400">ยังไม่มีงานหรือโน้ตในเดือนนี้ — กด “เพิ่มงานจากรายการงาน” หรือกดวันในปฏิทินเพื่อจดโน้ต</p>
@@ -472,7 +472,7 @@ function JobPicker({ jobs, onCalendar, month, onClose, onAdded }: {
         <div className="flex items-center justify-end gap-2">
           <span className="mr-auto text-xs text-gray-500">เลือก {picked.size} งาน</span>
           <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm text-gray-600 hover:bg-gray-100">ยกเลิก</button>
-          <button onClick={add} disabled={picked.size === 0 || saving} className="px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
+          <button onClick={add} disabled={picked.size === 0 || saving} className="btn btn-primary">
             {saving ? 'กำลังเพิ่ม...' : 'เพิ่มลงปฏิทิน'}
           </button>
         </div>
@@ -561,12 +561,12 @@ function EntryModal({ editing, job, onClose, onSaved, onRemoved, onGoogle, statu
         {!isJob && (
           <>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">หัวข้อ *</label>
+              <label className="field-label">หัวข้อ <span className="req">*</span></label>
               <input autoFocus className={inputCls} value={title} onChange={(e) => { setTitle(e.target.value); setErr('') }} placeholder="เช่น ส่งของคืนร้านเช่า, ประชุมลูกค้า" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">วันที่ *</label>
+                <label className="field-label">วันที่ <span className="req">*</span></label>
                 <FormDatePicker value={date} onChange={(v) => { setDate(v ?? ''); setErr('') }} />
               </div>
               <div>
@@ -578,7 +578,7 @@ function EntryModal({ editing, job, onClose, onSaved, onRemoved, onGoogle, statu
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">สี</label>
+              <label className="field-label">สี</label>
               <div className="flex gap-2">
                 {CALENDAR_COLORS.map((c) => (
                   <button
@@ -594,7 +594,7 @@ function EntryModal({ editing, job, onClose, onSaved, onRemoved, onGoogle, statu
           </>
         )}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{isJob ? 'โน้ตของงานนี้' : 'รายละเอียด'}</label>
+          <label className="field-label">{isJob ? 'โน้ตของงานนี้' : 'รายละเอียด'}</label>
           <textarea className={inputCls} rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder={isJob ? 'เช่น เข้าโหลดของ 06:00, ติดต่อคุณ...' : ''} />
         </div>
         {err && <p className="text-sm text-red-600">{err}</p>}
@@ -606,7 +606,7 @@ function EntryModal({ editing, job, onClose, onSaved, onRemoved, onGoogle, statu
           )}
           <div className="flex-1" />
           <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm text-gray-600 hover:bg-gray-100">ยกเลิก</button>
-          <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
+          <button onClick={save} disabled={saving} className="btn btn-primary">
             {saving ? 'กำลังบันทึก...' : 'บันทึก'}
           </button>
         </div>

@@ -101,7 +101,7 @@ export default function EquipmentPicker({ isOpen, onClose, equipment, existingId
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ค้นหาชื่อ, รหัส, รุ่น"
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field pl-9 pr-3"
             />
           </div>
           <div className="w-52">
@@ -167,7 +167,7 @@ export default function EquipmentPicker({ isOpen, onClose, equipment, existingId
                         const n = Math.max(1, Math.min(available, Math.floor(Number(e.target.value)) || 1))
                         setPicked((prev) => ({ ...prev, [it.id]: n }))
                       }}
-                      className="w-16 px-2 py-1 rounded-lg border border-gray-200 text-sm text-right focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                      className="field field-sm w-16 text-right"
                     />
                     <span className="text-xs text-gray-400">/ {available}</span>
                   </div>
@@ -182,7 +182,7 @@ export default function EquipmentPicker({ isOpen, onClose, equipment, existingId
         {single ? (
           <div className="flex items-center justify-between pt-1">
             <p className="text-sm text-gray-500">กดรายการเพื่อแทนแถวเดิม — จำนวน ปลายทาง การจับคู่กล้อง และหมายเหตุคงเดิม</p>
-            <button onClick={close} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">ยกเลิก</button>
+            <button onClick={close} className="btn btn-quiet">ยกเลิก</button>
           </div>
         ) : (
         <div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
@@ -199,8 +199,8 @@ export default function EquipmentPicker({ isOpen, onClose, equipment, existingId
             )}
           </div>
           <div className="flex gap-3">
-            <button onClick={close} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">ยกเลิก</button>
-            <button onClick={confirm} disabled={count === 0} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50">
+            <button onClick={close} className="btn btn-quiet">ยกเลิก</button>
+            <button onClick={confirm} disabled={count === 0} className="btn btn-primary">
               เพิ่มเข้ารายการ
             </button>
           </div>

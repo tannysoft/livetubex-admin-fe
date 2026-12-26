@@ -53,11 +53,10 @@ export default function VendorSelect({ value, onChange, onCreateNew, reloadKey, 
   return (
     <Combobox value={selected} onChange={(v: Vendor | null) => onChange(v)} onClose={() => setQuery('')}>
       <div className="relative">
-        <div className={`relative flex items-center rounded-xl border bg-white shadow-sm transition-all ${
-          invalid ? 'border-red-400' : 'border-gray-200 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30'
-        }`}>
+        <div className="relative">
           <ComboboxInput
-            className="w-full px-3 py-2.5 pr-10 rounded-xl text-sm bg-transparent focus:outline-none placeholder:text-gray-400"
+            className="field pr-10"
+            aria-invalid={invalid || undefined}
             displayValue={(v: Vendor | null) => v ? `${v.name} (${v.code})` : ''}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={loading ? 'กำลังโหลด...' : allowEmpty ? 'เลือกผู้ขาย (ไม่บังคับ)' : 'ค้นหาผู้ขาย'}
@@ -70,7 +69,7 @@ export default function VendorSelect({ value, onChange, onCreateNew, reloadKey, 
 
         <ComboboxOptions
           anchor="bottom start"
-          className="z-[200] max-h-72 w-[var(--input-width)] overflow-auto rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
+          className="z-[200] max-h-72 w-[var(--input-width)] overflow-auto rounded-2xl border border-gray-200 bg-white py-1 text-sm shadow-lg [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
         >
           {onCreateNew && (
             <button
@@ -97,7 +96,7 @@ export default function VendorSelect({ value, onChange, onCreateNew, reloadKey, 
                 <ComboboxOption
                   key={v.id}
                   value={v}
-                  className="flex items-center gap-3 px-3 py-2.5 cursor-pointer data-focus:bg-red-50 data-selected:bg-red-50"
+                  className="flex items-center gap-3 px-3 py-2.5 cursor-pointer data-focus:bg-gray-100 data-selected:bg-gray-100"
                 >
                   <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
                     <Icon className="w-4 h-4 text-gray-500" />

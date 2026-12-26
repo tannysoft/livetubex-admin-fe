@@ -537,7 +537,7 @@ function PaymentsContent() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="ค้นหาการเบิกจ่าย"
             placeholder="ค้นหาชื่อทีมงานหรืองาน"
-            className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="field pl-9 pr-3"
           />
         </div>
         <FormListbox
@@ -619,7 +619,7 @@ function PaymentsContent() {
       >
         {selectedPayment && (
           <div className="space-y-4">
-            <div className="bg-gray-50 rounded-xl p-4 space-y-1.5 text-sm">
+            <div className="card p-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-500">ทีมงาน</span>
                 <span className="font-medium">{getFreelancerName(selectedPayment)}</span>
@@ -671,32 +671,32 @@ function PaymentsContent() {
               const { tax, net } = calcTax(amt, paymentTaxDecimals(actionType === 'paid' ? { status: 'approved' } : selectedPayment))
               const isEdited = amt !== selectedPayment.amount
               return (
-                <div className={`rounded-xl border px-4 py-3 transition-colors ${isEdited ? 'border-orange-300 bg-orange-50' : 'border-gray-200 bg-gray-50'}`}>
+                <div className={`rounded-2xl p-5 text-white transition-colors bg-ink ${isEdited ? 'ring-2 ring-orange-400 ring-offset-2' : ''}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm text-gray-500">จำนวนเงิน</span>
+                      <span className="text-sm text-white/70">จำนวนเงิน</span>
                       {isEdited && (
                         <>
-                          <span className="text-xs text-gray-400 line-through">{formatCurrency(selectedPayment.amount)}</span>
-                          <button type="button" onClick={() => setEditAmount(String(selectedPayment.amount))} className="text-xs text-orange-500 hover:text-orange-600">รีเซ็ต</button>
+                          <span className="text-xs text-white/50 line-through">{formatCurrency(selectedPayment.amount)}</span>
+                          <button type="button" onClick={() => setEditAmount(String(selectedPayment.amount))} className="text-xs text-orange-300 underline hover:text-orange-200">รีเซ็ต</button>
                         </>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
-                      <span className="text-sm text-gray-400">฿</span>
+                      <span className="text-xl text-white/60">฿</span>
                       <input
                         type="number"
                         value={editAmount}
                         onChange={(e) => setEditAmount(e.target.value)}
                         min="1"
                         inputMode="numeric"
-                        className="w-28 text-right text-base font-bold text-gray-900 bg-transparent border-b border-gray-300 focus:border-brand focus:outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-36 text-right text-3xl font-bold tabular-nums text-white bg-transparent border-b border-white/30 focus:border-white focus:outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                     </div>
                   </div>
-                  <div className="flex justify-between mt-2 pt-2 border-t border-gray-200 text-xs text-gray-500">
+                  <div className="flex justify-between mt-4 pt-3 border-t border-white/15 text-sm text-white/70">
                     <span>ภาษี 3% −{formatCurrency(tax)}</span>
-                    <span className={`font-semibold ${isEdited ? 'text-orange-600' : 'text-brand'}`}>
+                    <span className={"font-semibold tabular-nums text-white"}>
                       โอนรวม {formatCurrency(net + (selectedPayment.expenseAmount ?? 0))}
                     </span>
                   </div>
@@ -723,26 +723,26 @@ function PaymentsContent() {
             )}
 
             {actionType !== 'unapprove' && actionType !== 'unpay' && <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">หมายเหตุ Admin</label>
+              <label className="field-label">หมายเหตุ Admin</label>
               <textarea
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
                 rows={2}
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                className="field"
                 placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"
               />
             </div>}
-            <div className="flex gap-3 justify-end">
+            <div className="form-actions">
               <button
                 onClick={() => { setSelectedPayment(null); setActionType(null) }}
-                className="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200"
+                className="btn btn-quiet"
               >
                 ยกเลิก
               </button>
               <button
                 onClick={handleAction}
                 disabled={saving}
-                className={`px-5 py-2 text-sm font-medium text-white rounded-xl transition-colors disabled:opacity-60 flex items-center gap-2 ${
+                className={`btn text-white ${
                   actionType === 'reject' ? 'bg-red-500 hover:bg-red-600' : actionType === 'unapprove' || actionType === 'unpay' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-brand hover:bg-brand-dark'
                 }`}
               >
@@ -764,7 +764,7 @@ function PaymentsContent() {
         <div className="space-y-4">
           {/* Freelancer */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Freelancer <span className="text-red-500">*</span></label>
+            <label className="field-label">Freelancer <span className="req">*</span></label>
             <FreelancerSelect
               freelancers={freelancers}
               value={newFreelancerId}
@@ -780,7 +780,7 @@ function PaymentsContent() {
 
           {/* Job */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">งาน <span className="text-red-500">*</span></label>
+            <label className="field-label">งาน <span className="req">*</span></label>
             <FormListbox
               value={newJobId}
               onChange={(v) => { setNewJobId(v); setNewWorkDates([]); setNewQueuesOverride(null) }}
@@ -792,7 +792,7 @@ function PaymentsContent() {
           {/* Work dates — แสดงเมื่อเลือกงานแล้ว */}
           {newJobDates.length > 1 && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="field-label">
                 วันที่ทำงาน <span className="text-gray-400 font-normal">(เลือกได้หลายวัน)</span>
               </label>
               <div className="flex flex-wrap gap-2">
@@ -820,7 +820,7 @@ function PaymentsContent() {
           )}
 
           {newJobDates.length === 1 && (
-            <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-xl px-3 py-2.5">
+            <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-2xl px-3 py-2.5">
               <CalendarDaysIcon className="w-4 h-4 text-gray-400 shrink-0" />
               <span>{workDatesLabel(newJobDates)}</span>
             </div>
@@ -828,7 +828,7 @@ function PaymentsContent() {
 
           {/* Position */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">ตำแหน่ง</label>
+            <label className="field-label">ตำแหน่ง</label>
             <FormListbox
               value={newPosition}
               onChange={setNewPosition}
@@ -843,8 +843,8 @@ function PaymentsContent() {
             autoHint={newQueuesOverride === null && newWorkDates.length > 1 ? `คิดจากวันที่เลือก ${newWorkDates.length} วัน — กด + / − ถ้าวันเดียวทำหลายคิว` : undefined}
             rate={newRate}
             onRate={setNewRate}
-                        inputCls="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-            labelCls="block text-sm font-medium text-gray-700 mb-1"
+                        inputCls="field [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            labelCls="field-label"
           />
 
           {/* Expense */}
@@ -867,7 +867,7 @@ function PaymentsContent() {
             {newShowExpense && (
               <div className="mt-2 space-y-3 p-3 bg-orange-50 rounded-xl border border-orange-100">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">จำนวนค่าใช้จ่าย (บาท)</label>
+                  <label className="field-label">จำนวนค่าใช้จ่าย (บาท)</label>
                   <input
                     type="number"
                     value={newExpenseAmount}
@@ -879,7 +879,7 @@ function PaymentsContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">รูปสลิป / หลักฐานค่าใช้จ่าย</label>
+                  <label className="field-label">รูปสลิป / หลักฐานค่าใช้จ่าย</label>
                   {newExpensePreview ? (
                     <div className="relative">
                       <img src={newExpensePreview} alt="slip" className="w-full max-h-48 object-contain rounded-xl border border-orange-200 bg-white" />
@@ -905,19 +905,19 @@ function PaymentsContent() {
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">หมายเหตุ</label>
+            <label className="field-label">หมายเหตุ</label>
             <textarea
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}
               rows={2}
               placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"
-              className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-none"
+              className="field py-2 resize-none"
             />
           </div>
 
           {/* Status */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">สร้างเป็นสถานะ</label>
+            <label className="field-label">สร้างเป็นสถานะ</label>
             <div className="flex gap-2">
               {([
                 { value: 'pending', label: 'รอดำเนินการ' },
@@ -945,14 +945,14 @@ function PaymentsContent() {
           <div className="flex gap-3 justify-end pt-1">
             <button
               onClick={() => { setCreateOpen(false); resetCreateForm() }}
-              className="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200"
+              className="btn btn-quiet"
             >
               ยกเลิก
             </button>
             <button
               onClick={handleCreate}
               disabled={creating}
-              className="px-5 py-2 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark disabled:opacity-60 flex items-center gap-2"
+              className="btn btn-primary"
             >
               {creating && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
               สร้างการเบิกจ่าย
@@ -971,7 +971,7 @@ function PaymentsContent() {
         {editPayment && (
           <div className="space-y-4">
             {/* Freelancer — readonly */}
-            <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-3 bg-gray-50 rounded-2xl px-4 py-3">
               <div className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-brand font-bold text-sm shrink-0">
                 {getFreelancerName(editPayment).slice(0, 1)}
               </div>
@@ -983,7 +983,7 @@ function PaymentsContent() {
 
             {/* Job */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">งาน <span className="text-red-500">*</span></label>
+              <label className="field-label">งาน <span className="req">*</span></label>
               <FormListbox
                 value={editJobId}
                 onChange={(v) => { setEditJobId(v); setEditWorkDates([]); setEditQueuesOverride(null) }}
@@ -995,7 +995,7 @@ function PaymentsContent() {
             {/* Work dates */}
             {editJobDates.length > 1 && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="field-label">
                   วันที่ทำงาน <span className="text-gray-400 font-normal">(เลือกได้หลายวัน)</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -1020,7 +1020,7 @@ function PaymentsContent() {
               </div>
             )}
             {editJobDates.length === 1 && (
-              <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-xl px-3 py-2.5">
+              <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 rounded-2xl px-3 py-2.5">
                 <CalendarDaysIcon className="w-4 h-4 text-gray-400 shrink-0" />
                 <span>{workDatesLabel(editJobDates)}</span>
               </div>
@@ -1028,7 +1028,7 @@ function PaymentsContent() {
 
             {/* Position */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">ตำแหน่ง</label>
+              <label className="field-label">ตำแหน่ง</label>
               <FormListbox
                 value={editPosition}
                 onChange={setEditPosition}
@@ -1044,8 +1044,8 @@ function PaymentsContent() {
               rate={editRate}
               onRate={setEditRate}
               taxDecimals={editPayment ? paymentTaxDecimals(editPayment) : undefined}
-                            inputCls="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              labelCls="block text-sm font-medium text-gray-700 mb-1"
+                            inputCls="field [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              labelCls="field-label"
             />
 
             {/* Expense */}
@@ -1068,7 +1068,7 @@ function PaymentsContent() {
               {editShowExpense && (
                 <div className="mt-2 space-y-3 p-3 bg-orange-50 rounded-xl border border-orange-100">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">จำนวนค่าใช้จ่าย (บาท)</label>
+                    <label className="field-label">จำนวนค่าใช้จ่าย (บาท)</label>
                     <input
                       type="number"
                       value={editExpenseAmount}
@@ -1080,7 +1080,7 @@ function PaymentsContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">รูปสลิป / หลักฐาน</label>
+                    <label className="field-label">รูปสลิป / หลักฐาน</label>
                     {editExpensePreview ? (
                       <div className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1124,13 +1124,13 @@ function PaymentsContent() {
 
             {/* Notes */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">หมายเหตุ (จาก Freelancer)</label>
+              <label className="field-label">หมายเหตุ (จาก Freelancer)</label>
               <textarea
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 rows={2}
                 placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand resize-none"
+                className="field py-2 resize-none"
               />
             </div>
 
@@ -1139,7 +1139,7 @@ function PaymentsContent() {
             <div className="flex gap-3 justify-end pt-1">
               <button
                 onClick={() => setEditOpen(false)}
-                className="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200"
+                className="btn btn-quiet"
               >
                 ยกเลิก
               </button>

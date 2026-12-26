@@ -42,7 +42,7 @@ export default function QueueAmountInput({ queues, onQueues, rate, onRate, input
     <div className="space-y-2">
       <div className="grid grid-cols-[1.3fr_auto_1.2fr] items-end gap-2">
         <div>
-          <label className={labelCls}>จำนวนคิว *</label>
+          <label className={labelCls}>จำนวนคิว <span className="req">*</span></label>
           {/* + / − ทีละครึ่งคิว (0.5) · พิมพ์เองได้ */}
           <div className="flex items-stretch rounded-xl border border-gray-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-brand/30 focus-within:border-brand transition-all">
             <button
@@ -77,7 +77,7 @@ export default function QueueAmountInput({ queues, onQueues, rate, onRate, input
         </div>
         <span className="pb-3 text-gray-400">×</span>
         <div>
-          <label className={labelCls}>ราคาต่อคิว (บาท) *</label>
+          <label className={labelCls}>ราคาต่อคิว (บาท) <span className="req">*</span></label>
           <input
             type="number"
             value={rate}

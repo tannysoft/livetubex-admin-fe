@@ -187,7 +187,7 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ภาพรวม</h1>
         </div>
         {to('/admin/jobs/new') && (
-          <Link href="/admin/jobs/new" className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark">
+          <Link href="/admin/jobs/new" className="btn btn-primary shrink-0">
             <PlusIcon className="h-4 w-4" /> เพิ่มงาน
           </Link>
         )}

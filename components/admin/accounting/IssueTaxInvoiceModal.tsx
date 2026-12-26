@@ -57,8 +57,8 @@ export default function IssueTaxInvoiceModal({ invoice, isOpen, onClose, onIssue
     }
   }
 
-  const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-  const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
+  const inputCls = 'field'
+  const labelCls = 'field-label'
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="ออกใบกำกับภาษี" size="xl">
@@ -69,7 +69,7 @@ export default function IssueTaxInvoiceModal({ invoice, isOpen, onClose, onIssue
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>วันที่ส่งมอบ/รับเงิน *</label>
+            <label className={labelCls}>วันที่ส่งมอบ/รับเงิน <span className="req">*</span></label>
             <FormDatePicker value={issueDate} onChange={setIssueDate} buttonClassName={inputCls} />
             <p className="text-xs text-gray-500 mt-1">วันที่นี้ใช้เป็นฐานในการยื่น ภพ.30</p>
           </div>
@@ -83,7 +83,7 @@ export default function IssueTaxInvoiceModal({ invoice, isOpen, onClose, onIssue
           </div>
         </div>
 
-        <div className="bg-gray-50 rounded-xl p-4">
+        <div className="bg-gray-50 rounded-2xl p-4">
           <p className="text-sm font-medium text-gray-700 mb-2">ลูกค้า</p>
           <div className="text-sm text-gray-900">{invoice.customerSnapshot.name}</div>
           {invoice.customerSnapshot.taxId && (
@@ -130,12 +130,12 @@ export default function IssueTaxInvoiceModal({ invoice, isOpen, onClose, onIssue
           </div>
         )}
 
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="form-actions">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+            className="btn btn-quiet"
           >
             ยกเลิก
           </button>
@@ -143,7 +143,7 @@ export default function IssueTaxInvoiceModal({ invoice, isOpen, onClose, onIssue
             type="button"
             onClick={handleIssue}
             disabled={submitting}
-            className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 flex items-center gap-2"
+            className="btn btn-primary"
           >
             {submitting && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             ออกใบกำกับภาษี

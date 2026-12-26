@@ -22,7 +22,7 @@ import RecordingFormatsEditor from '@/components/admin/equipment/RecordingFormat
 import { DEFAULT_VIDEO_FORMAT, formatShortLabel } from '@/lib/equipment/video-format'
 import type { EquipmentPlan, Job, RecordingSpec, VideoFormat } from '@/lib/types'
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 
 export default function EquipmentPlansPage() {
   const router = useRouter()
@@ -120,12 +120,12 @@ export default function EquipmentPlansPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">แผนจัดอุปกรณ์ / ผังระบบ</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">แผนจัดอุปกรณ์ / ผังระบบ</h1>
           <p className="text-gray-500 mt-1">รายการของที่ใช้ต่องาน จดว่าโยกไปไหน พร้อมผังระบบ</p>
         </div>
         <button
           onClick={() => { setError(''); setJobId(''); setTitle(''); setDate(''); setLocation(''); setVideoFormat(DEFAULT_VIDEO_FORMAT); setRecordings([]); setShowCreate(true) }}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors"
+          className="btn btn-primary"
         >
           <PlusIcon className="w-4 h-4" /> สร้างแผนใหม่
         </button>
@@ -136,7 +136,7 @@ export default function EquipmentPlansPage() {
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}
         </div>
       ) : plans.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
+        <div className="card py-16 text-center">
           <ClipboardDocumentListIcon className="w-10 h-10 text-gray-300 mx-auto" />
           <p className="text-gray-400 text-sm mt-3">ยังไม่มีแผนจัดอุปกรณ์</p>
         </div>
@@ -152,7 +152,7 @@ export default function EquipmentPlansPage() {
             const href = `/admin/equipment/plans/edit?id=${plan.id}`
             return (
               // ทั้งการ์ดกดเปิดแผนได้ (Link ซ้อนชั้นล่าง) — ปุ่มพิมพ์/สำเนา/ลบอยู่ชั้นบน
-              <div key={plan.id} className="group relative bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-gray-200 transition-all p-4 flex gap-4">
+              <div key={plan.id} className="card group relative hover:shadow-md hover:border-gray-200 transition-all p-4 flex gap-4">
                 <Link href={href} aria-label={`เปิดแผน ${plan.title}`} className="absolute inset-0 rounded-2xl" />
                 <div className={`shrink-0 w-16 rounded-xl text-center py-2 ${cal ? 'bg-brand-soft text-brand' : 'bg-gray-50 text-gray-400'}`}>
                   {cal ? (
@@ -209,7 +209,7 @@ export default function EquipmentPlansPage() {
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="สร้างแผนจัดอุปกรณ์" size="lg">
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">ผูกกับงาน (ไม่บังคับ)</label>
+            <label className="field-label">ผูกกับงาน (ไม่บังคับ)</label>
             <FormListbox
               value={jobId}
               onChange={pickJob}
@@ -217,31 +217,31 @@ export default function EquipmentPlansPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">ชื่อแผน *</label>
+            <label className="field-label">ชื่อแผน <span className="req">*</span></label>
             <input className={inputCls} value={title} onChange={(e) => { setTitle(e.target.value); setError('') }} placeholder="เช่น OB คอนเสิร์ต Impact Arena" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">วันที่</label>
+              <label className="field-label">วันที่</label>
               <FormDatePicker value={date} onChange={setDate} allowClear />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">สถานที่</label>
+              <label className="field-label">สถานที่</label>
               <input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">ระบบภาพ</label>
+            <label className="field-label">ระบบภาพ</label>
             <VideoFormatPicker value={videoFormat} onChange={setVideoFormat} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">format ไฟล์บันทึก</label>
+            <label className="field-label">format ไฟล์บันทึก</label>
             <RecordingFormatsEditor value={recordings} onChange={setRecordings} mainFormat={videoFormat} />
           </div>
           {error && <p className="text-xs text-red-500">{error}</p>}
-          <div className="flex justify-end gap-3 pt-2">
-            <button onClick={() => setShowCreate(false)} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">ยกเลิก</button>
-            <button onClick={handleCreate} disabled={creating} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60">
+          <div className="form-actions">
+            <button onClick={() => setShowCreate(false)} className="btn btn-quiet">ยกเลิก</button>
+            <button onClick={handleCreate} disabled={creating} className="btn btn-primary">
               {creating ? 'กำลังสร้าง...' : 'สร้างแผน'}
             </button>
           </div>

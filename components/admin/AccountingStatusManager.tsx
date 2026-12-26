@@ -79,7 +79,7 @@ export function AccountingStatusEditor({ statuses, usage, onSaved, onCancel }: {
                   value={s.label}
                   onChange={(e) => { patch(s.id, { label: e.target.value }); setErr('') }}
                   placeholder="ชื่อสถานะ เช่น วางบิลแล้ว"
-                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  className="field field-sm flex-1 min-w-0"
                 />
                 <span className="hidden sm:inline text-[11px] text-gray-400 w-12 text-right tabular-nums">{usage.get(s.id) ?? 0} งาน</span>
                 <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="p-1 text-gray-400 hover:text-gray-700 disabled:opacity-30" aria-label="เลื่อนขึ้น"><ArrowUpIcon className="w-4 h-4" /></button>
@@ -115,7 +115,7 @@ export function AccountingStatusEditor({ statuses, usage, onSaved, onCancel }: {
           <button type="button" onClick={() => setList(DEFAULT_ACCOUNTING_STATUSES)} className="text-xs text-gray-400 hover:text-gray-700">คืนค่าเริ่มต้น</button>
           <div className="flex-1" />
           {onCancel && <button onClick={onCancel} className="px-4 py-2 rounded-xl text-sm text-gray-600 hover:bg-gray-100">ยกเลิก</button>}
-          <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
+          <button onClick={save} disabled={saving} className="btn btn-primary">
             {saving ? 'กำลังบันทึก...' : 'บันทึก'}
           </button>
         </div>

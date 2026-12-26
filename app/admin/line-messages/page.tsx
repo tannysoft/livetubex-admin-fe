@@ -51,7 +51,7 @@ export default function LineMessagesPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">LINE Message Report</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">LINE Message Report</h1>
           <p className="text-gray-500 mt-1">ติดตามการใช้งาน LINE Messaging API</p>
         </div>
         <div className="w-48">
@@ -64,7 +64,7 @@ export default function LineMessagesPage() {
       </div>
 
       {/* Stats card */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <div className="card p-6">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
             <p className="text-sm text-gray-500 font-medium">{selectedLabel}</p>
@@ -120,12 +120,12 @@ export default function LineMessagesPage() {
             {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
           </div>
         ) : logs.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
+          <div className="card p-12 text-center">
             <CheckCircleIcon className="w-10 h-10 text-gray-300 mx-auto mb-3" />
             <p className="text-gray-400 text-sm">ยังไม่มีการส่ง LINE ในเดือนนี้</p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+          <div className="panel overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">

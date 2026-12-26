@@ -115,12 +115,12 @@ export default function VatReportPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">รายงานภาษีมูลค่าเพิ่ม (ภพ.30)</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายงานภาษีมูลค่าเพิ่ม (ภพ.30)</h1>
         <p className="text-gray-500 mt-1">สรุปภาษีขาย-ภาษีซื้อสำหรับยื่นแบบประจำเดือน</p>
       </div>
 
       {/* Period */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 items-center flex-wrap">
+      <div className="filter-bar gap-3 items-center flex-wrap">
         <span className="text-sm font-medium text-gray-700">งวด:</span>
         <div className="w-44"><FormListbox value={String(month)} onChange={(v) => setMonth(Number(v))} options={monthOptions} /></div>
         <div className="w-32"><FormListbox value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} /></div>
@@ -130,7 +130,7 @@ export default function VatReportPage() {
       </div>
 
       {/* Summary */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="bg-gray-50 px-5 py-3 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">สรุป งวด {periodLabel}</h2>
         </div>
@@ -184,7 +184,7 @@ export default function VatReportPage() {
       </div>
 
       {/* Sales (Output VAT) */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-green-50 rounded-xl">
@@ -255,7 +255,7 @@ export default function VatReportPage() {
       </div>
 
       {/* Purchases (Input VAT) */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-50 rounded-xl">

@@ -21,7 +21,7 @@ interface FohFeedsEditorProps {
   onBuildDiagram?: () => void
 }
 
-const inputCls = 'w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field py-2'
 
 /** สัญญาณที่ส่งให้ทีม Visual ที่ FOH — แถวละ 1 feed */
 export default function FohFeedsEditor({ value, onChange, mainFormat, onBuildDiagram }: FohFeedsEditorProps) {

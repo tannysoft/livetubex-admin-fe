@@ -28,7 +28,7 @@ export default function LineGroupsSection() {
   }
 
   return (
-    <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+    <section className="card p-6 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold text-gray-900 flex items-center gap-2">

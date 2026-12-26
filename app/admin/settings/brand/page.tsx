@@ -22,7 +22,7 @@ import { getStorageDownloadUrl, uploadBrandAsset } from '@/lib/firebase-storage'
 import { Skeleton } from '@/components/ui/Skeleton'
 
 const inputCls =
-  'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30'
+  'field py-2'
 
 const PRESET_COLORS = ['#f73727', '#2563eb', '#059669', '#7c3aed', '#db2777', '#ea580c', '#0891b2', '#111827']
 
@@ -127,7 +127,7 @@ export default function BrandSettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2">
           <SwatchIcon className="w-6 h-6 text-brand" />
           แบรนด์ / โลโก้
         </h1>
@@ -137,23 +137,23 @@ export default function BrandSettingsPage() {
       </div>
 
       {/* ── ตัวตน ───────────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <h2 className="font-semibold text-gray-900">ชื่อระบบ</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">ชื่อระบบ (ไทย)</label>
+            <label className="field-label">ชื่อระบบ (ไทย)</label>
             <input value={data.appName} onChange={(e) => update('appName', e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">ชื่อระบบ (อังกฤษ)</label>
+            <label className="field-label">ชื่อระบบ (อังกฤษ)</label>
             <input value={data.appNameEn} onChange={(e) => update('appNameEn', e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">คำอธิบายสั้น (ต่อท้ายชื่อในแท็บ)</label>
+            <label className="field-label">คำอธิบายสั้น (ต่อท้ายชื่อในแท็บ)</label>
             <input value={data.tagline} onChange={(e) => update('tagline', e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">placeholder อีเมลหน้า login</label>
+            <label className="field-label">placeholder อีเมลหน้า login</label>
             <input
               value={data.loginEmailPlaceholder}
               onChange={(e) => update('loginEmailPlaceholder', e.target.value)}
@@ -164,7 +164,7 @@ export default function BrandSettingsPage() {
       </section>
 
       {/* ── สี ──────────────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <h2 className="font-semibold text-gray-900">สีหลัก</h2>
         <p className="text-sm text-gray-500">
           เฉดอื่น (hover, พื้นหลังอ่อน, เงา) คำนวณจากสีนี้ให้อัตโนมัติ ไม่ต้องตั้งทีละค่า
@@ -199,7 +199,7 @@ export default function BrandSettingsPage() {
         {/* preview */}
         {colorValid && (
           <div className="flex items-center gap-3 pt-2" style={{ ['--brand' as string]: data.primaryColor }}>
-            <button type="button" className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark">
+            <button type="button" className="btn btn-primary">
               ปุ่มหลัก
             </button>
             <span className="px-3 py-1 bg-brand-soft text-brand text-sm font-medium rounded-xl">ป้ายอ่อน</span>
@@ -209,7 +209,7 @@ export default function BrandSettingsPage() {
       </section>
 
       {/* ── โลโก้ ───────────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-5">
+      <section className="card p-6 space-y-5">
         <div>
           <h2 className="font-semibold text-gray-900">โลโก้บนเว็บ (SVG)</h2>
           <p className="text-sm text-gray-500 mt-1">
@@ -262,7 +262,7 @@ export default function BrandSettingsPage() {
           <button
             type="button"
             onClick={() => svgInputRef.current?.click()}
-            className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-sm font-medium rounded-xl hover:bg-gray-50"
+            className="btn btn-line"
           >
             <ArrowUpTrayIcon className="w-4 h-4" />
             เลือกไฟล์ SVG
@@ -309,7 +309,7 @@ export default function BrandSettingsPage() {
               type="button"
               disabled={uploading === 'brand-logo'}
               onClick={() => pngInputRef.current?.click()}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-200 text-sm font-medium rounded-xl hover:bg-gray-50 disabled:opacity-60"
+              className="btn btn-line"
             >
               <ArrowUpTrayIcon className="w-4 h-4" />
               {uploading === 'brand-logo' ? 'กำลังอัพโหลด…' : 'อัพโหลดโลโก้ PDF'}
@@ -323,7 +323,7 @@ export default function BrandSettingsPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50"
+          className="btn btn-primary"
         >
           {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
           บันทึก

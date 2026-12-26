@@ -12,7 +12,7 @@ import {
   getAgentSettings, saveAgentSettings, type AgentSettings,
 } from '@/lib/equipment/agent-settings'
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 const MAX_PROMPT = 30000
 const MAX_RULES = 8000
 
@@ -100,12 +100,12 @@ export default function AgentSettingsPage() {
         </Link>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><SparklesIcon className="w-6 h-6 text-brand" /> ตั้งค่าผู้ช่วย AI</h1>
+            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2"><SparklesIcon className="w-6 h-6 text-brand" /> ตั้งค่าผู้ช่วย AI</h1>
             <p className="text-gray-500 mt-1">รุ่นที่ใช้, กฎการต่อสายของทีม และ system prompt ของผู้ช่วยจัดอุปกรณ์ + ร่างผังระบบ</p>
           </div>
           <div className="flex items-center gap-3">
             {saved && <span className="flex items-center gap-1 text-sm text-green-600"><CheckCircleIcon className="w-4 h-4" /> บันทึกแล้ว</span>}
-            <button onClick={save} disabled={saving || !dirty} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50">
+            <button onClick={save} disabled={saving || !dirty} className="btn btn-primary">
               {saving ? 'กำลังบันทึก...' : 'บันทึก'}
             </button>
           </div>
@@ -114,7 +114,7 @@ export default function AgentSettingsPage() {
       </div>
 
       {/* รุ่น */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <div>
           <h2 className="font-semibold text-gray-900">รุ่นเริ่มต้น</h2>
           <p className="text-xs text-gray-500 mt-0.5">ใช้ทุกครั้งที่เปิดผู้ช่วย — เปลี่ยนเฉพาะครั้งได้จาก dropdown ในหน้าต่างผู้ช่วย</p>
@@ -130,7 +130,7 @@ export default function AgentSettingsPage() {
       </section>
 
       {/* รุ่นต่อขั้น */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <div>
           <h2 className="font-semibold text-gray-900">รุ่นแยกตามขั้น (โหมดแบ่ง 2 ขั้น)</h2>
           <p className="text-xs text-gray-500 mt-0.5">
@@ -140,7 +140,7 @@ export default function AgentSettingsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {([['items', 'ขั้น 1 — จัดของ + วางผัง 3D'], ['wiring', 'ขั้น 2 — โยงผัง']] as const).map(([key, label]) => (
             <div key={key}>
-              <span className="block text-sm font-medium text-gray-700 mb-1">{label}</span>
+              <span className="field-label">{label}</span>
               <FormListbox
                 value={phaseModels[key]}
                 onChange={(v) => setPhaseModels((p) => ({ ...p, [key]: v }))}
@@ -157,7 +157,7 @@ export default function AgentSettingsPage() {
       </section>
 
       {/* ระดับความคิด */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <div>
           <h2 className="font-semibold text-gray-900">ระดับความคิดเริ่มต้น</h2>
           <p className="text-xs text-gray-500 mt-0.5">ยิ่งคิดละเอียดยิ่งช้า — ส่วนใหญ่ “สมดุล” พอ ใช้ “ละเอียด” เมื่อผลออกมาพลาด · Haiku 4.5 ไม่มีตัวเลือกนี้</p>
@@ -168,7 +168,7 @@ export default function AgentSettingsPage() {
       </section>
 
       {/* กฎของทีม */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="font-semibold text-gray-900">กฎการต่อสายของทีม</h2>
@@ -185,7 +185,7 @@ export default function AgentSettingsPage() {
       </section>
 
       {/* system prompt */}
-      <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="font-semibold text-gray-900 flex items-center gap-2">

@@ -65,6 +65,124 @@ body {
   }
 }
 
+/* ── ฟอร์มและการ์ด ───────────────────────────────────────────────────────────
+ * ช่องกรอกใช้ class เดียว .field ทั้งระบบ · ค่าตั้งต้น = พื้นขาวมีเส้นขอบ (LIFF/หน้าแชร์)
+ * แอดมิน (มี [data-admin]) = พื้นเทาอ่อนไม่มีเส้น · อยู่ใน .card = พื้นขาว
+ * ตั้งบน body เพราะหน้าต่าง (Modal) ถูกย้ายไปต่อท้าย body */
+:root {
+  --field-bg: #fff;
+  --field-border: #e5e7eb;
+  --field-size: 0.875rem;
+}
+body:has([data-admin]) {
+  --field-bg: #f3f4f6;
+  --field-border: transparent;
+}
+@media (max-width: 639px) {
+  body:has([data-admin]) { --field-size: 1rem; } /* < 16px แล้ว iPhone ซูมหน้าเองตอนแตะช่อง */
+}
+@layer components {
+  .field {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--field-border);
+    border-radius: 0.875rem;
+    background-color: var(--field-bg);
+    font-size: var(--field-size);
+    line-height: 1.5;
+    transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .field::placeholder { color: #8b919c; }
+  .field:hover:not(:disabled) { border-color: #d1d5db; }
+  .field:focus, .field[data-open] {
+    outline: none;
+    background-color: #fff;
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+  .field[data-invalid], .field[aria-invalid='true'] { border-color: #f87171; }
+  .field:disabled, .field[data-disabled] { cursor: not-allowed; opacity: 0.55; }
+  textarea.field { display: block; }
+  .field-sm {
+    min-height: 2.125rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.625rem;
+  }
+  .field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #374151;
+  }
+  .field-hint { margin-top: 0.375rem; font-size: 0.75rem; color: #6b7280; }
+  .field-error { margin-top: 0.375rem; font-size: 0.75rem; font-weight: 500; color: #dc2626; }
+  .req { color: var(--brand); }
+
+  /* การ์ด = แผ่นสีอ่อนไม่มีขอบไม่มีเงา ช่องกรอกข้างในเป็นขาว */
+  .card {
+    --field-bg: #fff;
+    --field-border: #e5e7eb;
+    border-radius: 1.25rem;
+    background-color: #f7f7f8;
+  }
+  /* รายการ/ตาราง = เส้นเข้มด้านบนแทนกล่อง */
+  .panel { border-top: 2px solid var(--color-ink); }
+  .filter-bar { display: flex; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid transparent;
+    border-radius: 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .btn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .btn-primary { background-color: var(--brand); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background-color: var(--color-brand-dark); }
+  .btn-quiet { background-color: #f3f4f6; color: #374151; }
+  .btn-quiet:hover:not(:disabled) { background-color: #e5e7eb; }
+  .btn-line { border-color: #d1d5db; background-color: #fff; color: #374151; }
+  .btn-line:hover:not(:disabled) { border-color: var(--color-ink); }
+
+  /* หมวดในฟอร์ม: จอกว้าง = ชื่อหมวดซ้าย ช่องกรอกขวา · ในหน้าต่างและมือถือ = เรียงลง */
+  .form-section {
+    display: grid;
+    gap: 1.25rem;
+    padding-block: 2rem;
+    border-top: 1px solid #e5e7eb;
+  }
+  .form-section:first-child { padding-top: 0; border-top: 0; }
+  .modal-body .form-section { padding-block: 1.5rem; }
+  .modal-body .form-section:first-child { padding-top: 0; }
+  @media (min-width: 1024px) {
+    .form-section { grid-template-columns: 15rem minmax(0, 46rem); gap: 3rem; }
+    .modal-body .form-section { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  }
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-block: 1rem;
+    border-top: 1px solid #e5e7eb;
+    background-color: #fff;
+  }
+  /* แถวปุ่มชิดขอบล่างหน้าต่าง — เอา padding ล่างออก ไม่งั้นช่องกรอกโผล่ใต้แถวปุ่ม */
+  .modal-body:has(.form-actions) { padding-bottom: 0 !important; }
+  .modal-body .form-actions { position: sticky; bottom: 0; z-index: 5; margin: 1.5rem -1.5rem 0; padding-inline: 1.5rem; }
+  .modal-body .form-section + .form-actions { margin-top: 0; }
+  @media (max-width: 639px) { .form-actions .btn-primary { flex: 1; } }
+  @media (min-width: 1024px) { .form-actions { position: sticky; bottom: 0; z-index: 5; } }
+}
+
 /* ผู้ช่วย AI กำลังทำงาน — แสงวิ่งผ่านข้อความ (สีแบรนด์) แบบ Claude */
 @keyframes text-shimmer {
   0%   { background-position: 100% 0; }
@@ -85,7 +203,7 @@ body {
 }
 
 /* react-day-picker — โทนสีแอดมิน (ตามแบรนด์) */
-.brand-day-picker {
+.rdp-root.brand-day-picker {
   --rdp-accent-color: var(--brand);
   --rdp-accent-background-color: color-mix(in srgb, var(--brand) 12%, #fff);
 }

@@ -453,14 +453,14 @@ function PlanEditor() {
             <button
               onClick={() => setShowShare(true)}
               title="ส่งลิงก์ + รหัสผ่านให้ทีมงานดูแผนบนมือถือ"
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 bg-white text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
+              className="btn btn-line"
             >
               <ShareIcon className="w-4 h-4" /> แชร์ทีมงาน
             </button>
             <button
               onClick={() => setShowSend(true)}
               title="ส่งแผน / ผังระบบ เข้ากลุ่ม LINE หรือรายคน — เปิดดูใน LINE ได้เลย"
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 bg-white text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors"
+              className="btn btn-line"
             >
               <PaperAirplaneIcon className="w-4 h-4" /> ส่ง LINE
             </button>
@@ -525,7 +525,7 @@ function PlanEditor() {
       />
 
       {/* ข้อมูลแผน — อ่านอย่างเดียว แก้ผ่าน modal (กันพิมพ์โดนโดยไม่ตั้งใจ) */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="card p-5">
         <div className="flex items-start justify-between gap-3">
           <dl className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-3 text-sm">
             <InfoField label="งาน">{plan.jobTitle || <span className="text-gray-400">ไม่ผูกกับงาน</span>}</InfoField>
@@ -551,7 +551,7 @@ function PlanEditor() {
           </dl>
           <button
             onClick={() => { setInfoKey((k) => k + 1); setShowInfo(true) }}
-            className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 text-sm font-medium text-gray-700 rounded-xl hover:bg-gray-50"
+            className="btn btn-line shrink-0 px-3.5"
           >
             <PencilSquareIcon className="w-4 h-4" /> แก้ไขข้อมูลแผน
           </button>
@@ -622,7 +622,7 @@ function PlanEditor() {
                 <input
                   value={activeDiagram.name}
                   onChange={(e) => updateDiagram({ ...activeDiagram, name: e.target.value })}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm w-40 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  className="field field-sm w-40"
                 />
                 <button onClick={() => setDeleteDiagram(activeDiagram)} title="ลบผังนี้" className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                   <TrashIcon className="w-4 h-4" />
@@ -653,7 +653,7 @@ function PlanEditor() {
                 <input
                   value={activeLayout.name}
                   onChange={(e) => updateLayout({ ...activeLayout, name: e.target.value })}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm w-40 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                  className="field field-sm w-40"
                 />
                 <button onClick={() => setDeleteLayout(activeLayout)} title="ลบผังนี้" className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                   <TrashIcon className="w-4 h-4" />
@@ -683,17 +683,17 @@ function PlanEditor() {
             </div>
           </div>
         )}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="panel">
           <div className="flex items-center justify-between gap-3 flex-wrap px-5 py-4 border-b border-gray-100">
             <div className="flex gap-4 text-sm text-gray-600">
               <span>จัดแล้ว <b className="text-gray-900">{packed}/{plan.items.length}</b></span>
               <span>เก็บกลับ <b className="text-gray-900">{returned}/{plan.items.length}</b></span>
             </div>
             <div className="flex gap-2">
-              <button onClick={addExternalItem} className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">
+              <button onClick={addExternalItem} className="btn btn-quiet px-3.5">
                 <PlusIcon className="w-4 h-4" /> ของเช่า (พิมพ์เอง)
               </button>
-              <button onClick={() => setShowPicker(true)} className="flex items-center gap-1.5 px-3.5 py-2 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors">
+              <button onClick={() => setShowPicker(true)} className="btn btn-primary px-3.5">
                 <PlusIcon className="w-4 h-4" /> เลือกอุปกรณ์ (บริษัท / เช่า / พาร์ทเนอร์)
               </button>
             </div>
@@ -754,7 +754,7 @@ function PlanEditor() {
               <LayoutEditor key={`${activeLayout.id}-${agentApplied}`} planId={plan.id} layout={activeLayout} onChange={updateLayout} planItems={plan.items} onRequestAdd={() => setShowPicker(true)} />
             </>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
+            <div className="card py-16 text-center">
               <p className="text-gray-400 text-sm">ยังไม่มีผังวาง 3D — กด “เพิ่มผังวาง” แล้วเลือกสถานที่ (เช่น Impact Arena) เพื่อเริ่มวางกล้อง</p>
             </div>
           )}
@@ -773,7 +773,7 @@ function PlanEditor() {
               />
             </>
           ) : (
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
+            <div className="card py-16 text-center">
               <p className="text-gray-400 text-sm">ยังไม่มีผังระบบ — ภาพ เสียง ส่งจอ FOH และ Intercom อยู่ในผังเดียวกัน</p>
               <button onClick={addDiagram} className="mt-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-sm font-medium border border-dashed border-gray-300 text-gray-600 hover:border-brand hover:text-brand transition-colors">
                 <PlusIcon className="w-4 h-4" /> เริ่มวาดผังระบบ

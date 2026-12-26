@@ -313,24 +313,24 @@ export default function SystemAgentPage() {
       <div className="flex-1 min-w-0 flex flex-col max-w-4xl">
         <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><SparklesIcon className="w-6 h-6 text-brand" /> ผู้ช่วย AI</h1>
+            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2"><SparklesIcon className="w-6 h-6 text-brand" /> ผู้ช่วย AI</h1>
             <p className="text-gray-500 mt-1 text-sm">สั่งงานทั้งระบบ — สร้าง/แก้งาน ปฏิทิน สถานะบัญชี สร้างแผน จัดอุปกรณ์ วาดผัง ส่ง LINE · การแก้ข้อมูลต้องกดอนุมัติก่อนทุกครั้ง</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <FormListbox value={model} onChange={setModel} options={AGENT_MODELS.map((m) => ({ value: m.id, label: m.label }))} buttonClassName="w-44 px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white" />
             <FormListbox value={effort} onChange={(v) => setEffort(v as AgentEffort)} options={[{ value: 'low', label: 'คิดเร็ว' }, { value: 'medium', label: 'คิดปานกลาง' }, { value: 'high', label: 'คิดละเอียด' }]} buttonClassName="w-32 px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white" />
-            <button onClick={() => setShowHistory((v) => !v)} className="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 bg-white hover:bg-gray-50">
+            <button onClick={() => setShowHistory((v) => !v)} className="btn btn-line lg:hidden">
               <ClockIcon className="w-4 h-4" /> ประวัติ
             </button>
-            <button onClick={newChat} disabled={running || feed.length === 0} className="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-600 bg-white hover:bg-gray-50 disabled:opacity-40">
+            <button onClick={newChat} disabled={running || feed.length === 0} className="btn btn-line lg:hidden">
               <ArrowPathIcon className="w-4 h-4" /> แชทใหม่
             </button>
           </div>
         </div>
 
-        {showHistory && <div className="lg:hidden mb-3 max-h-72 overflow-y-auto bg-white rounded-2xl border border-gray-100 shadow-sm p-2">{historyList}</div>}
+        {showHistory && <div className="card lg:hidden mb-3 max-h-72 overflow-y-auto p-2">{historyList}</div>}
 
-        <div className="flex-1 overflow-y-auto bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
+        <div className="card flex-1 overflow-y-auto p-4 space-y-3">
           {loadingChat && <p className="text-sm text-gray-400 text-center py-8">กำลังโหลดแชท…</p>}
           {!loadingChat && feed.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center gap-4 py-8">
@@ -358,7 +358,7 @@ export default function SystemAgentPage() {
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
               rows={2}
               placeholder="สั่งงาน เช่น สร้างงาน… / แก้วันงาน… / จัดอุปกรณ์ให้แผน…  (Enter ส่ง · Shift+Enter ขึ้นบรรทัด)"
-              className="flex-1 px-4 py-3 rounded-2xl border border-gray-200 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand bg-white"
+              className="field flex-1 rounded-2xl resize-none"
             />
             {running ? (
               <button type="button" onClick={stop} className="shrink-0 flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-gray-900 text-white text-sm font-medium">

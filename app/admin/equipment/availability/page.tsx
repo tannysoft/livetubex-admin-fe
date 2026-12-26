@@ -123,7 +123,7 @@ export default function EquipmentAvailabilityPage() {
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4 print:hidden">
+      <div className="card p-5 space-y-4 print:hidden">
         <div className="flex items-end gap-3 flex-wrap">
           <div className="w-44">
             <span className="block text-xs font-semibold text-gray-500 mb-1.5">ตั้งแต่วันที่</span>
@@ -134,9 +134,9 @@ export default function EquipmentAvailabilityPage() {
             <FormDatePicker value={end} onChange={(v) => v && setRange(start, v)} minDate={start} />
           </div>
           <div className="flex gap-1.5 flex-wrap">
-            <button onClick={() => setRange(today, today)} className="px-3 py-2 rounded-xl border border-gray-200 text-sm hover:bg-gray-50">วันนี้</button>
-            <button onClick={() => setRange(addDays(today, 1), addDays(today, 1))} className="px-3 py-2 rounded-xl border border-gray-200 text-sm hover:bg-gray-50">พรุ่งนี้</button>
-            <button onClick={() => setRange(today, addDays(today, 6))} className="px-3 py-2 rounded-xl border border-gray-200 text-sm hover:bg-gray-50">7 วันข้างหน้า</button>
+            <button onClick={() => setRange(today, today)} className="btn btn-line">วันนี้</button>
+            <button onClick={() => setRange(addDays(today, 1), addDays(today, 1))} className="btn btn-line">พรุ่งนี้</button>
+            <button onClick={() => setRange(today, addDays(today, 6))} className="btn btn-line">7 วันข้างหน้า</button>
           </div>
         </div>
         {upcoming.length > 0 && (
@@ -206,7 +206,7 @@ export default function EquipmentAvailabilityPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="ค้นหาชื่อ, รหัส, รุ่น, พาร์ทเนอร์"
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+                className="field pl-9 pr-3"
               />
             </div>
             <div className="w-60">
@@ -227,7 +227,7 @@ export default function EquipmentAvailabilityPage() {
             <FormCheckbox checked={onlyBooked} onChange={setOnlyBooked} label="เฉพาะที่ถูกจอง" />
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden print:border-0 print:shadow-none print:rounded-none print:overflow-visible">
+          <div className="overflow-hidden border-t-2 border-ink print:border-0 print:overflow-visible">
             {groups.length === 0 ? (
               <div className="py-16 text-center">
                 <CubeIcon className="w-10 h-10 text-gray-300 mx-auto" />
@@ -275,7 +275,7 @@ export default function EquipmentAvailabilityPage() {
 function Stat({ label, value, tone }: { label: string; value: number; tone?: 'amber' | 'red' }) {
   const color = tone === 'red' ? 'text-red-600' : tone === 'amber' ? 'text-amber-600' : 'text-gray-900'
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3 print:shadow-none print:border-gray-300 print:py-2">
+    <div className="card px-4 py-3 print:border print:border-gray-300 print:bg-white print:py-2">
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`text-2xl print:text-lg font-bold tabular-nums ${color}`}>{value}</p>
     </div>

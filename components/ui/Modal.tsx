@@ -48,17 +48,19 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className={`w-full ${sizeClasses[size]} bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] max-h-[90dvh]`}>
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
-                  <Dialog.Title className="text-lg font-semibold text-gray-900">{title}</Dialog.Title>
+              <Dialog.Panel className={`w-full ${sizeClasses[size]} bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col max-h-[90vh] max-h-[90dvh]`}>
+                <div className="flex items-center justify-between gap-4 px-6 pt-6 pb-4 shrink-0">
+                  <Dialog.Title className="min-w-0 text-xl font-bold text-gray-900 sm:text-2xl">{title}</Dialog.Title>
                   <button
+                    type="button"
+                    aria-label="ปิด"
                     onClick={onClose}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                    className="-mr-2 shrink-0 self-start rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors"
                   >
                     <XMarkIcon className="w-5 h-5" />
                   </button>
                 </div>
-                <div className="px-6 py-4 overflow-y-auto">{children}</div>
+                <div className="modal-body px-6 pt-1 pb-6 overflow-y-auto">{children}</div>
               </Dialog.Panel>
             </Transition.Child>
           </div>

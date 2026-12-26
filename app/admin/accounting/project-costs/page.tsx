@@ -138,7 +138,7 @@ export default function ProjectCostsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">สรุปต้นทุนต่อโปรเจกต์</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">สรุปต้นทุนต่อโปรเจกต์</h1>
         <p className="text-gray-500 mt-1">
           ต้นทุนแต่ละงาน — ค่าจ้างทีมงาน (จ่ายแล้ว) + ค่าใช้จ่ายอื่นที่ผูกกับงาน + ค่าเช่าอุปกรณ์/ค่าใช้จ่ายจากแผนจัดของ เทียบกับงบประมาณ
         </p>
@@ -167,7 +167,7 @@ export default function ProjectCostsPage() {
       )}
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-red-50 rounded-xl">
@@ -290,7 +290,7 @@ function StatCard({
 }) {
   const valueColor = color === 'brand' ? 'text-brand' : 'text-gray-900'
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+    <div className="card p-5">
       <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
         <Icon className="w-4 h-4" />
         {label}

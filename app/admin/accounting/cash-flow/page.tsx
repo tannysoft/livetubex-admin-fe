@@ -124,20 +124,20 @@ export default function CashFlowPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">งบกระแสเงินสด</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">งบกระแสเงินสด</h1>
           <p className="text-gray-500 mt-1">เงินสดเข้า-ออกจริงในงวด (cash basis) — สำหรับติดตามสภาพคล่อง</p>
         </div>
         <button
           onClick={handleExport}
           disabled={loading || (receipts.length === 0 && expenses.length === 0)}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-60"
+          className="btn btn-quiet"
         >
           <ArrowDownTrayIcon className="w-4 h-4" />
           ดาวน์โหลด CSV
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 items-center flex-wrap">
+      <div className="filter-bar gap-3 items-center flex-wrap">
         <span className="text-sm font-medium text-gray-700">งวด:</span>
         <div className="w-44"><FormListbox value={String(month)} onChange={(v) => setMonth(Number(v))} options={monthOptions} /></div>
         <div className="w-32"><FormListbox value={String(year)} onChange={(v) => setYear(Number(v))} options={yearOptions} /></div>
@@ -166,7 +166,7 @@ export default function CashFlowPage() {
           {loading ? <Skeleton className="h-7 w-32" /> : (
             <>
               <p className="text-2xl font-bold tabular-nums text-red-700">{formatCurrency(totals.cashOut)}</p>
-              <p className="text-xs text-red-600 mt-1">{expenses.length} รายการ paid — WHT ค้างนำส่ง {formatCurrency(totals.whtToRemit)}</p>
+              <p className="field-error">{expenses.length} รายการ paid — WHT ค้างนำส่ง {formatCurrency(totals.whtToRemit)}</p>
             </>
           )}
         </div>
@@ -197,7 +197,7 @@ export default function CashFlowPage() {
       </div>
 
       {/* Cash inflows */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <div className="p-2 bg-green-50 rounded-xl">
             <ArrowDownIcon className="w-5 h-5 text-green-600" />
@@ -257,7 +257,7 @@ export default function CashFlowPage() {
       </div>
 
       {/* Cash outflows */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-3">
           <div className="p-2 bg-red-50 rounded-xl">
             <ArrowUpIcon className="w-5 h-5 text-red-600" />

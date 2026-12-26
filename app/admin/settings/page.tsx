@@ -109,7 +109,7 @@ export default function SettingsPage() {
     <div className="space-y-6 max-w-2xl">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">ตั้งค่าระบบ</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ตั้งค่าระบบ</h1>
         <p className="text-gray-500 mt-1">กำหนดค่าการทำงานของระบบ</p>
       </div>
 
@@ -127,7 +127,7 @@ export default function SettingsPage() {
       )}
 
       {/* Card: Report Period */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-100">
           <div className="p-2 bg-red-50 rounded-xl">
             <CalendarDaysIcon className="w-5 h-5 text-brand" />
@@ -159,7 +159,7 @@ export default function SettingsPage() {
 
               {/* Dropdowns */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">เดือน / ปี</label>
+                <label className="field-label">เดือน / ปี</label>
                 <div className="flex items-center gap-3 flex-wrap">
                   <FormListbox
                     value={String(month)}
@@ -178,7 +178,7 @@ export default function SettingsPage() {
 
               {/* Billing cycle */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">รอบการจ่าย</label>
+                <label className="field-label">รอบการจ่าย</label>
                 <div className="flex gap-3">
                   {([
                     { value: 'mid' as BillingCycle, label: 'กลางเดือน', day: midDay },
@@ -215,7 +215,7 @@ export default function SettingsPage() {
                 <button
                   onClick={handleSave}
                   disabled={saving || !isDirty}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50"
+                  className="btn btn-primary"
                 >
                   {saving && (
                     <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

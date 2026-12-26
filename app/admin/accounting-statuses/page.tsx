@@ -31,10 +31,10 @@ export default function AccountingStatusesPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">สถานะทางบัญชี</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">สถานะทางบัญชี</h1>
         <p className="text-gray-500 mt-1">ชื่อและสีของสถานะบัญชีงาน — สีนี้ใช้เป็นสีแถบงานบนปฏิทินด้วย · แก้ชื่อแล้วงานที่ตั้งไว้ไม่หลุด</p>
       </div>
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="card p-5">
         {statuses === null ? (
           <Skeleton className="h-64 w-full rounded-xl" />
         ) : (

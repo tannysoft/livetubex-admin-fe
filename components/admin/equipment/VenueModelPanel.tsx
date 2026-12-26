@@ -190,7 +190,7 @@ function Num({ label, value, step, onChange }: { label: string; value: number; s
         step={step}
         value={Number.isFinite(value) ? value : ''}
         onChange={(e) => { const n = Number(e.target.value); if (e.target.value !== '' && Number.isFinite(n)) onChange(n) }}
-        className="w-full px-2 py-1.5 rounded-lg border border-gray-200 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+        className="field field-sm tabular-nums"
       />
     </div>
   )

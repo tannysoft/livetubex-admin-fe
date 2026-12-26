@@ -87,7 +87,7 @@ export default function EquipmentInventoryPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">สต็อกอุปกรณ์</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">สต็อกอุปกรณ์</h1>
           <p className="text-gray-500 mt-1">
             ของบริษัท {items.length - rentalCount - partnerCount} รายการ ({totalPieces.toLocaleString()} ชิ้น)
             {totalValue > 0 && <> มูลค่ารวม ~{formatCurrency(totalValue)}</>} · ของเช่า {rentalCount} · ของพาร์ทเนอร์ {partnerCount}
@@ -95,7 +95,7 @@ export default function EquipmentInventoryPage() {
         </div>
         <button
           onClick={() => setForm({ mode: 'create' })}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors"
+          className="btn btn-primary"
         >
           <PlusIcon className="w-4 h-4" /> เพิ่มอุปกรณ์
         </button>
@@ -115,7 +115,7 @@ export default function EquipmentInventoryPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหาชื่อ, รหัส, รุ่น, S/N, ที่เก็บ, ผู้ให้เช่า"
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            className="field pl-9 pr-3"
           />
         </div>
         <div className="w-56">
@@ -123,7 +123,7 @@ export default function EquipmentInventoryPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         {loading ? (
           <div className="p-5 space-y-3">
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-xl" />)}

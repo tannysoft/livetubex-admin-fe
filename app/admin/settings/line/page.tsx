@@ -23,7 +23,7 @@ import LineGroupsSection from '@/components/admin/LineGroupsSection'
 import { lineWebhookUrl } from '@/lib/line-groups'
 
 const inputCls =
-  'w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30'
+  'field py-2'
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
@@ -42,7 +42,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
               setTimeout(() => setCopied(false), 1500)
             })
           }}
-          className="flex items-center gap-1.5 px-3 py-2 border border-gray-200 text-sm rounded-xl hover:bg-gray-50 shrink-0"
+          className="btn btn-line shrink-0"
         >
           <ClipboardDocumentIcon className="w-4 h-4" />
           {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
@@ -113,14 +113,14 @@ export default function LineSettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">ตั้งค่า LINE</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ตั้งค่า LINE</h1>
         <p className="text-gray-500 mt-1 text-sm">
           เชื่อม LIFF app ของบริษัทเข้ากับระบบ — แก้แล้วมีผลทันที ไม่ต้อง build ใหม่
         </p>
       </div>
 
       {/* ── LIFF ID ─────────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <div>
           <h2 className="font-semibold text-gray-900">LIFF ID</h2>
           <p className="text-sm text-gray-500 mt-1">
@@ -164,7 +164,7 @@ export default function LineSettingsPage() {
       </section>
 
       {/* ── Login channel ID (ความปลอดภัย) ───────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <div>
           <h2 className="font-semibold text-gray-900 flex items-center gap-2">
             <ShieldCheckIcon className="w-5 h-5 text-brand" />
@@ -202,7 +202,7 @@ export default function LineSettingsPage() {
       </section>
 
       {/* ── ค่าที่ต้องไปตั้งใน LINE Console ─────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <div>
           <h2 className="font-semibold text-gray-900">ค่าที่ต้องไปตั้งใน LINE Console</h2>
           <p className="text-sm text-gray-500 mt-1">คัดลอกไปวางใน LINE Developers Console</p>
@@ -221,7 +221,7 @@ export default function LineSettingsPage() {
       <LineGroupsSection />
 
       {/* ── Messaging API token ─────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6">
+      <section className="card p-6">
         <h2 className="font-semibold text-gray-900 flex items-center gap-2">
           <LockClosedIcon className="w-5 h-5 text-gray-400" />
           Channel Access Token (Messaging API)
@@ -244,7 +244,7 @@ export default function LineSettingsPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50"
+          className="btn btn-primary"
         >
           {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
           บันทึก

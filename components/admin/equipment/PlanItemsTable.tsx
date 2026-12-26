@@ -392,7 +392,7 @@ export default function PlanItemsTable({ items, onChange, vendorOptions = [], lo
               onEnter={applyBulk}
               options={locations}
               placeholder="เช่น รถ OB"
-              className="w-full px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field field-sm"
             />
           </div>
           <button onClick={applyBulk} className="px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand-soft rounded-lg transition-colors">ใช้</button>

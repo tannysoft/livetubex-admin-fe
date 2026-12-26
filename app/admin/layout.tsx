@@ -6,7 +6,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <AuthProvider>
       <AuthGuard>
-        <div className="min-h-screen bg-white">
+        <div data-admin className="min-h-screen bg-white">
           <AdminSidebar />
           <main className="min-h-screen lg:ml-24 print:ml-0">
             {/* pb-24 บนมือถือ = เว้นที่ให้แถบเมนูล่าง */}

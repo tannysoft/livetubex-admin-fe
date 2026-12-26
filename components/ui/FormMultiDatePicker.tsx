@@ -34,9 +34,7 @@ export default function FormMultiDatePicker({ value, onChange, placeholder = 'เน
         type="button"
         id={id}
         className={[
-          'relative flex w-full items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-left text-sm shadow-sm transition-all',
-          'focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand',
-          'data-invalid:border-red-400 data-invalid:focus:ring-red-200',
+          'field relative flex items-center gap-2 text-left',
           value.length ? 'text-gray-900' : 'text-gray-500',
           buttonClassName,
         ].join(' ')}
@@ -50,7 +48,7 @@ export default function FormMultiDatePicker({ value, onChange, placeholder = 'เน
       <PopoverPanel
         anchor="bottom start"
         transition
-        className="z-[250] mt-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg outline-1 -outline-offset-1 outline-black/5 [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
+        className="z-[250] mt-1 rounded-2xl border border-gray-200 bg-white p-3 shadow-xl outline-1 -outline-offset-1 outline-black/5 [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
       >
         {({ close }) => (
           <div className="flex flex-col gap-2">

@@ -90,7 +90,7 @@ function ReceiptViewer() {
             ใบเสร็จ
           </Link>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold text-gray-900">{doc.docNumber}</h1>
+            <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">{doc.docNumber}</h1>
             <span className={`inline-block text-xs px-2.5 py-1 rounded-full font-medium ${
               doc.status === 'void' ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-700'
             }`}>
@@ -137,14 +137,14 @@ function ReceiptViewer() {
           <div className="flex-1 text-sm">
             <p className="font-semibold text-red-700">ใบเสร็จนี้ถูกยกเลิกแล้ว</p>
             {doc.voidReason && <p className="text-red-700 mt-1">เหตุผล: {doc.voidReason}</p>}
-            {doc.voidedAt && <p className="text-red-600 text-xs mt-1">ยกเลิกเมื่อ: {formatDateTime(doc.voidedAt)}</p>}
-            <p className="text-red-600 text-xs mt-1">ยอดได้ถูกหักจาก paidAmount ของใบแจ้งหนี้แล้ว</p>
+            {doc.voidedAt && <p className="field-error">ยกเลิกเมื่อ: {formatDateTime(doc.voidedAt)}</p>}
+            <p className="field-error">ยอดได้ถูกหักจาก paidAmount ของใบแจ้งหนี้แล้ว</p>
           </div>
         </div>
       )}
 
       {/* Main info */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-5">
+      <div className="card p-5 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <p className="text-xs text-gray-500 uppercase">ลูกค้า</p>
@@ -193,7 +193,7 @@ function ReceiptViewer() {
         </div>
 
         {/* Amount table */}
-        <div className="bg-gray-50 rounded-xl p-4">
+        <div className="bg-gray-50 rounded-2xl p-4">
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between">
               <dt className="text-gray-600">จำนวนที่รับ (gross)</dt>
@@ -234,12 +234,12 @@ function ReceiptViewer() {
             <p className="text-sm text-gray-500 mt-1">
               ยอดที่รับจะถูกหักออกจาก paidAmount ของใบแจ้งหนี้อัตโนมัติ
             </p>
-            <label className="block text-sm font-medium text-gray-700 mt-4 mb-1">เหตุผลในการยกเลิก *</label>
+            <label className="block text-sm font-medium text-gray-700 mt-4 mb-1">เหตุผลในการยกเลิก <span className="req">*</span></label>
             <textarea
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
               rows={3}
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+              className="field"
               placeholder="เช่น ลูกค้าโอนผิด, บันทึกผิดจำนวน"
             />
             <div className="flex justify-end gap-2 mt-5">

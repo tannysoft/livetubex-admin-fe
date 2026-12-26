@@ -72,7 +72,7 @@ function JobEditor() {
           {fromCalendar ? 'ปฏิทินงาน' : 'งานถ่ายทอดสด'}
         </Link>
         <div className="flex items-start justify-between gap-3 flex-wrap">
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">
           {editId ? `แก้ไขข้อมูลงาน${existing?.title ? ` — ${existing.title}` : ''}` : 'เพิ่มงานถ่ายทอดสดใหม่'}
         </h1>
         {editId && existing && (
@@ -82,7 +82,7 @@ function JobEditor() {
               <CheckBadgeIcon className="w-4 h-4" /> {existing.status === 'completed' ? 'แจ้งเบิกเงิน' : 'งานเสร็จสิ้น'}
             </button>
           )}
-          <button onClick={() => setSending(true)} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50">
+          <button onClick={() => setSending(true)} className="btn btn-line">
             <PaperAirplaneIcon className="w-4 h-4" /> ส่งให้ Freelancer
           </button>
           </div>
@@ -104,7 +104,7 @@ function JobEditor() {
           <Skeleton className="h-96 w-full rounded-2xl" />
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
+        <div className="border-t-2 border-ink pt-8">
           <JobForm
             // สถานะ/การแสดงใน LIFF ถูกเปลี่ยนจากปุ่ม "งานเสร็จสิ้น" → โหลดฟอร์มใหม่ ไม่งั้นกดบันทึกแล้วค่าเก่าทับ
             key={`${existing?.status ?? ''}-${existing?.showInLiff ?? ''}`}
@@ -130,7 +130,7 @@ function JobEditor() {
             <GoogleCalendarButton variant="button" job={created} addedAt={created.googleAddedAt} onChange={(at) => setCreated((c) => c && { ...c, googleAddedAt: at })} />
             <button
               onClick={() => router.push('/admin/jobs')}
-              className="w-full px-4 py-2.5 text-sm font-medium text-gray-600 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors"
+              className="btn btn-line w-full"
             >
               ไปหน้างานถ่ายทอดสด
             </button>

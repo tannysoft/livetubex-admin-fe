@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
 import SuggestInput from '@/components/ui/SuggestInput'
 import type { Equipment, EquipmentCategory, EquipmentStatus } from '@/lib/types'
@@ -22,7 +23,7 @@ interface EquipmentFormProps {
   isLoading: boolean
 }
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 
 const toLines = (ports?: string[]) => (ports ?? []).join('\n')
 const fromLines = (text: string) => text.split('\n').map((s) => s.trim()).filter(Boolean)
@@ -161,7 +162,8 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
           </Field>
         </div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="pt-2">
+      <FormSection title="ข้อมูลอุปกรณ์">
         <Field label="ชื่ออุปกรณ์ *" className="sm:col-span-2">
           <div ref={nameBoxRef} className="relative">
             <input
@@ -212,6 +214,8 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         <Field label="รุ่น">
           <input className={inputCls} value={model} onChange={(e) => setModel(e.target.value)} />
         </Field>
+      </FormSection>
+      <FormSection title="จำนวนและที่เก็บ">
         <Field label="Serial Number">
           <input className={inputCls} value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
         </Field>
@@ -225,6 +229,8 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
           <input className={inputCls} type="number" min={0} value={price} onChange={(e) => { setPrice(e.target.value); setPriceNote('') }} placeholder="0 = ไม่ระบุ" />
           {priceNote && <p className="mt-1 text-[11px] text-amber-600">{priceNote}</p>}
         </Field>
+      </FormSection>
+      <FormSection title="ช่องต่อสาย (Port)" hint="ใช้เป็นแม่แบบตอนวางลงผังระบบ แก้เฉพาะผังทีหลังได้">
         <Field label="Port ขาเข้า (บรรทัดละ 1 port)">
           <textarea className={`${inputCls}`} rows={4} value={inputs} onChange={(e) => setInputs(e.target.value)} />
         </Field>
@@ -234,20 +240,15 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
         <Field label="Port เข้า-ออกในตัวเดียว ⇄ (บรรทัดละ 1 port)" className="sm:col-span-2">
           <textarea className={`${inputCls}`} rows={2} value={ios} onChange={(e) => setIos(e.target.value)} placeholder="เช่น 12G-SDI 1, LAN 1 — port ที่รับและส่งได้ในช่องเดียว" />
         </Field>
-        <p className="sm:col-span-2 -mt-2 text-xs text-gray-400">Port ใช้เป็นแม่แบบตอนวางอุปกรณ์ลงผังระบบ — แก้เฉพาะผังทีหลังได้ · port เข้า-ออกโยงได้ทั้งสองทาง</p>
         <Field label="หมายเหตุ" className="sm:col-span-2">
           <textarea className={inputCls} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
+      </FormSection>
       </div>
 
       {error && <p className="text-xs text-red-500">{error}</p>}
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors">ยกเลิก</button>
-        <button type="submit" disabled={isLoading} className="px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60">
-          {isLoading ? 'กำลังบันทึก...' : 'บันทึก'}
-        </button>
-      </div>
+      <FormActions onCancel={onCancel} saving={isLoading} />
     </form>
   )
 }
@@ -255,7 +256,10 @@ export default function EquipmentForm({ defaultValues, locationOptions, vendorOp
 function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={className}>
-      <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
+      <label className="field-label">
+        {label.replace(/ \*$/, '')}
+        {label.endsWith(' *') && <span className="req"> *</span>}
+      </label>
       {children}
     </div>
   )

@@ -42,7 +42,7 @@ import Modal from '@/components/ui/Modal'
 import { Skeleton } from '@/components/ui/Skeleton'
 
 const inputCls =
-  'w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm shadow-sm transition-all focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30'
+  'field'
 
 const PROVIDERS = [
   { value: 'resend' as const, title: 'Resend', desc: 'บริการส่งเมล ต้อง verify domain — ตั้ง RESEND_API_KEY' },
@@ -155,7 +155,7 @@ export default function MailSettingsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2">
           <EnvelopeIcon className="w-6 h-6 text-brand" />
           ตั้งค่าอีเมล
         </h1>
@@ -165,7 +165,7 @@ export default function MailSettingsPage() {
       </div>
 
       {/* ── ช่องทางส่ง ──────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <h2 className="font-semibold text-gray-900">ช่องทางส่ง</h2>
 
         <RadioGroup
@@ -192,7 +192,7 @@ export default function MailSettingsPage() {
         {data.provider === 'smtp' && (
           <div className="grid sm:grid-cols-2 gap-4 pt-2">
             <Field>
-              <Label className="block text-sm font-medium text-gray-700 mb-1">SMTP host</Label>
+              <Label className="field-label">SMTP host</Label>
               <Input
                 value={data.smtp.host}
                 onChange={(e) => setData({ ...data, smtp: { ...data.smtp, host: e.target.value } })}
@@ -201,7 +201,7 @@ export default function MailSettingsPage() {
               />
             </Field>
             <Field>
-              <Label className="block text-sm font-medium text-gray-700 mb-1">Port</Label>
+              <Label className="field-label">Port</Label>
               <Input
                 type="number"
                 value={data.smtp.port}
@@ -218,7 +218,7 @@ export default function MailSettingsPage() {
               />
             </Field>
             <Field className="sm:col-span-2">
-              <Label className="block text-sm font-medium text-gray-700 mb-1">Username</Label>
+              <Label className="field-label">Username</Label>
               <Input
                 value={data.smtp.user}
                 onChange={(e) => setData({ ...data, smtp: { ...data.smtp, user: e.target.value } })}
@@ -242,11 +242,11 @@ export default function MailSettingsPage() {
       </section>
 
       {/* ── ผู้ส่ง / ผู้รับ ─────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-4">
+      <section className="card p-6 space-y-4">
         <h2 className="font-semibold text-gray-900">ผู้ส่งและผู้รับ</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">ชื่อผู้ส่ง</Label>
+            <Label className="field-label">ชื่อผู้ส่ง</Label>
             <Input
               value={data.fromName}
               onChange={(e) => setData({ ...data, fromName: e.target.value })}
@@ -255,7 +255,7 @@ export default function MailSettingsPage() {
             />
           </Field>
           <Field>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">อีเมลผู้ส่ง</Label>
+            <Label className="field-label">อีเมลผู้ส่ง</Label>
             <Input
               value={data.fromEmail}
               onChange={(e) => setData({ ...data, fromEmail: e.target.value })}
@@ -266,7 +266,7 @@ export default function MailSettingsPage() {
             <p className="text-xs text-gray-500 mt-1">โดเมนนี้ต้อง verify กับผู้ให้บริการแล้ว ไม่งั้นเมลจะตกหล่น</p>
           </Field>
           <Field>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">Reply-to (ถ้ามี)</Label>
+            <Label className="field-label">Reply-to (ถ้ามี)</Label>
             <Input
               value={data.replyTo}
               onChange={(e) => setData({ ...data, replyTo: e.target.value })}
@@ -275,7 +275,7 @@ export default function MailSettingsPage() {
             />
           </Field>
           <Field>
-            <Label className="block text-sm font-medium text-gray-700 mb-1">อีเมล admin ที่รับแจ้งเตือน</Label>
+            <Label className="field-label">อีเมล admin ที่รับแจ้งเตือน</Label>
             <Textarea
               value={data.adminRecipients.join('\n')}
               onChange={(e) => setData({ ...data, adminRecipients: e.target.value.split('\n').map((s) => s.trim()) })}
@@ -292,7 +292,7 @@ export default function MailSettingsPage() {
       </section>
 
       {/* ── ข้อความในอีเมล ─────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-3">
+      <section className="card p-6 space-y-3">
         <div>
           <h2 className="font-semibold text-gray-900">ข้อความในอีเมล</h2>
           <p className="text-sm text-gray-500 mt-1">
@@ -402,7 +402,7 @@ export default function MailSettingsPage() {
       </section>
 
       {/* ── ทดสอบ ──────────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-6 space-y-3">
+      <section className="card p-6 space-y-3">
         <h2 className="font-semibold text-gray-900">ส่งเมลทดสอบ</h2>
         <p className="text-sm text-gray-500">
           ส่งด้วยค่าที่<span className="font-medium text-gray-700">บันทึกไว้แล้ว</span> — แก้อะไรอยู่ให้กดบันทึกก่อน
@@ -426,7 +426,7 @@ export default function MailSettingsPage() {
             type="button"
             onClick={handleTest}
             disabled={testing}
-            className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 text-sm font-medium rounded-xl hover:bg-gray-50 disabled:opacity-60 transition-colors"
+            className="btn btn-line"
           >
             <PaperAirplaneIcon className="w-4 h-4" />
             {testing ? 'กำลังส่ง…' : 'ส่งทดสอบ'}
@@ -439,7 +439,7 @@ export default function MailSettingsPage() {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-50"
+          className="btn btn-primary"
         >
           {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
           บันทึก

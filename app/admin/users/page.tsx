@@ -121,14 +121,14 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">จัดการผู้ใช้</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">จัดการผู้ใช้</h1>
           <p className="text-gray-500 mt-1">
             ผู้ใช้แอดมิน {stats.total} คน · ใช้งานอยู่ {stats.active}
           </p>
         </div>
         <button
           onClick={() => setAddOpen(true)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors"
+          className="btn btn-primary"
         >
           <PlusIcon className="w-4 h-4" />
           เพิ่มผู้ใช้
@@ -145,7 +145,7 @@ export default function UsersPage() {
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         {loading ? (
           <div className="p-5 space-y-3">
             {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-md" />)}
@@ -280,8 +280,8 @@ export default function UsersPage() {
   )
 }
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
-const labelCls = 'block text-sm font-medium text-gray-700 mb-1'
+const inputCls = 'field'
+const labelCls = 'field-label'
 
 function AddUserModal({ isOpen, onClose, onCreated, onError }: {
   isOpen: boolean
@@ -319,7 +319,7 @@ function AddUserModal({ isOpen, onClose, onCreated, onError }: {
     <Modal isOpen={isOpen} onClose={onClose} title="เพิ่มผู้ใช้แอดมิน" size="md">
       <div className="space-y-4">
         <div>
-          <label className={labelCls}>อีเมล *</label>
+          <label className={labelCls}>อีเมล <span className="req">*</span></label>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="user@example.com" autoComplete="off" />
         </div>
         <div>
@@ -331,16 +331,16 @@ function AddUserModal({ isOpen, onClose, onCreated, onError }: {
           <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="ตั้งรหัสผ่านให้ผู้ใช้" autoComplete="new-password" />
         </div>
         <div>
-          <label className={labelCls}>Role *</label>
+          <label className={labelCls}>Role <span className="req">*</span></label>
           <FormListbox value={role} onChange={(v) => setRole(v as AdminRole)} options={roleOptions} buttonClassName={inputCls} />
           <p className="text-xs text-gray-400 mt-1">{ROLE_DESCRIPTIONS[role]}</p>
         </div>
 
         {error && <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{error}</div>}
 
-        <div className="flex justify-end gap-3 pt-2">
-          <button onClick={onClose} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200">ยกเลิก</button>
-          <button onClick={submit} disabled={saving} className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark disabled:opacity-60 flex items-center gap-2">
+        <div className="form-actions">
+          <button onClick={onClose} className="btn btn-quiet">ยกเลิก</button>
+          <button onClick={submit} disabled={saving} className="btn btn-primary">
             {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             เพิ่มผู้ใช้
           </button>
@@ -385,9 +385,9 @@ function ResetPasswordModal({ target, onClose, onDone, onError }: {
           <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="รหัสผ่านใหม่" autoComplete="new-password" />
         </div>
         {error && <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700">{error}</div>}
-        <div className="flex justify-end gap-3 pt-2">
-          <button onClick={onClose} className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200">ยกเลิก</button>
-          <button onClick={submit} disabled={saving} className="px-6 py-2.5 text-sm font-medium text-white bg-brand rounded-xl hover:bg-brand-dark disabled:opacity-60 flex items-center gap-2">
+        <div className="form-actions">
+          <button onClick={onClose} className="btn btn-quiet">ยกเลิก</button>
+          <button onClick={submit} disabled={saving} className="btn btn-primary">
             {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
             บันทึก
           </button>

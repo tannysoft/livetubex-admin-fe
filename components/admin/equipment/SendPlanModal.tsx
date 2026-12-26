@@ -179,7 +179,7 @@ export default function SendPlanModal({ plan, onClose, onOpenShare, flush }: {
               <div className="mt-2 space-y-2">
                 <label className="relative block">
                   <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ, ชื่อเล่น, ชื่อ LINE, เบอร์โทร" className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
+                  <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ, ชื่อเล่น, ชื่อ LINE, เบอร์โทร" className="field pl-9 pr-3 py-2" />
                 </label>
                 <ul className="max-h-[32vh] overflow-y-auto divide-y divide-gray-50 border border-gray-100 rounded-xl">
                   {people.length === 0 && <li className="px-4 py-6 text-center text-sm text-gray-400">ไม่พบ freelancer</li>}
@@ -239,7 +239,7 @@ export default function SendPlanModal({ plan, onClose, onOpenShare, flush }: {
           </div>
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">ข้อความเพิ่มเติม (ไม่บังคับ)</label>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={3} placeholder="เช่น ตรวจรายการก่อนโหลดของขึ้นรถ 05:00" className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand" />
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={3} placeholder="เช่น ตรวจรายการก่อนโหลดของขึ้นรถ 05:00" className="field py-2" />
           </div>
           <p className="text-[11px] text-gray-400">ไม่ส่งต้นทุน/ค่าเช่า · คนที่ยังไม่ลงทะเบียน Freelancer ต้องใส่รหัสแชร์ · ส่งเข้ากลุ่มใช้โควตา LINE ตามจำนวนสมาชิกกลุ่ม</p>
         </div>
@@ -257,7 +257,7 @@ export default function SendPlanModal({ plan, onClose, onOpenShare, flush }: {
 
       <div className="mt-4 flex items-center justify-end gap-2">
         <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm text-gray-600 hover:bg-gray-100">{result ? 'ปิด' : 'ยกเลิก'}</button>
-        <button onClick={send} disabled={total === 0 || sending || shared === false} className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
+        <button onClick={send} disabled={total === 0 || sending || shared === false} className="btn btn-primary">
           <PaperAirplaneIcon className="w-4 h-4" />
           {sending ? 'กำลังส่ง…' : `ส่งทาง LINE${total ? ` (${[pickedGroups.size ? `${pickedGroups.size} กลุ่ม` : '', pickedPeople.size ? `${pickedPeople.size} คน` : ''].filter(Boolean).join(' + ')})` : ''}`}
         </button>

@@ -193,7 +193,7 @@ function JobsContent() {
         <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">งานถ่ายทอดสด</h1>
         <Link
           href="/admin/jobs/new"
-          className="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+          className="btn btn-primary shrink-0"
         >
           <PlusIcon className="h-4 w-4" /> เพิ่มงาน
         </Link>
@@ -219,7 +219,7 @@ function JobsContent() {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="ค้นหางาน"
             placeholder="ค้นหาชื่องาน สถานที่ ลูกค้า เลขเอกสาร"
-            className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+            className="field pl-9 pr-3"
           />
         </div>
         <FormListbox

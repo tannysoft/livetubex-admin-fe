@@ -182,7 +182,7 @@ export default function AdminEarningsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">รายได้ Freelancer รายเดือน</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายได้ Freelancer รายเดือน</h1>
           <p className="text-gray-500 mt-1 text-sm">
             สรุปเฉพาะรายการที่จ่ายแล้ว เข้าเดือนตามวันที่โอนจริง (paidAt)
           </p>
@@ -190,7 +190,7 @@ export default function AdminEarningsPage() {
         <button
           onClick={handleExportCsv}
           disabled={visibleRows.length === 0}
-          className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors disabled:opacity-50"
+          className="btn btn-line"
         >
           <ArrowDownTrayIcon className="w-4 h-4" />
           Export CSV
@@ -228,7 +228,7 @@ export default function AdminEarningsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหาชื่อ freelancer"
-            className="w-56 pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            className="field w-56 pl-9 pr-3"
           />
         </div>
 
@@ -246,7 +246,7 @@ export default function AdminEarningsPage() {
             { label: 'สุทธิหลังหักภาษี', value: footerTotal.net, cls: 'text-green-600' },
             { label: 'ยอดโอนจริง (รวมค่าใช้จ่าย)', value: footerTotal.payout, cls: 'text-blue-600' },
           ].map((card) => (
-            <div key={card.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3.5">
+            <div key={card.label} className="card px-4 py-3.5">
               <p className="text-xs text-gray-500">{card.label}</p>
               <p className={`text-lg font-bold mt-1 ${card.cls}`}>{formatCurrency(card.value)}</p>
             </div>
@@ -256,20 +256,20 @@ export default function AdminEarningsPage() {
 
       {/* Table */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+        <div className="card p-5 space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-9 w-full rounded-lg" />
           ))}
         </div>
       ) : visibleRows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-16 text-center">
+        <div className="card py-16 text-center">
           <ChartBarSquareIcon className="w-10 h-10 text-gray-300 mx-auto" />
           <p className="text-gray-400 text-sm mt-3">
             {rows.length === 0 ? `ยังไม่มีรายการที่จ่ายแล้วในปี ${thaiYear(year)}` : 'ไม่พบ freelancer ที่ค้นหา'}
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="panel">
           <div className="overflow-x-auto">
             <div className="min-w-[1100px]">
               {/* Column headers */}

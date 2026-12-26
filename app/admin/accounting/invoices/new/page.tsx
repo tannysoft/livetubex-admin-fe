@@ -193,7 +193,7 @@ function InvoiceEditor() {
         </Link>
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">
               {editId ? `แก้ไขใบแจ้งหนี้${existing?.docNumber ? ` — ${existing.docNumber}` : ''}` : 'สร้างใบแจ้งหนี้'}
             </h1>
             {existing?.quotationId && (
@@ -232,13 +232,13 @@ function InvoiceEditor() {
 
       {/* Action panel (only when editing existing invoice) */}
       {existing && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+        <div className="card p-5 space-y-4">
           <div className="grid grid-cols-3 gap-3">
-            <div className="bg-gray-50 rounded-xl p-3 text-center">
+            <div className="bg-gray-50 rounded-2xl p-3 text-center">
               <p className="text-xs text-gray-500">ยอดรวมใบแจ้งหนี้</p>
               <p className="text-sm font-semibold tabular-nums mt-0.5">{formatCurrency(existing.grandTotal)}</p>
             </div>
-            <div className="bg-gray-50 rounded-xl p-3 text-center">
+            <div className="bg-gray-50 rounded-2xl p-3 text-center">
               <p className="text-xs text-gray-500">ชำระแล้ว</p>
               <p className="text-sm font-semibold tabular-nums mt-0.5 text-green-700">{formatCurrency(existing.paidAmount ?? 0)}</p>
             </div>

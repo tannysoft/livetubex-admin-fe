@@ -17,7 +17,7 @@ interface SharePlanModalProps {
   flush: () => Promise<void>
 }
 
-const inputCls = 'w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand'
+const inputCls = 'field'
 
 /**
  * แชร์แผนให้ทีมงานดูบนมือถือ: ลิงก์ + รหัสผ่าน (ไม่ต้อง login)
@@ -102,10 +102,10 @@ export default function SharePlanModal({ isOpen, onClose, planId, flush }: Share
         {status === null && (
           <form onSubmit={(e) => { e.preventDefault(); void run({ password, enabled: true }, 'สร้างลิงก์แล้ว — ส่งลิงก์และรหัสผ่านให้ทีมงาน') }} className="space-y-3">
             <label className="block">
-              <span className="block text-sm font-medium text-gray-700 mb-1">ตั้งรหัสผ่าน</span>
+              <span className="field-label">ตั้งรหัสผ่าน</span>
               <input value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="อย่างน้อย 4 ตัวอักษร" autoComplete="new-password" />
             </label>
-            <button type="submit" disabled={busy || !password} className="w-full py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark disabled:opacity-50">
+            <button type="submit" disabled={busy || !password} className="btn btn-primary w-full">
               {busy ? 'กำลังสร้าง…' : 'สร้างลิงก์แชร์'}
             </button>
           </form>
@@ -124,13 +124,13 @@ export default function SharePlanModal({ isOpen, onClose, planId, flush }: Share
             </div>
 
             <div className={status.enabled ? '' : 'opacity-50'}>
-              <span className="block text-sm font-medium text-gray-700 mb-1">ลิงก์</span>
+              <span className="field-label">ลิงก์</span>
               <div className="flex gap-2">
                 <div className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm">
                   <LinkIcon className="w-4 h-4 text-gray-400 shrink-0" />
                   <span className="truncate select-all">{url}</span>
                 </div>
-                <button onClick={() => void copy()} className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-medium hover:bg-gray-50">
+                <button onClick={() => void copy()} className="btn btn-line shrink-0">
                   {copied ? <CheckIcon className="w-4 h-4 text-green-600" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
                   {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
                 </button>
@@ -146,13 +146,13 @@ export default function SharePlanModal({ isOpen, onClose, planId, flush }: Share
 
             {lineUrl && (
               <div className={status.enabled ? '' : 'opacity-50'}>
-                <span className="block text-sm font-medium text-gray-700 mb-1">ลิงก์เปิดใน LINE <span className="font-normal text-gray-400">— Freelancer ที่ลงทะเบียนแล้วไม่ต้องใส่รหัส</span></span>
+                <span className="field-label">ลิงก์เปิดใน LINE <span className="font-normal text-gray-400">— Freelancer ที่ลงทะเบียนแล้วไม่ต้องใส่รหัส</span></span>
                 <div className="flex gap-2">
                   <div className="flex-1 min-w-0 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm">
                     <LinkIcon className="w-4 h-4 text-gray-400 shrink-0" />
                     <span className="truncate select-all">{lineUrl}</span>
                   </div>
-                  <button onClick={() => void copy(lineUrl, setLineCopied)} className="shrink-0 flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-medium hover:bg-gray-50">
+                  <button onClick={() => void copy(lineUrl, setLineCopied)} className="btn btn-line shrink-0">
                     {lineCopied ? <CheckIcon className="w-4 h-4 text-green-600" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
                     {lineCopied ? 'คัดลอกแล้ว' : 'คัดลอก'}
                   </button>
@@ -162,7 +162,7 @@ export default function SharePlanModal({ isOpen, onClose, planId, flush }: Share
             )}
 
             <form onSubmit={(e) => { e.preventDefault(); void run({ password }, 'เปลี่ยนรหัสผ่านแล้ว — คนที่เปิดอยู่ต้องใส่รหัสใหม่ตอนโหลดใหม่') }} className="space-y-1.5">
-              <span className="block text-sm font-medium text-gray-700">เปลี่ยนรหัสผ่าน</span>
+              <span className="field-label">เปลี่ยนรหัสผ่าน</span>
               <div className="flex gap-2">
                 <input value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder="รหัสใหม่ อย่างน้อย 4 ตัวอักษร" autoComplete="new-password" />
                 <button type="submit" disabled={busy || !password} className="shrink-0 px-4 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-xl hover:bg-gray-800 disabled:opacity-50">บันทึก</button>

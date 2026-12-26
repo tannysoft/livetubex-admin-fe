@@ -39,9 +39,9 @@ export default function FreelancerSelect({ freelancers, value, onChange, placeho
       onClose={() => setQuery('')}
     >
       <div className="relative">
-        <div className="relative flex items-center rounded-xl border border-gray-200 bg-white shadow-sm transition-all focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/30">
+        <div className="relative">
           <ComboboxInput
-            className="w-full px-3 py-2.5 pr-10 rounded-xl text-sm bg-transparent focus:outline-none placeholder:text-gray-400"
+            className="field pr-10"
             displayValue={(f: Freelancer | null) => (f ? labelOf(f) : '')}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={placeholder}
@@ -54,7 +54,7 @@ export default function FreelancerSelect({ freelancers, value, onChange, placeho
         <ComboboxOptions
           transition
           anchor="bottom start"
-          className="z-[200] max-h-72 w-[var(--input-width)] overflow-auto rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
+          className="z-[200] max-h-72 w-[var(--input-width)] overflow-auto rounded-2xl border border-gray-200 bg-white py-1 text-sm shadow-lg [--anchor-gap:4px] origin-top transition duration-150 ease-out data-closed:scale-95 data-closed:opacity-0"
         >
           {filtered.length === 0 ? (
             <div className="px-3 py-4 text-center text-gray-400 text-xs">ไม่พบชื่อ &quot;{query.trim()}&quot;</div>

@@ -90,12 +90,12 @@ export default function PositionsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">จัดการตำแหน่ง</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">จัดการตำแหน่ง</h1>
         <p className="text-gray-500 mt-1">{positions.length} ตำแหน่งทั้งหมด</p>
       </div>
 
       {/* Add new */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="card p-5">
         <h2 className="text-sm font-semibold text-gray-700 mb-3">เพิ่มตำแหน่งใหม่</h2>
         <div className="flex gap-3">
           <input
@@ -104,12 +104,12 @@ export default function PositionsPage() {
             onChange={(e) => { setNewName(e.target.value); setError('') }}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
             placeholder="เช่น ช่างภาพ, พิธีกร, ผู้ช่วยผู้กำกับ"
-            className="flex-1 px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            className="field flex-1"
           />
           <button
             onClick={handleAdd}
             disabled={adding}
-            className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60"
+            className="btn btn-primary"
           >
             <PlusIcon className="w-4 h-4" />
             {adding ? 'กำลังเพิ่ม...' : 'เพิ่ม'}
@@ -119,7 +119,7 @@ export default function PositionsPage() {
       </div>
 
       {/* List */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         {loading ? (
             <ul className="divide-y divide-gray-50">
             {Array.from({ length: 4 }).map((_, i) => (

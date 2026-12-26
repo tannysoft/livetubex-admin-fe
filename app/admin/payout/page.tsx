@@ -147,22 +147,22 @@ export default function PayoutPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">เตรียมจ่ายเงิน</h1>
+        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">เตรียมจ่ายเงิน</h1>
         <p className="text-gray-500 mt-1">รายการที่อนุมัติแล้วและรอโอนเงิน</p>
       </div>
 
       {!loading && groups.length > 0 && (
-        <div className="bg-brand/5 border border-brand/20 rounded-2xl px-5 py-4 flex flex-wrap gap-6 items-center">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5 rounded-3xl bg-ink px-6 py-6 text-white">
           <div>
-            <p className="text-xs text-gray-500">รายการรอโอน</p>
-            <p className="text-xl font-bold text-gray-900 mt-0.5">
-              {selectedCount} รายการ · {selectedPeople} คน
-            </p>
-            {selectedCount < allCount && <p className="text-xs text-gray-400 mt-0.5">เลือกไว้ {selectedCount} จาก {allCount} รายการ</p>}
+            <p className="text-sm text-white/70">ยอดโอนรวม</p>
+            <p className="mt-1 text-4xl font-bold leading-none tabular-nums sm:text-5xl">{formatCurrency(grandTotal)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">ยอดโอนรวม</p>
-            <p className="text-xl font-bold text-brand mt-0.5">{formatCurrency(grandTotal)}</p>
+            <p className="text-sm text-white/70">รายการรอโอน</p>
+            <p className="mt-0.5 text-xl font-bold">
+              {selectedCount} รายการ · {selectedPeople} คน
+            </p>
+            {selectedCount < allCount && <p className="text-xs text-white/60 mt-0.5">เลือกไว้ {selectedCount} จาก {allCount} รายการ</p>}
           </div>
         </div>
       )}
@@ -172,7 +172,7 @@ export default function PayoutPage() {
           {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
         </div>
       ) : groups.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
+        <div className="card p-16 text-center">
           <CheckCircleIcon className="w-12 h-12 text-green-400 mx-auto mb-3" />
           <p className="text-gray-500 font-medium">ไม่มีรายการรอโอนเงิน</p>
           <p className="text-sm text-gray-400 mt-1">ทุกรายการที่อนุมัติแล้วได้รับการโอนเงินแล้ว</p>
@@ -185,26 +185,26 @@ export default function PayoutPage() {
             const totalNet = chosen.reduce((s, p) => s + netOf(p), 0)
             const partial = chosen.length < pmts.length
             return (
-            <div key={freelancer.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100">
+            <div key={freelancer.id} className="card overflow-hidden">
+              <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-brand font-bold text-sm">{freelancer.name.slice(0, 1)}</span>
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink">
+                    <span className="text-base font-bold text-white">{(freelancer.nickname || freelancer.firstName || freelancer.name).slice(0, 1)}</span>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900">{freelancer.name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{freelancer.bankName} · {freelancer.bankAccount}</p>
+                    <p className="text-lg font-bold leading-snug text-gray-900">{freelancer.name}</p>
+                    <p className="text-sm tabular-nums text-gray-500">{freelancer.bankName} · {freelancer.bankAccount}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="text-xs text-gray-400 whitespace-nowrap">{partial ? `โอนรอบนี้ ${chosen.length}/${pmts.length}` : 'ยอดโอนรวม'}</p>
-                    <p className="text-lg font-bold text-brand tabular-nums whitespace-nowrap">{formatCurrency(totalNet)}</p>
+                <div className="flex items-center justify-between gap-5">
+                  <div className="sm:text-right">
+                    <p className="text-xs text-gray-500 whitespace-nowrap">{partial ? `โอนรอบนี้ ${chosen.length}/${pmts.length}` : 'ยอดโอนรวม'}</p>
+                    <p className="whitespace-nowrap text-2xl font-bold leading-tight tabular-nums text-gray-900">{formatCurrency(totalNet)}</p>
                   </div>
                   <button
                     onClick={() => openConfirm({ freelancer, payments: pmts, totalNet: allNet })}
                     disabled={chosen.length === 0}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white text-sm font-medium rounded-xl transition-colors whitespace-nowrap disabled:opacity-40 disabled:hover:bg-green-500"
+                    className="btn btn-primary shrink-0"
                   >
                     <BanknotesIcon className="w-4 h-4" />
                     {partial ? `โอนแล้ว (${chosen.length})` : 'โอนแล้ว'}
@@ -213,7 +213,7 @@ export default function PayoutPage() {
               </div>
 
               {split && (
-                <div className="px-5 py-2 bg-gray-50/60 border-b border-gray-100 flex items-center justify-between gap-3">
+                <div className="px-5 pb-3 flex items-center justify-between gap-3">
                   <FormCheckbox
                     size="sm"
                     align="center"
@@ -223,7 +223,7 @@ export default function PayoutPage() {
                   />
                 </div>
               )}
-              <div className="divide-y divide-gray-50">
+              <div className="mx-2 mb-2 divide-y divide-gray-100 rounded-2xl bg-white">
                 {pmts.map((p) => {
                   const job = p.jobId ? jobsMap.get(p.jobId) : undefined
                   const { tax, net } = paymentTax(p)
@@ -232,7 +232,7 @@ export default function PayoutPage() {
                     <div
                       key={p.id}
                       onClick={split ? () => toggleSkip(p.id) : undefined}
-                      className={`px-5 py-3 grid ${split ? 'grid-cols-[auto_1fr_auto] cursor-pointer hover:bg-gray-50/60' : 'grid-cols-[1fr_auto]'} gap-4 items-start ${split && skipped.has(p.id) ? 'opacity-50' : ''}`}
+                      className={`px-4 py-3.5 grid ${split ? 'grid-cols-[auto_1fr_auto] cursor-pointer hover:bg-gray-50/80' : 'grid-cols-[1fr_auto]'} gap-4 items-start ${split && skipped.has(p.id) ? 'opacity-50' : ''}`}
                     >
                       {split && (
                         <span onClick={(e) => e.stopPropagation()} className="pt-0.5">
@@ -243,7 +243,7 @@ export default function PayoutPage() {
                         <p className="text-sm font-medium text-gray-800">{job?.title ?? '-'}</p>
                         <div className="flex flex-wrap gap-x-3 mt-0.5">
                           {p.position && (
-                            <span className="text-xs text-brand bg-brand-soft px-1.5 py-0.5 rounded-md font-medium">{p.position}</span>
+                            <span className="text-xs font-medium text-gray-700">{p.position}</span>
                           )}
                           {p.workDates && p.workDates.length > 0 && (
                             <span className="text-xs text-gray-400">{p.workDates.map((d) => formatDate(d)).join(', ')}</span>
@@ -251,13 +251,13 @@ export default function PayoutPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-sm font-semibold text-gray-900">{formatCurrency(p.amount)}</p>
+                        <p className="text-sm font-semibold tabular-nums text-gray-900">{formatCurrency(p.amount)}</p>
                         {p.expenseAmount && (
-                          <p className="text-xs text-orange-500 font-medium">+{formatCurrency(p.expenseAmount)} ค่าใช้จ่าย</p>
+                          <p className="text-xs text-gray-600">+{formatCurrency(p.expenseAmount)} ค่าใช้จ่าย</p>
                         )}
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs tabular-nums text-gray-500">
                           ภาษี {formatCurrency(tax)} · โอน{' '}
-                          <span className="text-brand font-medium">{formatCurrency(transferTotal)}</span>
+                          <span className="font-medium text-gray-900">{formatCurrency(transferTotal)}</span>
                         </p>
                       </div>
                     </div>
@@ -266,7 +266,7 @@ export default function PayoutPage() {
               </div>
 
               {pmts.length > 1 && (
-                <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex justify-end">
+                <div className="flex justify-end px-6 pb-4 pt-1">
                   <p className="text-sm text-gray-500 whitespace-nowrap">
                     {partial ? 'โอนรอบนี้ ' : 'รวมโอน '}<span className="font-bold text-gray-900 tabular-nums">{formatCurrency(totalNet)}</span>
                     {/* ยอดคงค้างอยู่บรรทัดเดียวกับยอดรวมด้านล่าง ไม่ให้หัวการ์ดสูงขึ้น */}
@@ -290,22 +290,22 @@ export default function PayoutPage() {
         {confirmGroup && (
           <div className="space-y-4">
             {/* Summary */}
-            <div className="bg-gray-50 rounded-xl p-4 space-y-1.5 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-500">Freelancer</span>
+            <div className="rounded-2xl bg-ink p-5 space-y-2 text-sm text-white">
+              <div className="flex justify-between gap-4">
+                <span className="shrink-0 text-white/70">Freelancer</span>
                 <span className="font-medium">{confirmGroup.freelancer.name}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">บัญชี</span>
-                <span className="font-medium text-xs">{confirmGroup.freelancer.bankName} {confirmGroup.freelancer.bankAccount}</span>
+              <div className="flex justify-between gap-4">
+                <span className="shrink-0 text-white/70">บัญชี</span>
+                <span className="text-right font-medium tabular-nums">{confirmGroup.freelancer.bankName} {confirmGroup.freelancer.bankAccount}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">จำนวนรายการ</span>
+              <div className="flex justify-between gap-4">
+                <span className="shrink-0 text-white/70">จำนวนรายการ</span>
                 <span className="font-medium">{confirmGroup.payments.length} รายการ</span>
               </div>
-              <div className="flex justify-between pt-1 border-t border-gray-200 mt-1">
-                <span className="text-gray-500">ยอดโอนรวม</span>
-                <span className="font-bold text-brand">{formatCurrency(confirmGroup.totalNet)}</span>
+              <div className="flex items-baseline justify-between border-t border-white/20 pt-3">
+                <span className="shrink-0 text-white/70">ยอดโอนรวม</span>
+                <span className="text-3xl font-bold tabular-nums">{formatCurrency(confirmGroup.totalNet)}</span>
               </div>
             </div>
 
@@ -332,17 +332,17 @@ export default function PayoutPage() {
               )}
             </div>
 
-            <div className="flex gap-3 justify-end pt-1">
+            <div className="form-actions">
               <button
                 onClick={() => setConfirmGroup(null)}
-                className="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200"
+                className="btn btn-quiet"
               >
                 ยกเลิก
               </button>
               <button
                 onClick={handlePayAll}
                 disabled={paying}
-                className="px-5 py-2 text-sm font-medium text-white bg-green-500 hover:bg-green-600 rounded-xl transition-colors disabled:opacity-60 flex items-center gap-2"
+                className="btn btn-primary"
               >
                 {paying && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                 ยืนยันโอนเงิน

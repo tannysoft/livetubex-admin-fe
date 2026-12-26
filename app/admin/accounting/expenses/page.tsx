@@ -138,7 +138,7 @@ function ExpensesPageInner() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">รายจ่าย</h1>
+          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">รายจ่าย</h1>
           <p className="text-gray-500 mt-1">
             {items.length} รายการ — ยอดรวม (ไม่หัก ณ ที่จ่าย){' '}
             <span className="font-semibold text-gray-900">{formatCurrency(totals.beforeWht)}</span>
@@ -158,7 +158,7 @@ function ExpensesPageInner() {
           <button
             onClick={() => setSyncOpen(true)}
             disabled={syncing}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50 transition-colors disabled:opacity-60"
+            className="btn btn-line"
             title="สร้าง/อัปเดตรายจ่ายค่าจ้างจาก payment freelancer ที่จ่ายแล้วทั้งหมด"
           >
             <ArrowPathIcon className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
@@ -168,7 +168,7 @@ function ExpensesPageInner() {
           </button>
           <Link
             href="/admin/accounting/expenses/new"
-            className="flex items-center gap-2 px-5 py-2.5 bg-brand text-white text-sm font-medium rounded-xl hover:bg-brand-dark transition-colors"
+            className="btn btn-primary"
           >
             <PlusIcon className="w-4 h-4" />
             บันทึกค่าใช้จ่าย
@@ -194,7 +194,7 @@ function ExpensesPageInner() {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex gap-3 flex-wrap items-center">
+      <div className="filter-bar gap-3 flex-wrap items-center">
         <div className="relative flex-1 min-w-[240px]">
           <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -202,7 +202,7 @@ function ExpensesPageInner() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="ค้นหาด้วยเลขที่, รายละเอียด, ผู้ขาย"
-            className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
+            className="field pl-9 pr-3"
           />
         </div>
         <div className="w-48">
@@ -216,7 +216,7 @@ function ExpensesPageInner() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="panel">
         {loading ? (
           <ul className="divide-y divide-gray-50">
             {Array.from({ length: 4 }).map((_, i) => (

@@ -32,14 +32,14 @@ export default function DocumentItemsTable({ items, onChange, readonly }: Props)
     onChange(items.filter((_, i) => i !== idx))
   }
 
-  const inputCls = 'w-full px-2 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all bg-white'
+  const inputCls = 'field field-sm'
   const numCls = `${inputCls} text-right tabular-nums`
 
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-xl border border-gray-200">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs text-gray-500 uppercase">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[44rem] text-sm">
+          <thead className="border-b border-gray-200 text-xs text-gray-500">
             <tr>
               <th className="px-3 py-2 text-left font-semibold w-8">#</th>
               <th className="px-3 py-2 text-left font-semibold">รายการ</th>
@@ -122,6 +122,7 @@ export default function DocumentItemsTable({ items, onChange, readonly }: Props)
                   <td className="px-2 py-2 text-center">
                     <button
                       type="button"
+                      aria-label="ลบรายการ"
                       onClick={() => removeRow(idx)}
                       className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                     >
@@ -139,7 +140,7 @@ export default function DocumentItemsTable({ items, onChange, readonly }: Props)
         <button
           type="button"
           onClick={addRow}
-          className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-brand hover:bg-brand-soft rounded-xl transition-colors"
+          className="btn btn-line"
         >
           <PlusIcon className="w-4 h-4" />
           เพิ่มรายการ
