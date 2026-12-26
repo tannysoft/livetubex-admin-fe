@@ -9,6 +9,7 @@ import {
 } from '@heroicons/react/24/outline'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
+import { ExpensePayee, useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import {
   getExpenses, deleteExpense, expenseStatusColor, expenseStatusLabel,
@@ -26,6 +27,7 @@ function ExpensesPageInner() {
   const searchParams = useSearchParams()
   const paymentIdFilter = searchParams.get('paymentId')
   const [items, setItems] = useState<Expense[]>([])
+  const { personOf } = useAccountingPeople()
   const [categories, setCategories] = useState<ExpenseCategory[]>([])
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
@@ -274,7 +276,7 @@ function ExpensesPageInner() {
                         )}
                       </div>
                     </td>
-                    <td className="px-5 py-3 text-gray-700">{e.vendorSnapshot?.name ?? '—'}</td>
+                    <td className="px-5 py-3 text-gray-700"><ExpensePayee expense={e} person={personOf(e)} /></td>
                     <td className="px-5 py-3 text-right tabular-nums">{formatCurrency(e.amount)}</td>
                     <td className="px-5 py-3 text-right tabular-nums text-red-600">
                       {e.whtAmount ? formatCurrency(e.whtAmount) : '-'}

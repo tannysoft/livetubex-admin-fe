@@ -7,6 +7,7 @@ import {
   BanknotesIcon, ChartBarIcon,
 } from '@heroicons/react/24/outline'
 import FormListbox from '@/components/ui/FormListbox'
+import { ExpensePayee, useAccountingPeople } from '@/components/admin/accounting/ExpensePerson'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { getReceiptsByPeriod } from '@/lib/accounting/receipts'
 import { getExpensesByPeriod } from '@/lib/accounting/expenses'
@@ -46,6 +47,7 @@ export default function CashFlowPage() {
   const [month, setMonth] = useState(now.getMonth() + 1)
   const [receipts, setReceipts] = useState<Receipt[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const { personOf } = useAccountingPeople()
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -294,7 +296,7 @@ export default function CashFlowPage() {
                     <td className="px-5 py-2 whitespace-nowrap">{formatDate(e.date)}</td>
                     <td className="px-5 py-2">{e.code}</td>
                     <td className="px-5 py-2">{e.categoryName}</td>
-                    <td className="px-5 py-2 text-gray-700">{e.vendorSnapshot?.name ?? '-'}</td>
+                    <td className="px-5 py-2 text-gray-700"><ExpensePayee expense={e} person={personOf(e)} empty="-" /></td>
                     <td className="px-5 py-2 text-right tabular-nums">{formatCurrency(e.amount)}</td>
                     <td className="px-5 py-2 text-right tabular-nums text-red-600">{e.whtAmount ? `- ${formatCurrency(e.whtAmount)}` : '-'}</td>
                     <td className="px-5 py-2 text-right font-semibold tabular-nums text-red-700">- {formatCurrency(e.paidAmount)}</td>
