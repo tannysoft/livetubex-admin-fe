@@ -2,7 +2,7 @@ import type { JobStatus, PaymentStatus } from '@/lib/types'
 import { jobStatusLabel } from '@/lib/utils'
 
 const JOB_DOT: Record<string, string> = {
-  draft: 'bg-gray-400', published: 'bg-blue-500', in_progress: 'bg-amber-500', completed: 'bg-green-600', cancelled: 'bg-red-500',
+  draft: 'bg-gray-400', in_progress: 'bg-amber-500', completed: 'bg-green-600', cancelled: 'bg-red-500',
 }
 const PAYMENT: Record<PaymentStatus, { label: string; dot: string }> = {
   pending: { label: 'รออนุมัติ', dot: 'bg-amber-500' },

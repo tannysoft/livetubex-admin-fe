@@ -27,7 +27,7 @@ export interface AgentTool {
   input_schema: { type: 'object'; properties: Record<string, unknown>; required?: string[] }
 }
 
-const JOB_STATUSES: JobStatus[] = ['draft', 'published', 'in_progress', 'completed', 'cancelled']
+const JOB_STATUSES: JobStatus[] = ['draft', 'in_progress', 'completed', 'cancelled']
 const date = (description: string) => ({ type: 'string', description: `${description} รูปแบบ YYYY-MM-DD (ค.ศ.)` })
 
 export const AGENT_TOOLS: AgentTool[] = [

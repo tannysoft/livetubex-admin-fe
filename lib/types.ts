@@ -18,7 +18,7 @@ export interface AdminUser {
   createdBy?: string
 }
 
-export type JobStatus = 'draft' | 'published' | 'in_progress' | 'completed' | 'cancelled'
+export type JobStatus = 'draft' | 'in_progress' | 'completed' | 'cancelled'
 
 export type PaymentStatus = 'pending' | 'approved' | 'paid' | 'rejected'
 
