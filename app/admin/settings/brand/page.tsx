@@ -1,13 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowUpTrayIcon,
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-  ExclamationTriangleIcon,
-  SwatchIcon,
-} from '@heroicons/react/24/outline'
+import { ArrowUpTrayIcon, CheckIcon, HomeIcon, VideoCameraIcon, WalletIcon } from '@heroicons/react/24/outline'
 import {
   DEFAULT_BRAND,
   getBrand,
@@ -19,10 +13,16 @@ import {
 } from '@/lib/brand'
 import { resetPdfBrand } from '@/lib/accounting/pdf/brand-runtime'
 import { getStorageDownloadUrl, uploadBrandAsset } from '@/lib/firebase-storage'
-import { Skeleton } from '@/components/ui/Skeleton'
+import FormSection from '@/components/ui/FormSection'
+import { Note, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 
-const inputCls =
-  'field py-2'
+/** บังคับ SVG ให้พอดีกรอบ ไม่ว่าไฟล์ต้นทางจะกำหนดขนาดมาอย่างไร */
+const fitSvg = (svg: string) => svg.replace(
+  /^<svg\b([^>]*)>/i,
+  (_m, a: string) =>
+    `<svg${a.replace(/\s(width|height|style|preserveAspectRatio)\s*=\s*("[^"]*"|'[^']*')/gi, '')}` +
+    ` width="100%" height="100%" preserveAspectRatio="xMinYMid meet" style="display:block">`,
+)
 
 const PRESET_COLORS = ['#f73727', '#2563eb', '#059669', '#7c3aed', '#db2777', '#ea580c', '#0891b2', '#111827']
 
@@ -30,7 +30,9 @@ export default function BrandSettingsPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [data, setData] = useState<BrandSettings>(DEFAULT_BRAND)
-  const [toast, setToast] = useState<{ type: 'ok' | 'fail'; message: string } | null>(null)
+  /** ค่าที่บันทึกไว้ล่าสุด — เทียบว่ามีการแก้ค้างอยู่ไหม */
+  const [base, setBase] = useState<{ data: BrandSettings; logoUrl: string | null }>({ data: DEFAULT_BRAND, logoUrl: null })
+  const [toast, setToast] = useState<SaveResult>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState<'brand-logo' | 'celebration' | null>(null)
   const svgInputRef = useRef<HTMLInputElement>(null)
@@ -40,9 +42,12 @@ export default function BrandSettingsPage() {
     getBrand()
       .then(async (b) => {
         setData(b)
+        setBase({ data: b, logoUrl: null })
         if (b.logoImagePath) {
           try {
-            setLogoUrl(await getStorageDownloadUrl(b.logoImagePath))
+            const url = await getStorageDownloadUrl(b.logoImagePath)
+            setLogoUrl(url)
+            setBase({ data: b, logoUrl: url })
           } catch {
             /* โลโก้ PDF หาไม่เจอ — ไม่เป็นไร */
           }
@@ -56,14 +61,10 @@ export default function BrandSettingsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(null), 4000)
-    return () => clearTimeout(t)
-  }, [toast])
-
-  const update = <K extends keyof BrandSettings>(key: K, value: BrandSettings[K]) =>
+  const update = <K extends keyof BrandSettings>(key: K, value: BrandSettings[K]) => {
+    setToast(null)
     setData((prev) => ({ ...prev, [key]: value }))
+  }
 
   const handleSvgFile = async (file: File) => {
     const text = await file.text()
@@ -104,7 +105,8 @@ export default function BrandSettingsPage() {
     try {
       await saveBrand(data)
       resetPdfBrand()
-      setToast({ type: 'ok', message: 'บันทึกแบรนด์แล้ว — รีเฟรชหน้าเพื่อดูผลทั้งระบบ' })
+      setBase({ data, logoUrl })
+      setToast({ type: 'ok', message: 'บันทึกแล้ว รีเฟรชหน้าเพื่อดูผลทั้งระบบ' })
     } catch (e) {
       console.error(e)
       setToast({ type: 'fail', message: 'บันทึกไม่สำเร็จ' })
@@ -113,234 +115,175 @@ export default function BrandSettingsPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4 max-w-3xl">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    )
+  const colorValid = isValidHexColor(data.primaryColor)
+  const dirty = JSON.stringify(data) !== JSON.stringify(base.data)
+  const blocked = !data.appName.trim() ? 'กรุณากรอกชื่อระบบ' : !colorValid ? 'รหัสสีไม่ถูกต้อง' : undefined
+  const previewColor = colorValid ? data.primaryColor : DEFAULT_BRAND.primaryColor
+
+  const reset = () => {
+    setData(base.data)
+    setLogoUrl(base.logoUrl)
+    setToast(null)
   }
 
-  const colorValid = isValidHexColor(data.primaryColor)
-
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2">
-          <SwatchIcon className="w-6 h-6 text-brand" />
-          แบรนด์ / โลโก้
-        </h1>
-        <p className="text-gray-500 mt-1 text-sm">
-          ชื่อระบบ โลโก้ และสีหลัก — มีผลกับทั้งหน้าแอดมิน, หน้า Freelancer, อีเมล และเอกสาร PDF
-        </p>
-      </div>
+    <div className="space-y-8">
+      <SettingsHeader title="แบรนด์" hint="ชื่อ โลโก้ และสีที่ใช้ทั้งหน้าแอดมิน หน้าทีมงาน อีเมล และเอกสาร PDF" />
 
-      {/* ── ตัวตน ───────────────────────────────────────────────── */}
-      <section className="card p-6 space-y-4">
-        <h2 className="font-semibold text-gray-900">ชื่อระบบ</h2>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="field-label">ชื่อระบบ (ไทย)</label>
-            <input value={data.appName} onChange={(e) => update('appName', e.target.value)} className={inputCls} />
-          </div>
-          <div>
-            <label className="field-label">ชื่อระบบ (อังกฤษ)</label>
-            <input value={data.appNameEn} onChange={(e) => update('appNameEn', e.target.value)} className={inputCls} />
-          </div>
-          <div>
-            <label className="field-label">คำอธิบายสั้น (ต่อท้ายชื่อในแท็บ)</label>
-            <input value={data.tagline} onChange={(e) => update('tagline', e.target.value)} className={inputCls} />
-          </div>
-          <div>
-            <label className="field-label">placeholder อีเมลหน้า login</label>
-            <input
-              value={data.loginEmailPlaceholder}
-              onChange={(e) => update('loginEmailPlaceholder', e.target.value)}
-              className={inputCls}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ── สี ──────────────────────────────────────────────────── */}
-      <section className="card p-6 space-y-4">
-        <h2 className="font-semibold text-gray-900">สีหลัก</h2>
-        <p className="text-sm text-gray-500">
-          เฉดอื่น (hover, พื้นหลังอ่อน, เงา) คำนวณจากสีนี้ให้อัตโนมัติ ไม่ต้องตั้งทีละค่า
-        </p>
-        <div className="flex items-center gap-3 flex-wrap">
-          <input
-            type="color"
-            value={colorValid ? data.primaryColor : DEFAULT_BRAND.primaryColor}
-            onChange={(e) => update('primaryColor', e.target.value)}
-            className="w-12 h-10 rounded-lg border border-gray-200 cursor-pointer"
-          />
-          <input
-            value={data.primaryColor}
-            onChange={(e) => update('primaryColor', e.target.value)}
-            className={`${inputCls} w-36`}
-          />
-          {!colorValid && <span className="text-xs text-red-500">ต้องเป็น hex เช่น #2563eb</span>}
-          <div className="flex gap-1.5">
-            {PRESET_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => update('primaryColor', c)}
-                style={{ backgroundColor: c }}
-                className="w-7 h-7 rounded-full border border-black/10 hover:scale-110 transition-transform"
-                aria-label={c}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* preview */}
-        {colorValid && (
-          <div className="flex items-center gap-3 pt-2" style={{ ['--brand' as string]: data.primaryColor }}>
-            <button type="button" className="btn btn-primary">
-              ปุ่มหลัก
-            </button>
-            <span className="px-3 py-1 bg-brand-soft text-brand text-sm font-medium rounded-xl">ป้ายอ่อน</span>
-            <span className="text-brand text-sm font-semibold">ข้อความสีแบรนด์</span>
-          </div>
-        )}
-      </section>
-
-      {/* ── โลโก้ ───────────────────────────────────────────────── */}
-      <section className="card p-6 space-y-5">
+      {loading ? <SettingsSkeleton /> : (
         <div>
-          <h2 className="font-semibold text-gray-900">โลโก้บนเว็บ (SVG)</h2>
-          <p className="text-sm text-gray-500 mt-1">
-            ใช้ในหน้า login, sidebar และหน้า Freelancer — ถ้าอยากให้บางส่วนเปลี่ยนสีตามแบรนด์
-            ให้ตั้ง <code className="text-xs bg-gray-100 px-1 rounded">fill=&quot;var(--brand)&quot;</code> ใน SVG
-          </p>
-        </div>
-
-        <div className="flex items-center gap-4 flex-wrap">
-          <div className="border border-gray-200 rounded-xl px-4 py-3 bg-white" style={{ ['--brand' as string]: data.primaryColor }}>
-            <div
-              className="text-gray-900 w-40 h-8"
-              dangerouslySetInnerHTML={{
-                __html: data.logoSvg.replace(
-                  /^<svg\b([^>]*)>/i,
-                  (_m, a: string) =>
-                    `<svg${a.replace(/\s(width|height|style|preserveAspectRatio)\s*=\s*("[^"]*"|'[^']*')/gi, '')}` +
-                    ` width="100%" height="100%" preserveAspectRatio="xMinYMid meet" style="display:block">`,
-                ),
-              }}
-            />
-          </div>
-          <div className="rounded-xl px-4 py-3 bg-brand" style={{ ['--brand' as string]: data.primaryColor }}>
-            <div
-              className="text-white w-40 h-8"
-              dangerouslySetInnerHTML={{
-                __html: monoLogoSvg(data.logoSvg).replace(
-                  /^<svg\b([^>]*)>/i,
-                  (_m, a: string) =>
-                    `<svg${a.replace(/\s(width|height|style|preserveAspectRatio)\s*=\s*("[^"]*"|'[^']*')/gi, '')}` +
-                    ` width="100%" height="100%" preserveAspectRatio="xMinYMid meet" style="display:block">`,
-                ),
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="flex gap-2">
-          <input
-            ref={svgInputRef}
-            type="file"
-            accept=".svg,image/svg+xml"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) handleSvgFile(f)
-              e.target.value = ''
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => svgInputRef.current?.click()}
-            className="btn btn-line"
+          {/* ── ตัวอย่างสด — เปลี่ยนตามที่แก้ทันที ก่อนบันทึก ── */}
+          <div
+            aria-label="ตัวอย่างหน้าตา"
+            className="mb-10 grid overflow-hidden rounded-3xl ring-1 ring-gray-200 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:max-w-5xl"
+            style={{ ['--brand' as string]: previewColor }}
           >
-            <ArrowUpTrayIcon className="w-4 h-4" />
-            เลือกไฟล์ SVG
-          </button>
-          <button
-            type="button"
-            onClick={() => update('logoSvg', DEFAULT_BRAND.logoSvg)}
-            className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700"
-          >
-            คืนค่าเริ่มต้น
-          </button>
-        </div>
-
-        <div className="border-t border-gray-100 pt-5">
-          <h3 className="font-semibold text-gray-900">โลโก้สำหรับเอกสาร PDF (PNG/JPG)</h3>
-          <p className="text-sm text-gray-500 mt-1">
-            ใบเสนอราคา/ใบแจ้งหนี้/ใบกำกับภาษี/ใบเสร็จ ใช้ไฟล์นี้ — react-pdf ใส่ SVG ไม่ได้
-          </p>
-
-          {!data.logoImagePath && (
-            <div className="mt-3 flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800">
-              <ExclamationTriangleIcon className="w-5 h-5 shrink-0" />
-              <span>ยังไม่ได้อัพโหลด — เอกสาร PDF จะขึ้นโลโก้ตั้งต้นของระบบ</span>
+            <div className="flex flex-col justify-between gap-10 bg-brand p-6 text-white sm:p-8">
+              <div className="h-8 w-40" dangerouslySetInnerHTML={{ __html: fitSvg(monoLogoSvg(data.logoSvg)) }} />
+              <div className="min-w-0">
+                <p className="break-words text-2xl font-bold">{data.appName || 'ชื่อระบบ'}</p>
+                {data.tagline && <p className="mt-1 break-words text-white/80">{data.tagline}</p>}
+              </div>
             </div>
-          )}
-
-          <div className="mt-3 flex items-center gap-4">
-            {logoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt="" className="h-10 object-contain border border-gray-200 rounded-lg p-1" />
-            )}
-            <input
-              ref={pngInputRef}
-              type="file"
-              accept="image/png,image/jpeg"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) handleAssetUpload('brand-logo', f)
-                e.target.value = ''
-              }}
-            />
-            <button
-              type="button"
-              disabled={uploading === 'brand-logo'}
-              onClick={() => pngInputRef.current?.click()}
-              className="btn btn-line"
-            >
-              <ArrowUpTrayIcon className="w-4 h-4" />
-              {uploading === 'brand-logo' ? 'กำลังอัพโหลด…' : 'อัพโหลดโลโก้ PDF'}
-            </button>
+            <div className="flex min-w-0 flex-col gap-6 bg-white p-6 sm:p-8">
+              <div className="h-7 w-36 text-gray-900" dangerouslySetInnerHTML={{ __html: fitSvg(data.logoSvg) }} />
+              <ul className="max-w-60 space-y-1 text-sm font-medium" aria-hidden="true">
+                <li className="flex items-center gap-3 rounded-xl px-3 py-2 text-brand" style={{ backgroundColor: `${previewColor}14` }}>
+                  <HomeIcon className="h-5 w-5" /> ภาพรวม
+                </li>
+                <li className="flex items-center gap-3 px-3 py-2 text-gray-600"><VideoCameraIcon className="h-5 w-5" /> งานถ่ายทอดสด</li>
+                <li className="flex items-center gap-3 px-3 py-2 text-gray-600"><WalletIcon className="h-5 w-5" /> โอนเงิน</li>
+              </ul>
+              <span aria-hidden="true" className="self-start rounded-xl px-5 py-2.5 text-sm font-semibold text-white" style={{ backgroundColor: previewColor }}>
+                ปุ่มหลัก
+              </span>
+            </div>
           </div>
-        </div>
-      </section>
 
-      {/* ── save ────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="btn btn-primary"
-        >
-          {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-          บันทึก
-        </button>
-        {toast && (
-          <span
-            className={`flex items-center gap-1.5 text-sm ${toast.type === 'ok' ? 'text-green-600' : 'text-red-600'}`}
+          <FormSection title="ชื่อระบบ" hint="ชื่อไทยแสดงบนหน้าจอและในอีเมล">
+            <div>
+              <label className="field-label" htmlFor="brand-name">ชื่อภาษาไทย <span className="req">*</span></label>
+              <input id="brand-name" value={data.appName} onChange={(e) => update('appName', e.target.value)} className="field" />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="brand-name-en">ชื่อภาษาอังกฤษ</label>
+              <input id="brand-name-en" value={data.appNameEn} onChange={(e) => update('appNameEn', e.target.value)} className="field" />
+            </div>
+            <div>
+              <label className="field-label" htmlFor="brand-tagline">คำอธิบายสั้น</label>
+              <input id="brand-tagline" value={data.tagline} onChange={(e) => update('tagline', e.target.value)} className="field" />
+              <p className="mt-1.5 text-sm text-gray-500">ต่อท้ายชื่อบนแท็บเบราว์เซอร์</p>
+            </div>
+            <div>
+              <label className="field-label" htmlFor="brand-login">อีเมลตัวอย่างหน้าเข้าสู่ระบบ</label>
+              <input id="brand-login" value={data.loginEmailPlaceholder} onChange={(e) => update('loginEmailPlaceholder', e.target.value)} className="field" />
+              <p className="mt-1.5 text-sm text-gray-500">ตัวอักษรจางๆ ในช่องกรอกอีเมล</p>
+            </div>
+          </FormSection>
+
+          <FormSection title="สีหลัก" hint="เลือกสีเดียว เฉดอ่อนและเข้มคำนวณให้เอง">
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
+              {PRESET_COLORS.map((c) => {
+                const on = c.toLowerCase() === data.primaryColor.toLowerCase()
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => update('primaryColor', c)}
+                    style={{ backgroundColor: c, ...(on ? { boxShadow: `0 0 0 3px #fff, 0 0 0 5px ${c}` } : {}) }}
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-transform hover:scale-105"
+                    aria-label={`สี ${c}`}
+                    aria-pressed={on}
+                  >
+                    {on && <CheckIcon className="h-5 w-5" strokeWidth={2.5} />}
+                  </button>
+                )
+              })}
+            </div>
+            <div>
+              <label className="field-label" htmlFor="brand-hex">หรือใส่รหัสสีเอง</label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="color"
+                  aria-label="เลือกสีจากจานสี"
+                  value={previewColor}
+                  onChange={(e) => update('primaryColor', e.target.value)}
+                  className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-gray-200 bg-white p-1"
+                />
+                <input id="brand-hex" value={data.primaryColor} onChange={(e) => update('primaryColor', e.target.value)} aria-invalid={!colorValid} className="field" />
+              </div>
+              {!colorValid && <p className="mt-1.5 text-sm text-red-600">ใช้รหัสแบบ #2563eb</p>}
+            </div>
+          </FormSection>
+
+          <FormSection
+            title="โลโก้บนเว็บ"
+            hint={<>ไฟล์ SVG ใช้ในเมนู หน้าเข้าสู่ระบบ และหน้าทีมงาน ส่วนที่อยากให้เปลี่ยนตามสีหลัก ให้ใส่ <span className="font-medium text-gray-700">fill=&quot;var(--brand)&quot;</span></>}
           >
-            {toast.type === 'ok' ? (
-              <CheckCircleIcon className="w-4 h-4" />
-            ) : (
-              <ExclamationCircleIcon className="w-4 h-4" />
+            <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2" style={{ ['--brand' as string]: previewColor }}>
+              <div className="flex h-28 items-center justify-center rounded-2xl bg-white ring-1 ring-gray-200">
+                <div className="h-9 w-44 text-gray-900" dangerouslySetInnerHTML={{ __html: fitSvg(data.logoSvg) }} />
+              </div>
+              <div className="flex h-28 items-center justify-center rounded-2xl bg-brand">
+                <div className="h-9 w-44 text-white" dangerouslySetInnerHTML={{ __html: fitSvg(monoLogoSvg(data.logoSvg)) }} />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
+              <input
+                ref={svgInputRef}
+                type="file"
+                accept=".svg,image/svg+xml"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) handleSvgFile(f)
+                  e.target.value = ''
+                }}
+              />
+              <button type="button" onClick={() => svgInputRef.current?.click()} className="btn btn-line">
+                <ArrowUpTrayIcon className="h-4 w-4" />
+                เลือกไฟล์ SVG
+              </button>
+              {data.logoSvg !== DEFAULT_BRAND.logoSvg && (
+                <button type="button" onClick={() => update('logoSvg', DEFAULT_BRAND.logoSvg)} className="btn btn-quiet">ใช้โลโก้เริ่มต้น</button>
+              )}
+            </div>
+          </FormSection>
+
+          <FormSection title="โลโก้ในเอกสาร" hint="ไฟล์ PNG หรือ JPG สำหรับใบเสนอราคา ใบแจ้งหนี้ ใบกำกับภาษี และใบเสร็จ">
+            <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+              {logoUrl && (
+                <div className="flex h-20 items-center rounded-2xl bg-white px-5 ring-1 ring-gray-200">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logoUrl} alt="โลโก้ในเอกสาร PDF" className="h-10 max-w-48 object-contain" />
+                </div>
+              )}
+              <input
+                ref={pngInputRef}
+                type="file"
+                accept="image/png,image/jpeg"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) handleAssetUpload('brand-logo', f)
+                  e.target.value = ''
+                }}
+              />
+              <button type="button" disabled={uploading === 'brand-logo'} onClick={() => pngInputRef.current?.click()} className="btn btn-line">
+                <ArrowUpTrayIcon className="h-4 w-4" />
+                {uploading === 'brand-logo' ? 'กำลังอัปโหลด…' : data.logoImagePath ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
+              </button>
+            </div>
+            {!data.logoImagePath && (
+              <div className="sm:col-span-2">
+                <Note tone="warn">ยังไม่มีรูป เอกสาร PDF จะใช้โลโก้เริ่มต้นของระบบ</Note>
+              </div>
             )}
-            {toast.message}
-          </span>
-        )}
-      </div>
+          </FormSection>
+
+          <SaveBar dirty={dirty} saving={saving} result={toast} blocked={blocked} onSave={handleSave} onReset={reset} />
+        </div>
+      )}
     </div>
   )
 }

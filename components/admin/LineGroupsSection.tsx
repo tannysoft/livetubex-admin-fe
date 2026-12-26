@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ArrowPathIcon, EyeIcon, EyeSlashIcon, TrashIcon, UserGroupIcon } from '@heroicons/react/24/outline'
+import FormSection from '@/components/ui/FormSection'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { deleteLineGroup, getLineGroups, lineGroupName, updateLineGroup, type LineGroup } from '@/lib/line-groups'
 import { formatDateTime } from '@/lib/utils'
@@ -28,42 +29,42 @@ export default function LineGroupsSection() {
   }
 
   return (
-    <section className="card p-6 space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-gray-900 flex items-center gap-2">
-            <UserGroupIcon className="w-5 h-5 text-brand" />
-            กลุ่ม LINE
-          </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            กลุ่มที่บอท LINE OA อยู่ — ใช้ส่งแผนจัดอุปกรณ์ / ผังระบบเข้ากลุ่ม (ปุ่ม “ส่ง LINE” ในหน้าแผน)
-            · เชิญบอทเข้ากลุ่มแล้วขึ้นเอง กลุ่มที่บอทอยู่ก่อนตั้ง Webhook ให้พิมพ์ข้อความในกลุ่ม 1 ครั้ง
-          </p>
-        </div>
-        <button onClick={() => { setLoading(true); load() }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 shrink-0" title="โหลดใหม่">
-          <ArrowPathIcon className="w-4 h-4" />
-        </button>
-      </div>
-
-      {err && <p className="text-sm text-red-600">{err}</p>}
-      <ul className="divide-y divide-gray-50 border border-gray-100 rounded-xl">
-        {loading && <li className="px-4 py-6 text-center text-sm text-gray-400">กำลังโหลด…</li>}
-        {!loading && groups.length === 0 && <li className="px-4 py-6 text-center text-sm text-gray-400">ยังไม่มีกลุ่ม — ตั้ง Webhook URL ด้านบน แล้วเชิญบอทเข้ากลุ่ม</li>}
+    <FormSection
+      title="กลุ่ม LINE"
+      hint={(
+        <>
+          กลุ่มที่บอทอยู่ ใช้ส่งแผนจัดอุปกรณ์และผังระบบ เชิญบอทเข้ากลุ่มแล้วจะขึ้นเอง ถ้าไม่ขึ้นให้พิมพ์ข้อความในกลุ่ม 1 ครั้ง
+          <button
+            type="button"
+            onClick={() => { setLoading(true); load() }}
+            className="mt-3 flex items-center gap-1.5 font-semibold text-brand hover:underline"
+          >
+            <ArrowPathIcon className="h-4 w-4" /> โหลดใหม่
+          </button>
+        </>
+      )}
+    >
+      <div className="space-y-3 sm:col-span-2">
+      {err && <p role="alert" className="text-sm text-red-600">{err}</p>}
+      <ul className="divide-y divide-gray-100 rounded-2xl bg-white ring-1 ring-gray-200">
+        {loading && <li className="p-5"><div className="skeleton h-10 rounded-xl" /></li>}
+        {!loading && groups.length === 0 && <li className="px-5 py-8 text-center text-gray-500">ยังไม่มีกลุ่ม ตั้ง Webhook URL ด้านบน แล้วเชิญบอทเข้ากลุ่ม</li>}
         {!loading && groups.map((g) => (
-          <li key={g.id} className={`flex items-center gap-3 px-4 py-3 ${g.hidden || !g.active ? 'opacity-60' : ''}`}>
+          <li key={g.id} className={`flex items-center gap-3 px-5 py-4 ${g.hidden || !g.active ? 'opacity-60' : ''}`}>
             {g.pictureUrl
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={g.pictureUrl} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
-              : <span className="w-9 h-9 rounded-full bg-green-50 text-green-700 flex items-center justify-center shrink-0"><UserGroupIcon className="w-4 h-4" /></span>}
+              ? <img src={g.pictureUrl} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" />
+              : <span className="w-11 h-11 rounded-full bg-green-50 text-green-700 flex items-center justify-center shrink-0"><UserGroupIcon className="w-4 h-4" /></span>}
             <div className="flex-1 min-w-0">
               <input
                 defaultValue={g.label ?? ''}
                 placeholder={g.name || 'กลุ่ม LINE'}
                 onBlur={(e) => { if ((e.target.value.trim() || undefined) !== (g.label || undefined)) patch(g, { label: e.target.value }) }}
-                className="w-full px-2 py-1 -mx-2 rounded-lg text-sm font-medium text-gray-900 border border-transparent hover:border-gray-200 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                className="w-full px-2 py-1 -mx-2 rounded-lg font-semibold text-gray-900 border border-transparent hover:border-gray-200 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                aria-label="ชื่อเรียกกลุ่ม"
                 title="ชื่อเรียกในระบบ (ว่าง = ใช้ชื่อกลุ่มใน LINE)"
               />
-              <p className="text-xs text-gray-500 truncate">
+              <p className="text-sm text-gray-500">
                 {g.label ? `LINE: ${g.name} · ` : ''}
                 {g.active ? `ล่าสุด ${formatDateTime(g.lastEventAt)}` : `บอทออกจากกลุ่มแล้ว${g.leftAt ? ` ${formatDateTime(g.leftAt)}` : ''}`}
                 {g.hidden ? ' · ซ่อนอยู่' : ''}
@@ -72,16 +73,19 @@ export default function LineGroupsSection() {
             <button
               onClick={() => patch(g, { hidden: !g.hidden })}
               className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"
+              aria-label={g.hidden ? 'แสดงในตัวเลือกตอนส่ง' : 'ซ่อนจากตัวเลือกตอนส่ง'}
               title={g.hidden ? 'แสดงในตัวเลือกตอนส่ง' : 'ซ่อนจากตัวเลือกตอนส่ง'}
             >
               {g.hidden ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
             </button>
-            <button onClick={() => setRemoving(g)} className="p-2 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600" title="เอาออกจากรายการ">
+            <button onClick={() => setRemoving(g)} className="p-2 rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600" title="เอาออกจากรายการ" aria-label="เอาออกจากรายการ">
               <TrashIcon className="w-4 h-4" />
             </button>
           </li>
         ))}
       </ul>
+      <p className="text-sm text-gray-500">กดที่ชื่อเพื่อตั้งชื่อเรียกเอง ส่วนนี้บันทึกให้ทันที</p>
+      </div>
 
       <ConfirmDialog
         isOpen={!!removing}
@@ -98,6 +102,6 @@ export default function LineGroupsSection() {
         confirmLabel="เอาออก"
         danger
       />
-    </section>
+    </FormSection>
   )
 }
