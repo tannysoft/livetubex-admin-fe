@@ -34,16 +34,22 @@ async function getDocsByIds<T>(name: string, ids: string[]): Promise<Map<string,
 // ⚠️ budget เป็นข้อมูลลับ — เก็บแยกที่ jobFinance/{jobId} (Firestore rules: admin-only)
 // jobs doc หลักไม่มี budget เพื่อไม่ให้หลุดไปกับ getJobs() ฝั่ง LIFF
 
+/** อ่านงานจาก Firestore — สถานะเก่า 'published' (เลิกใช้ ธ.ค. 2569) = กำลังดำเนินการ */
+const toJob = (data: object): Job => {
+  const job = data as Omit<Job, 'status'> & { status: Job['status'] | 'published' }
+  return { ...job, status: job.status === 'published' ? 'in_progress' : job.status }
+}
+
 export async function getJobs(): Promise<Job[]> {
   const q = query(collection(db, 'jobs'), orderBy('date', 'desc'))
   const snap = await getDocs(q)
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Job))
+  return snap.docs.map((d) => toJob({ id: d.id, ...d.data() }))
 }
 
 export async function getJob(id: string): Promise<Job | null> {
   const snap = await getDoc(doc(db, 'jobs', id))
   if (!snap.exists()) return null
-  return { id: snap.id, ...snap.data() } as Job
+  return toJob({ id: snap.id, ...snap.data() })
 }
 
 // Admin เท่านั้น — join budget จาก jobFinance
@@ -55,14 +61,14 @@ export async function getJobsWithBudget(): Promise<Job[]> {
   const fin = new Map(finSnap.docs.map((d) => [d.id, d.data() as { budget?: number; accountingStatus?: string }]))
   return jobsSnap.docs.map((d) => {
     const f = fin.get(d.id)
-    return { id: d.id, ...d.data(), budget: f?.budget ?? 0, ...(f?.accountingStatus ? { accountingStatus: f.accountingStatus } : {}) } as Job
+    return toJob({ id: d.id, ...d.data(), budget: f?.budget ?? 0, ...(f?.accountingStatus ? { accountingStatus: f.accountingStatus } : {}) })
   })
 }
 
 /** งานที่ยังไม่จบ (รวมงานหลายวันที่กำลังถ่าย) — query เฉพาะที่ต้องโชว์ ไม่โหลดทั้ง collection · ไม่มี budget */
 export async function getUpcomingJobs(today: string): Promise<Job[]> {
   const snaps = await Promise.all(['date', 'endDate'].map((f) => getDocs(query(collection(db, 'jobs'), where(f, '>=', today)))))
-  return [...new Map(snaps.flatMap((s) => s.docs).map((d) => [d.id, { id: d.id, ...d.data() } as Job])).values()]
+  return [...new Map(snaps.flatMap((s) => s.docs).map((d) => [d.id, toJob({ id: d.id, ...d.data() })])).values()]
 }
 
 type JobFinance = { budget?: number; accountingStatus?: string }
@@ -94,7 +100,7 @@ export async function getJobWithBudget(id: string): Promise<Job | null> {
   ])
   if (!jobSnap.exists()) return null
   const f = finSnap.exists() ? (finSnap.data() as { budget?: number; accountingStatus?: string }) : undefined
-  return { id: jobSnap.id, ...jobSnap.data(), budget: f?.budget ?? 0, ...(f?.accountingStatus ? { accountingStatus: f.accountingStatus } : {}) } as Job
+  return toJob({ id: jobSnap.id, ...jobSnap.data(), budget: f?.budget ?? 0, ...(f?.accountingStatus ? { accountingStatus: f.accountingStatus } : {}) })
 }
 
 export async function createJob(data: Omit<Job, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> {
@@ -520,10 +526,10 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     getDocs(collection(db, 'payments')),
   ])
 
-  const jobsData = jobs.docs.map((d) => d.data() as Job)
+  const jobsData = jobs.docs.map((d) => toJob(d.data()))
   const paymentsData = payments.docs.map((d) => d.data() as Payment)
 
-  const activeJobs = jobsData.filter((j) => j.status === 'in_progress' || j.status === 'published').length
+  const activeJobs = jobsData.filter((j) => j.status === 'in_progress').length
   const pendingPayments = paymentsData.filter((p) => p.status === 'pending' || p.status === 'approved').length
   const pendingPaymentAmount = paymentsData
     .filter((p) => p.status === 'pending' || p.status === 'approved')

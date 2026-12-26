@@ -47,7 +47,6 @@ interface JobFormProps {
 
 const statusOptions: { value: JobStatus; label: string }[] = [
   { value: 'draft', label: 'ร่าง' },
-  { value: 'published', label: 'เปิดรับสมัคร' },
   { value: 'in_progress', label: 'กำลังดำเนินการ' },
   { value: 'completed', label: 'เสร็จสิ้น' },
   { value: 'cancelled', label: 'ยกเลิก' },

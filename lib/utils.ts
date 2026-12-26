@@ -73,7 +73,6 @@ export function paymentPayout(p: { amount: number; status?: string; taxDecimals?
 export function jobStatusLabel(status: string): string {
   const map: Record<string, string> = {
     draft: 'ร่าง',
-    published: 'เปิดรับสมัคร',
     in_progress: 'กำลังดำเนินการ',
     completed: 'เสร็จสิ้น',
     cancelled: 'ยกเลิก',
@@ -84,7 +83,6 @@ export function jobStatusLabel(status: string): string {
 export function jobStatusColor(status: string): string {
   const map: Record<string, string> = {
     draft: 'bg-gray-100 text-gray-600',
-    published: 'bg-blue-100 text-blue-700',
     in_progress: 'bg-yellow-100 text-yellow-700',
     completed: 'bg-green-100 text-green-700',
     cancelled: 'bg-red-100 text-red-600',
