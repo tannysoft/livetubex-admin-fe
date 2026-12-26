@@ -8,7 +8,7 @@ import { CheckIcon } from '@heroicons/react/24/solid'
 
 export function SettingsHeader({ title, hint, action }: { title: string; hint?: ReactNode; action?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">{title}</h1>
         {hint && <p className="mt-1 max-w-2xl text-gray-500">{hint}</p>}
