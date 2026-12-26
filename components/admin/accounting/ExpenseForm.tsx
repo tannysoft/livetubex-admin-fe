@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
+import JobSelect from '@/components/ui/JobSelect'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import VendorSelect from './VendorSelect'
 import { calcExpenseTotals } from '@/lib/accounting/expenses'
@@ -112,11 +113,6 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
     ...categories.map((c) => ({ value: c.id, label: c.name })),
   ], [categories])
 
-  const jobOptions = useMemo(() => [
-    { value: '', label: '— ไม่ผูกโปรเจกต์ (ค่าใช้จ่ายส่วนกลาง) —' },
-    ...jobs.map((j) => ({ value: j.id, label: j.title })),
-  ], [jobs])
-
   const handleCategoryChange = (id: string) => {
     setCategoryId(id)
     // auto-suggest WHT จาก category default (เฉพาะตอนเปลี่ยน category และยังไม่ได้ตั้ง)
@@ -184,13 +180,7 @@ export default function ExpenseForm({ defaultValues, onSubmit, onCancel, isLoadi
           </div>
           <div className="sm:col-span-2">
             <label className={labelCls}>โปรเจกต์ / งาน (ถ้ามี)</label>
-            <FormListbox
-              value={jobId}
-              onChange={setJobId}
-              options={jobOptions}
-              buttonClassName={inputCls}
-              disabled={locked}
-            />
+            <JobSelect value={jobId} onChange={setJobId} jobs={jobs} extraOptions={[{ value: '', label: '— ไม่ผูกโปรเจกต์ (ค่าใช้จ่ายส่วนกลาง) —' }]} disabled={locked} />
             <p className="field-hint">ผูกค่าใช้จ่ายกับงาน เพื่อให้สรุปต้นทุนต่อโปรเจกต์ได้</p>
           </div>
           <div className="sm:col-span-2">

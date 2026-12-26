@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import Modal from '@/components/ui/Modal'
 import FormListbox from '@/components/ui/FormListbox'
+import JobSelect from '@/components/ui/JobSelect'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import VideoFormatPicker from '@/components/admin/equipment/VideoFormatPicker'
 import RecordingFormatsEditor from '@/components/admin/equipment/RecordingFormatsEditor'
 import FohFeedsEditor from '@/components/admin/equipment/FohFeedsEditor'
 import { PLAN_STATUSES } from '@/lib/equipment/constants'
-import { formatDate } from '@/lib/utils'
 import type { EquipmentPlan, EquipmentPlanStatus, Job } from '@/lib/types'
 
 /** field หัวแผนที่แก้ใน modal นี้ — ที่เหลือ (รายการ/ผัง) แก้ในแท็บ */
@@ -72,10 +72,11 @@ export default function PlanInfoModal({ isOpen, onClose, plan, jobs, onSave }: P
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className={labelCls}>งาน</label>
-            <FormListbox
+            <JobSelect
               value={draft.jobId ?? ''}
               onChange={pickJob}
-              options={[{ value: '', label: 'ไม่ผูกกับงาน' }, ...jobs.map((j) => ({ value: j.id, label: `${j.title} — ${formatDate(j.date)}` }))]}
+              jobs={jobs}
+              extraOptions={[{ value: '', label: 'ไม่ผูกกับงาน' }]}
             />
           </div>
           <div>

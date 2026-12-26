@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation'
 import { adminLogin } from '@/lib/auth'
 import Logo from '@/components/ui/Logo'
 import { useBrand } from '@/components/BrandProvider'
-import { LockClosedIcon } from '@heroicons/react/24/outline'
+import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline'
 
 export default function LoginPage() {
   const router = useRouter()
   const brand = useBrand()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -34,62 +35,69 @@ export default function LoginPage() {
     }
   }
 
-  const inputCls = 'w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand transition-all'
-
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-          <div className="flex flex-col items-center mb-8">
-            <Logo width={160} height={24} href="/" />
-            <p className="text-gray-500 text-sm mt-4">Admin Dashboard</p>
-          </div>
+    <div className="flex min-h-dvh flex-col bg-white lg:grid lg:grid-cols-2">
+      {/* แบรนด์: มือถือ = แถบบน · จอกว้าง = ครึ่งซ้าย */}
+      <div className="flex flex-col justify-between gap-10 bg-ink px-6 pb-10 pt-8 text-white lg:p-12 xl:p-16">
+        <Logo width={168} height={26} href="/" white />
+        <div className="max-w-lg">
+          <span aria-hidden className="mb-5 block h-1 w-12 rounded-full bg-brand" />
+          <p className="text-balance text-3xl font-bold leading-tight lg:text-5xl lg:leading-tight">{brand.tagline || brand.appName}</p>
+          <p className="mt-2 text-white/60 lg:mt-4 lg:text-lg">สำหรับผู้ดูแลระบบ</p>
+        </div>
+      </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+      <main className="flex flex-1 justify-center px-6 py-10 lg:items-center lg:p-12">
+        <div className="w-full max-w-sm">
+          <h1 className="text-3xl font-bold text-gray-900 lg:text-4xl">เข้าสู่ระบบ</h1>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">อีเมล</label>
+              <label htmlFor="login-email" className="field-label">อีเมล</label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={inputCls}
+                className="field"
                 placeholder={brand.loginEmailPlaceholder}
                 required
                 autoComplete="email"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">รหัสผ่าน</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className={inputCls}
-                placeholder="••••••••"
-                required
-                autoComplete="current-password"
-              />
+              <label htmlFor="login-password" className="field-label">รหัสผ่าน</label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="field pr-12"
+                  placeholder="••••••••"
+                  required
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gray-400 transition-colors hover:text-gray-900"
+                >
+                  {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
 
-            {error && (
-              <p className="text-sm text-red-500 bg-red-50 px-3 py-2 rounded-xl">{error}</p>
-            )}
+            {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-600">{error}</p>}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-brand text-white font-semibold rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-60 mt-2"
-            >
-              {loading ? (
-                <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <LockClosedIcon className="w-4 h-4" />
-              )}
-              เข้าสู่ระบบ
+            <button type="submit" disabled={loading} className="btn btn-primary w-full">
+              {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+              {loading ? 'กำลังเข้าสู่ระบบ' : 'เข้าสู่ระบบ'}
             </button>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

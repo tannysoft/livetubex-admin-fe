@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import FormDatePicker from '@/components/ui/FormDatePicker'
 import FormSection, { FormActions } from '@/components/ui/FormSection'
 import FormListbox from '@/components/ui/FormListbox'
+import JobSelect from '@/components/ui/JobSelect'
 import CustomerSelect from './CustomerSelect'
 import DocumentItemsTable from './DocumentItemsTable'
 import DocumentSummary from './DocumentSummary'
@@ -101,11 +102,6 @@ export default function InvoiceForm({ defaultValues, onSubmit, onCancel, isLoadi
 
   const totals = useMemo(() => calcTotals({ items, discountTotal, vatRate, whtRate }), [items, discountTotal, vatRate, whtRate])
 
-  const jobOptions = useMemo(() => [
-    { value: '', label: '— ไม่อ้างอิงงาน —' },
-    ...jobs.map((j) => ({ value: j.id, label: `${j.title} (${j.clientName})` })),
-  ], [jobs])
-
   const handleSubmit = async () => {
     setError('')
     if (!customer) { setError('กรุณาเลือกลูกค้า'); return }
@@ -156,7 +152,7 @@ export default function InvoiceForm({ defaultValues, onSubmit, onCancel, isLoadi
 
           <div className="sm:col-span-2">
             <label className={labelCls}>อ้างอิงงาน (ถ้ามี)</label>
-            <FormListbox value={jobId} onChange={setJobId} options={jobOptions} buttonClassName={inputCls} />
+            <JobSelect value={jobId} onChange={setJobId} jobs={jobs} extraOptions={[{ value: '', label: '— ไม่อ้างอิงงาน —' }]} />
           </div>
       </FormSection>
 

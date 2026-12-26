@@ -13,12 +13,21 @@ import {
   limit,
   increment,
   deleteField,
+  documentId,
 } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from './firebase'
 import type { Job, Freelancer, JobAssignment, Payment, DashboardStats, Position, AppSettings, LineMessageLog } from './types'
 import { rememberJobPlace } from './job-places'
 import { PAYMENT_TAX_DECIMALS } from './utils'
+
+/** อ่านเฉพาะเอกสารตาม id (ไม่ซ้ำ) — Firestore รับ 'in' ครั้งละ 30 */
+async function getDocsByIds<T>(name: string, ids: string[]): Promise<Map<string, T>> {
+  const list = [...new Set(ids.filter(Boolean))]
+  const chunks = Array.from({ length: Math.ceil(list.length / 30) }, (_, i) => list.slice(i * 30, i * 30 + 30))
+  const snaps = await Promise.all(chunks.map((c) => getDocs(query(collection(db, name), where(documentId(), 'in', c)))))
+  return new Map(snaps.flatMap((s) => s.docs).map((d) => [d.id, { id: d.id, ...d.data() } as T]))
+}
 
 // ─── Jobs ────────────────────────────────────────────────────────────────────
 
@@ -54,6 +63,28 @@ export async function getJobsWithBudget(): Promise<Job[]> {
 export async function getUpcomingJobs(today: string): Promise<Job[]> {
   const snaps = await Promise.all(['date', 'endDate'].map((f) => getDocs(query(collection(db, 'jobs'), where(f, '>=', today)))))
   return [...new Map(snaps.flatMap((s) => s.docs).map((d) => [d.id, { id: d.id, ...d.data() } as Job])).values()]
+}
+
+type JobFinance = { budget?: number; accountingStatus?: string }
+const withFinance = (j: Job, f?: JobFinance): Job =>
+  ({ ...j, budget: f?.budget ?? 0, ...(f?.accountingStatus ? { accountingStatus: f.accountingStatus } : {}) }) as Job
+
+/** งานที่จะถึง + ราคาขาย/สถานะบัญชี (Admin) — ใช้โชว์ก่อนระหว่างรอ getJobsWithBudget() */
+export async function getUpcomingJobsWithBudget(today: string): Promise<Job[]> {
+  const jobs = await getUpcomingJobs(today)
+  const fin = await getDocsByIds<JobFinance>('jobFinance', jobs.map((j) => j.id))
+  return jobs.map((j) => withFinance(j, fin.get(j.id)))
+}
+
+/** งานเฉพาะ id ที่ต้องใช้ · ไม่มี budget */
+export async function getJobsByIds(ids: string[]): Promise<Job[]> {
+  return [...(await getDocsByIds<Job>('jobs', ids)).values()]
+}
+
+/** งานเฉพาะ id ที่ต้องใช้ + ราคาขาย/สถานะบัญชี (Admin) */
+export async function getJobsWithBudgetByIds(ids: string[]): Promise<Job[]> {
+  const [jobs, fin] = await Promise.all([getJobsByIds(ids), getDocsByIds<JobFinance>('jobFinance', ids)])
+  return jobs.map((j) => withFinance(j, fin.get(j.id)))
 }
 
 export async function getJobWithBudget(id: string): Promise<Job | null> {
@@ -265,6 +296,10 @@ export async function getPayments(): Promise<Payment[]> {
 export async function getOpenPayments(): Promise<Payment[]> {
   const snap = await getDocs(query(collection(db, 'payments'), where('status', 'in', ['pending', 'approved'])))
   return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Payment))
+}
+
+export async function getPaymentsByIds(ids: string[]): Promise<Payment[]> {
+  return [...(await getDocsByIds<Payment>('payments', ids)).values()]
 }
 
 export async function getLatestPayments(count: number): Promise<Payment[]> {
