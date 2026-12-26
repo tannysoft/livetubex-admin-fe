@@ -8,20 +8,10 @@ import {
   Field,
   Input,
   Label,
-  Radio,
   RadioGroup,
   Textarea,
 } from '@headlessui/react'
-import {
-  CheckCircleIcon,
-  ChevronDownIcon,
-  EnvelopeIcon,
-  ExclamationCircleIcon,
-  ExclamationTriangleIcon,
-  EyeIcon,
-  LockClosedIcon,
-  PaperAirplaneIcon,
-} from '@heroicons/react/24/outline'
+import { ArrowPathIcon, ChevronDownIcon, EyeIcon, PaperAirplaneIcon } from '@heroicons/react/24/outline'
 import {
   DEFAULT_MAIL_SETTINGS,
   DEFAULT_TEMPLATES,
@@ -39,20 +29,18 @@ import { useBrand } from '@/components/BrandProvider'
 import FormCheckbox from '@/components/ui/FormCheckbox'
 import FormListbox from '@/components/ui/FormListbox'
 import Modal from '@/components/ui/Modal'
-import { Skeleton } from '@/components/ui/Skeleton'
-
-const inputCls =
-  'field'
+import FormSection from '@/components/ui/FormSection'
+import { Note, RadioCard, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 
 const PROVIDERS = [
-  { value: 'resend' as const, title: 'Resend', desc: 'บริการส่งเมล ต้อง verify domain — ตั้ง RESEND_API_KEY' },
-  { value: 'smtp' as const, title: 'SMTP', desc: 'ใช้ mail server เดิม เช่น Google Workspace — ตั้ง SMTP_PASSWORD' },
+  { value: 'resend' as const, title: 'Resend', desc: 'บริการส่งเมล ต้องยืนยันโดเมนก่อน' },
+  { value: 'smtp' as const, title: 'SMTP', desc: 'เซิร์ฟเวอร์เมลเดิม เช่น Google Workspace' },
 ]
 
 const TEMPLATE_FIELDS = [
-  { f: 'subject' as const, label: 'หัวข้อเมล (subject)', multiline: false },
+  { f: 'subject' as const, label: 'หัวข้อเมล', multiline: false },
   { f: 'heading' as const, label: 'บรรทัดรองในแถบสีแบรนด์', multiline: false },
-  { f: 'intro' as const, label: 'ย่อหน้านำ (ใส่ <strong> <br> ได้)', multiline: true },
+  { f: 'intro' as const, label: 'ย่อหน้านำ ใส่ <strong> <br> ได้', multiline: true },
   { f: 'footer' as const, label: 'ข้อความท้ายเมล', multiline: false },
 ]
 
@@ -62,16 +50,20 @@ export default function MailSettingsPage() {
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [data, setData] = useState<MailSettings>(DEFAULT_MAIL_SETTINGS)
+  const [saved, setSaved] = useState<MailSettings | null>(null)
   const [testTo, setTestTo] = useState('')
   const [testKey, setTestKey] = useState<EmailKey>('paymentRequestAdmin')
   const [previewKey, setPreviewKey] = useState<EmailKey | null>(null)
   const [appUrl, setAppUrl] = useState('')
-  const [toast, setToast] = useState<{ type: 'ok' | 'fail'; message: string } | null>(null)
+  const [toast, setToast] = useState<SaveResult>(null)
+  const [testResult, setTestResult] = useState<SaveResult>(null)
+  const [copied, setCopied] = useState('')
 
   useEffect(() => {
     getMailSettings()
       .then((s) => {
         setData(s)
+        setSaved(s)
         setAppUrl(window.location.origin)
       })
       .catch((e) => {
@@ -80,12 +72,6 @@ export default function MailSettingsPage() {
       })
       .finally(() => setLoading(false))
   }, [])
-
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(null), 6000)
-    return () => clearTimeout(t)
-  }, [toast])
 
   const patchTpl = (key: EmailKey, field: 'enabled' | 'subject' | 'heading' | 'intro' | 'footer', value: string | boolean) =>
     setData((prev) => ({
@@ -115,7 +101,8 @@ export default function MailSettingsPage() {
     setSaving(true)
     try {
       await saveMailSettings(data)
-      setToast({ type: 'ok', message: 'บันทึกแล้ว — มีผลกับอีเมลฉบับถัดไป' })
+      setSaved(data)
+      setToast({ type: 'ok', message: 'บันทึกแล้ว มีผลกับอีเมลฉบับถัดไป' })
     } catch (e) {
       console.error(e)
       setToast({ type: 'fail', message: 'บันทึกไม่สำเร็จ' })
@@ -126,132 +113,112 @@ export default function MailSettingsPage() {
 
   const handleTest = async () => {
     if (!isValidEmail(testTo)) {
-      setToast({ type: 'fail', message: 'กรอกอีเมลผู้รับสำหรับทดสอบก่อน' })
+      setTestResult({ type: 'fail', message: 'กรอกอีเมลผู้รับสำหรับทดสอบก่อน' })
       return
     }
     setTesting(true)
     try {
       const { provider } = await sendTestEmail(testTo.trim(), testKey)
-      setToast({ type: 'ok', message: `ส่งเมลทดสอบผ่าน ${provider} แล้ว — ลองเช็กกล่องจดหมาย` })
+      setTestResult({ type: 'ok', message: `ส่งเมลทดสอบผ่าน ${provider} แล้ว ลองเช็กกล่องจดหมาย` })
     } catch (e) {
       const msg = (e as { message?: string })?.message ?? 'ส่งไม่สำเร็จ'
-      setToast({ type: 'fail', message: `ส่งไม่สำเร็จ: ${msg}` })
+      setTestResult({ type: 'fail', message: `ส่งไม่สำเร็จ: ${msg}` })
     } finally {
       setTesting(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4 max-w-3xl">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    )
+  const copyVar = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(id)
+      setTimeout(() => setCopied((c) => (c === id ? '' : c)), 1500)
+    } catch (e) {
+      console.error(e)
+    }
   }
 
+  if (loading) return <SettingsSkeleton rows={4} />
+
+  const dirty = saved !== null && JSON.stringify(data) !== JSON.stringify(saved)
+  const senderInvalid = !!data.fromEmail && !isValidEmail(data.fromEmail)
   const fromPreview = `${data.fromName || `${brand.appName} Notify`} <${data.fromEmail || '(ยังไม่ได้ตั้งอีเมลผู้ส่ง)'}>`
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2">
-          <EnvelopeIcon className="w-6 h-6 text-brand" />
-          ตั้งค่าอีเมล
-        </h1>
-        <p className="text-gray-500 mt-1 text-sm">
-          ช่องทางส่ง ผู้ส่ง และข้อความในอีเมลแต่ละประเภท — แก้แล้วมีผลกับอีเมลฉบับถัดไป
-        </p>
-      </div>
+    <div>
+      <SettingsHeader title="อีเมล" hint="ช่องทางส่ง ผู้ส่ง และข้อความในอีเมลแต่ละประเภท" />
 
-      {/* ── ช่องทางส่ง ──────────────────────────────────────────── */}
-      <section className="card p-6 space-y-4">
-        <h2 className="font-semibold text-gray-900">ช่องทางส่ง</h2>
+      <div className="mt-8">
+        <FormSection title="ช่องทางส่ง" hint="เลือกบริการที่ใช้ส่งอีเมลออกจากระบบ">
+          <RadioGroup
+            aria-label="ช่องทางส่ง"
+            value={data.provider}
+            onChange={(v) => setData({ ...data, provider: v })}
+            className="grid gap-3 sm:col-span-2 sm:grid-cols-2"
+          >
+            {PROVIDERS.map((o) => (
+              <RadioCard key={o.value} value={o.value} title={o.title} detail={o.desc} />
+            ))}
+          </RadioGroup>
 
-        <RadioGroup
-          value={data.provider}
-          onChange={(v) => setData({ ...data, provider: v })}
-          className="grid sm:grid-cols-2 gap-3"
-        >
-          {PROVIDERS.map((o) => (
-            <Radio
-              key={o.value}
-              value={o.value}
-              className="cursor-pointer rounded-xl border-2 border-gray-200 p-4 transition-colors hover:border-gray-300 data-checked:border-brand data-checked:bg-brand-soft data-focus:outline-none data-focus:ring-2 data-focus:ring-brand/30"
-            >
-              {({ checked }) => (
-                <>
-                  <p className={`font-semibold ${checked ? 'text-brand' : 'text-gray-900'}`}>{o.title}</p>
-                  <p className="text-xs text-gray-500 mt-1">{o.desc}</p>
-                </>
-              )}
-            </Radio>
-          ))}
-        </RadioGroup>
-
-        {data.provider === 'smtp' && (
-          <div className="grid sm:grid-cols-2 gap-4 pt-2">
-            <Field>
-              <Label className="field-label">SMTP host</Label>
-              <Input
-                value={data.smtp.host}
-                onChange={(e) => setData({ ...data, smtp: { ...data.smtp, host: e.target.value } })}
-                placeholder="smtp.gmail.com"
-                className={inputCls}
-              />
-            </Field>
-            <Field>
-              <Label className="field-label">Port</Label>
-              <Input
-                type="number"
-                value={data.smtp.port}
-                onChange={(e) => setData({ ...data, smtp: { ...data.smtp, port: Number(e.target.value) } })}
-                className={inputCls}
-              />
+          {data.provider === 'smtp' && (
+            <>
+              <Field>
+                <Label className="field-label">SMTP host <span className="req">*</span></Label>
+                <Input
+                  value={data.smtp.host}
+                  onChange={(e) => setData({ ...data, smtp: { ...data.smtp, host: e.target.value } })}
+                  placeholder="smtp.gmail.com"
+                  className="field"
+                />
+              </Field>
+              <Field>
+                <Label className="field-label">Port</Label>
+                <Input
+                  type="number"
+                  value={data.smtp.port}
+                  onChange={(e) => setData({ ...data, smtp: { ...data.smtp, port: Number(e.target.value) } })}
+                  className="field tabular-nums"
+                />
+              </Field>
+              <Field className="sm:col-span-2">
+                <Label className="field-label">Username <span className="req">*</span></Label>
+                <Input
+                  value={data.smtp.user}
+                  onChange={(e) => setData({ ...data, smtp: { ...data.smtp, user: e.target.value } })}
+                  placeholder="notify@example.com"
+                  className="field"
+                />
+              </Field>
               <FormCheckbox
-                size="sm"
-                className="mt-2"
+                className="sm:col-span-2"
                 checked={data.smtp.secure}
                 onChange={(v) => setData({ ...data, smtp: { ...data.smtp, secure: v } })}
                 label="SSL/TLS ตรง (port 465)"
                 description="ไม่ติ๊ก = STARTTLS (587)"
               />
-            </Field>
-            <Field className="sm:col-span-2">
-              <Label className="field-label">Username</Label>
-              <Input
-                value={data.smtp.user}
-                onChange={(e) => setData({ ...data, smtp: { ...data.smtp, user: e.target.value } })}
-                placeholder="notify@example.com"
-                className={inputCls}
-              />
-            </Field>
-          </div>
-        )}
+            </>
+          )}
 
-        <div className="flex items-start gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-600">
-          <LockClosedIcon className="w-5 h-5 shrink-0 text-gray-400" />
-          <div>
-            รหัสผ่าน/API key ตั้งจากหน้านี้ไม่ได้โดยตั้งใจ — เป็นความลับ เก็บใน Secret Manager:
-            <code className="block mt-1.5 px-2 py-1 bg-gray-900 text-gray-100 rounded-lg text-xs">
-              firebase functions:secrets:set {data.provider === 'smtp' ? 'SMTP_PASSWORD' : 'RESEND_API_KEY'}
-            </code>
-            <span className="text-xs text-gray-400">ตั้งเสร็จต้อง deploy functions ใหม่หนึ่งครั้ง</span>
+          <div className="sm:col-span-2">
+            <Note>
+              {data.provider === 'smtp' ? 'รหัสผ่าน SMTP' : 'API key ของ Resend'} เป็นความลับ ตั้งจากหน้านี้ไม่ได้
+              ให้ผู้ดูแลระบบรันคำสั่งนี้ แล้ว deploy functions ใหม่หนึ่งครั้ง
+              <code className="mt-2 block break-all rounded-lg bg-white px-3 py-2 text-gray-900 ring-1 ring-gray-200">
+                firebase functions:secrets:set {data.provider === 'smtp' ? 'SMTP_PASSWORD' : 'RESEND_API_KEY'}
+              </code>
+            </Note>
           </div>
-        </div>
-      </section>
+        </FormSection>
 
-      {/* ── ผู้ส่ง / ผู้รับ ─────────────────────────────────────── */}
-      <section className="card p-6 space-y-4">
-        <h2 className="font-semibold text-gray-900">ผู้ส่งและผู้รับ</h2>
-        <div className="grid sm:grid-cols-2 gap-4">
+        <FormSection title="ผู้ส่งและผู้รับ" hint="ชื่อและอีเมลที่ผู้รับเห็นในกล่องจดหมาย">
           <Field>
             <Label className="field-label">ชื่อผู้ส่ง</Label>
             <Input
               value={data.fromName}
               onChange={(e) => setData({ ...data, fromName: e.target.value })}
-              placeholder={`(ว่าง = ${brand.appName} Notify)`}
-              className={inputCls}
+              placeholder={`${brand.appName} Notify`}
+              className="field"
             />
           </Field>
           <Field>
@@ -260,203 +227,171 @@ export default function MailSettingsPage() {
               value={data.fromEmail}
               onChange={(e) => setData({ ...data, fromEmail: e.target.value })}
               placeholder="notify@example.com"
-              invalid={!!data.fromEmail && !isValidEmail(data.fromEmail)}
-              className={`${inputCls} data-invalid:border-red-400 data-invalid:focus:ring-red-200`}
+              invalid={senderInvalid}
+              className="field"
             />
-            <p className="text-xs text-gray-500 mt-1">โดเมนนี้ต้อง verify กับผู้ให้บริการแล้ว ไม่งั้นเมลจะตกหล่น</p>
+            <p className={`mt-1.5 text-sm ${senderInvalid ? 'text-red-600' : 'text-gray-500'}`}>
+              {senderInvalid ? 'รูปแบบอีเมลไม่ถูกต้อง' : 'โดเมนต้องยืนยันกับผู้ให้บริการแล้ว'}
+            </p>
           </Field>
-          <Field>
-            <Label className="field-label">Reply-to (ถ้ามี)</Label>
+          <p className="min-w-0 text-sm text-gray-500 sm:col-span-2">
+            ผู้รับจะเห็นเป็น <span className="break-words font-medium text-gray-900">{fromPreview}</span>
+          </p>
+          <Field className="sm:col-span-2">
+            <Label className="field-label">อีเมลสำหรับตอบกลับ</Label>
             <Input
               value={data.replyTo}
               onChange={(e) => setData({ ...data, replyTo: e.target.value })}
               placeholder="support@example.com"
-              className={inputCls}
+              className="field"
             />
           </Field>
-          <Field>
-            <Label className="field-label">อีเมล admin ที่รับแจ้งเตือน</Label>
+          <Field className="sm:col-span-2">
+            <Label className="field-label">แอดมินที่รับแจ้งเตือน</Label>
             <Textarea
               value={data.adminRecipients.join('\n')}
               onChange={(e) => setData({ ...data, adminRecipients: e.target.value.split('\n').map((s) => s.trim()) })}
               rows={3}
               placeholder={'admin@example.com\naccount@example.com'}
-              className={`${inputCls} text-xs`}
+              className="field"
             />
-            <p className="text-xs text-gray-500 mt-1">บรรทัดละ 1 อีเมล</p>
+            <p className="mt-1.5 text-sm text-gray-500">บรรทัดละ 1 อีเมล</p>
           </Field>
-        </div>
-        <p className="text-xs text-gray-500">
-          ผู้รับจะเห็นผู้ส่งเป็น <span className="text-gray-700">{fromPreview}</span>
-        </p>
-      </section>
+        </FormSection>
 
-      {/* ── ข้อความในอีเมล ─────────────────────────────────────── */}
-      <section className="card p-6 space-y-3">
-        <div>
-          <h2 className="font-semibold text-gray-900">ข้อความในอีเมล</h2>
-          <p className="text-sm text-gray-500 mt-1">
-            เลย์เอาต์ สีแบรนด์ และตารางข้อมูลถูกกำหนดโดยระบบ — แก้ได้เฉพาะข้อความ
-            เพื่อไม่ให้เมลพังหรือเข้า spam
-          </p>
-        </div>
+        <FormSection title="ข้อความในอีเมล" hint="แก้ได้เฉพาะข้อความ ส่วนหน้าตาและตารางข้อมูลระบบจัดให้ เพื่อไม่ให้เมลพังหรือเข้า spam">
+          <ul className="divide-y divide-gray-100 rounded-2xl ring-1 ring-gray-200 sm:col-span-2">
+            {EMAIL_TYPES.map(({ key, label, desc, vars }) => {
+              const tpl = data.templates[key]
+              const bad = [...new Set([tpl.subject, tpl.heading, tpl.intro, tpl.footer].flatMap((t) => unknownVars(t, vars)))]
 
-        {EMAIL_TYPES.map(({ key, label, desc, vars }) => {
-          const tpl = data.templates[key]
-          const bad = [...new Set([tpl.subject, tpl.heading, tpl.intro, tpl.footer].flatMap((t) => unknownVars(t, vars)))]
-
-          return (
-            <Disclosure key={key}>
-              {({ open }) => (
-                <div className="border border-gray-200 rounded-xl overflow-hidden">
-                  <div className="flex items-center gap-3 p-4 bg-gray-50">
+              return (
+                <Disclosure key={key} as="li">
+                  <div className="flex items-start gap-3 p-4">
                     <FormCheckbox
                       size="sm"
+                      className="mt-0.5"
                       checked={tpl.enabled}
                       onChange={(v) => patchTpl(key, 'enabled', v)}
+                      ariaLabel={`ส่งอีเมล ${label}`}
                     />
-                    <DisclosureButton className="flex-1 text-left min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 rounded-lg">
-                      <p className={`text-sm font-medium ${tpl.enabled ? 'text-gray-900' : 'text-gray-400'}`}>
-                        {label} {!tpl.enabled && <span className="text-xs">(ปิดอยู่)</span>}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">{desc}</p>
-                    </DisclosureButton>
-
-                    {bad.length > 0 && (
-                      <ExclamationTriangleIcon
-                        className="w-4 h-4 text-red-500 shrink-0"
-                        title={`ตัวแปรไม่รู้จัก: ${bad.join(', ')}`}
-                      />
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setPreviewKey(key)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-brand hover:bg-brand-soft rounded-lg transition-colors shrink-0"
-                    >
-                      <EyeIcon className="w-4 h-4" />
-                      ดูตัวอย่าง
-                    </button>
-
-                    <DisclosureButton className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors shrink-0">
-                      <ChevronDownIcon className={`w-5 h-5 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    <DisclosureButton className="group flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                      <span className="min-w-0 flex-1">
+                        <span className={`block font-semibold ${tpl.enabled ? 'text-gray-900' : 'text-gray-500'}`}>{label}</span>
+                        <span className="mt-0.5 block text-sm text-gray-500">{tpl.enabled ? desc : 'ปิดอยู่ ระบบจะไม่ส่งอีเมลนี้'}</span>
+                        {bad.length > 0 && <span className="mt-1 block text-sm text-red-600">มีตัวแปรที่ใช้ไม่ได้</span>}
+                      </span>
+                      <ChevronDownIcon className="mt-0.5 h-5 w-5 shrink-0 text-gray-400 transition-transform group-data-[open]:rotate-180" />
                     </DisclosureButton>
                   </div>
 
-                  <DisclosurePanel className="p-4 space-y-3 border-t border-gray-100">
+                  <DisclosurePanel className="space-y-4 border-t border-gray-100 p-4 sm:p-5">
                     {TEMPLATE_FIELDS.map(({ f, label: l, multiline }) => (
                       <Field key={f}>
-                        <Label className="block text-xs font-medium text-gray-600 mb-1">{l}</Label>
+                        <Label className="field-label">{l}</Label>
                         {multiline ? (
-                          <Textarea
-                            value={tpl[f]}
-                            onChange={(e) => patchTpl(key, f, e.target.value)}
-                            rows={2}
-                            className={inputCls}
-                          />
+                          <Textarea value={tpl[f]} onChange={(e) => patchTpl(key, f, e.target.value)} rows={3} className="field" />
                         ) : (
-                          <Input value={tpl[f]} onChange={(e) => patchTpl(key, f, e.target.value)} className={inputCls} />
+                          <Input value={tpl[f]} onChange={(e) => patchTpl(key, f, e.target.value)} className="field" />
                         )}
                       </Field>
                     ))}
 
                     <div>
-                      <p className="text-xs text-gray-500 mb-1.5">ตัวแปรที่ใช้ได้ (กดเพื่อคัดลอก):</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {vars.map((varName) => (
-                          <button
-                            key={varName}
-                            type="button"
-                            onClick={() => navigator.clipboard.writeText(`{{${varName}}}`)}
-                            className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs text-gray-700 transition-colors"
-                          >
-                            {`{{${varName}}}`}
-                          </button>
-                        ))}
+                      <p className="text-sm text-gray-500">ตัวแปรที่ใช้ได้ กดเพื่อคัดลอก</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {vars.map((varName) => {
+                          const id = `${key}:${varName}`
+                          return (
+                            <button
+                              key={varName}
+                              type="button"
+                              onClick={() => copyVar(id, `{{${varName}}}`)}
+                              className="rounded-lg bg-gray-100 px-2.5 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-200"
+                            >
+                              {copied === id ? 'คัดลอกแล้ว' : `{{${varName}}}`}
+                            </button>
+                          )
+                        })}
                       </div>
-                      {bad.length > 0 && (
-                        <p className="text-xs text-red-500 mt-2">
-                          ตัวแปรที่ไม่มีในเมลประเภทนี้: {bad.map((b) => `{{${b}}}`).join(', ')} — ตอนส่งจริงจะกลายเป็นค่าว่าง
-                        </p>
-                      )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setData((prev) => ({
-                          ...prev,
-                          templates: { ...prev.templates, [key]: { ...DEFAULT_TEMPLATES[key], enabled: tpl.enabled } },
-                        }))
-                      }
-                      className="text-xs text-gray-500 hover:text-gray-700"
-                    >
-                      คืนค่าเริ่มต้นของเมลนี้
-                    </button>
-                  </DisclosurePanel>
-                </div>
-              )}
-            </Disclosure>
-          )
-        })}
-      </section>
+                    {bad.length > 0 && (
+                      <Note tone="danger">
+                        อีเมลนี้ไม่มี {bad.map((b) => `{{${b}}}`).join(', ')} ตอนส่งจริงจะกลายเป็นค่าว่าง
+                      </Note>
+                    )}
 
-      {/* ── ทดสอบ ──────────────────────────────────────────────── */}
-      <section className="card p-6 space-y-3">
-        <h2 className="font-semibold text-gray-900">ส่งเมลทดสอบ</h2>
-        <p className="text-sm text-gray-500">
-          ส่งด้วยค่าที่<span className="font-medium text-gray-700">บันทึกไว้แล้ว</span> — แก้อะไรอยู่ให้กดบันทึกก่อน
-          (ต่างจาก &quot;ดูตัวอย่าง&quot; ที่ใช้ค่าบนจอทันที) ข้อมูลในเมลเป็นค่าตัวอย่าง ไม่ใช่รายการจริง
-        </p>
-        <div className="flex flex-wrap items-start gap-2">
-          <Input
-            value={testTo}
-            onChange={(e) => setTestTo(e.target.value)}
-            placeholder="อีเมลผู้รับ"
-            className={`${inputCls} flex-1 min-w-[200px]`}
-          />
-          <div className="w-full sm:w-64">
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setPreviewKey(key)} className="btn btn-line">
+                        <EyeIcon className="h-4 w-4" />
+                        ดูตัวอย่าง
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setData((prev) => ({
+                            ...prev,
+                            templates: { ...prev.templates, [key]: { ...DEFAULT_TEMPLATES[key], enabled: tpl.enabled } },
+                          }))
+                        }
+                        className="btn btn-quiet"
+                      >
+                        <ArrowPathIcon className="h-4 w-4" />
+                        คืนข้อความเริ่มต้น
+                      </button>
+                    </div>
+                  </DisclosurePanel>
+                </Disclosure>
+              )
+            })}
+          </ul>
+        </FormSection>
+
+        <FormSection title="ส่งเมลทดสอบ" hint="ใช้ค่าที่บันทึกไว้แล้ว ข้อมูลในเมลเป็นค่าตัวอย่าง">
+          <Field>
+            <Label className="field-label">ส่งถึง</Label>
+            <Input
+              type="email"
+              value={testTo}
+              onChange={(e) => setTestTo(e.target.value)}
+              placeholder="you@example.com"
+              className="field"
+            />
+          </Field>
+          <div>
+            <p className="field-label">ประเภทอีเมล</p>
             <FormListbox
               value={testKey}
               onChange={(v) => setTestKey(v as EmailKey)}
               options={EMAIL_TYPES.map((t) => ({ value: t.key, label: t.label }))}
             />
           </div>
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={testing}
-            className="btn btn-line"
-          >
-            <PaperAirplaneIcon className="w-4 h-4" />
-            {testing ? 'กำลังส่ง…' : 'ส่งทดสอบ'}
-          </button>
-        </div>
-      </section>
-
-      {/* ── save ───────────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="btn btn-primary"
-        >
-          {saving && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-          บันทึก
-        </button>
-        {toast && (
-          <span className={`flex items-center gap-1.5 text-sm ${toast.type === 'ok' ? 'text-green-600' : 'text-red-600'}`}>
-            {toast.type === 'ok' ? (
-              <CheckCircleIcon className="w-4 h-4 shrink-0" />
-            ) : (
-              <ExclamationCircleIcon className="w-4 h-4 shrink-0" />
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button type="button" onClick={handleTest} disabled={testing || dirty} className="btn btn-line">
+              <PaperAirplaneIcon className="h-4 w-4" />
+              {testing ? 'กำลังส่ง…' : 'ส่งทดสอบ'}
+            </button>
+            {dirty ? (
+              <p className="text-sm text-gray-500">บันทึกการแก้ไขก่อน จึงจะส่งทดสอบได้</p>
+            ) : testResult && (
+              <p role="status" className={`min-w-0 text-sm ${testResult.type === 'ok' ? 'text-green-700' : 'text-red-600'}`}>
+                {testResult.message}
+              </p>
             )}
-            {toast.message}
-          </span>
-        )}
+          </div>
+        </FormSection>
+
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          result={toast}
+          onSave={handleSave}
+          onReset={saved ? () => { setData(saved); setToast(null) } : undefined}
+          blocked={saved ? undefined : 'โหลดค่าเดิมไม่สำเร็จ รีเฟรชหน้าก่อนแก้ไข'}
+        />
       </div>
 
-      {/* ── Preview modal ──────────────────────────────────────── */}
       <Modal
         isOpen={previewKey !== null}
         onClose={() => setPreviewKey(null)}
@@ -468,7 +403,7 @@ export default function MailSettingsPage() {
             <dl className="text-sm rounded-xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
               <div className="flex gap-3 px-3 py-2">
                 <dt className="w-16 shrink-0 text-gray-500">จาก</dt>
-                <dd className="min-w-0 flex-1 text-gray-900 text-xs break-all">{fromPreview}</dd>
+                <dd className="min-w-0 flex-1 text-gray-900 text-sm break-all">{fromPreview}</dd>
               </div>
               <div className="flex gap-3 px-3 py-2">
                 <dt className="w-16 shrink-0 text-gray-500">หัวข้อ</dt>
@@ -484,8 +419,8 @@ export default function MailSettingsPage() {
               className="w-full h-[52vh] rounded-xl border border-gray-200 bg-gray-50"
             />
 
-            <p className="text-xs text-gray-500">
-              ตัวเลข ชื่อ และตารางเป็น<span className="font-medium">ค่าตัวอย่าง</span> —
+            <p className="text-sm text-gray-500">
+              ตัวเลข ชื่อ และตารางเป็น<span className="font-medium">ค่าตัวอย่าง</span>
               ตัวอย่างนี้ใช้ค่าที่กำลังแก้บนจอ ยังไม่ได้บันทึก
             </p>
           </div>
