@@ -6,7 +6,7 @@ import FormListbox from '@/components/ui/FormListbox'
 import { getAppSettings, initAppSettings } from '@/lib/firebase-utils'
 import type { BillingCycle } from '@/lib/types'
 import FormSection from '@/components/ui/FormSection'
-import { RadioCard, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
+import { RadioCard, SaveBar, SettingsFrame, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 import { useBrand } from '@/components/BrandProvider'
 
 const MONTH_LABELS = [
@@ -99,7 +99,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <SettingsFrame className="space-y-8">
       <SettingsHeader title="ตั้งค่าระบบ" hint="รอบการจ่ายเงินที่แสดงในอีเมลสรุปรายได้ของทีมงาน" />
 
       {loading ? <SettingsSkeleton rows={2} /> : (
@@ -151,6 +151,6 @@ export default function SettingsPage() {
           <SaveBar dirty={isDirty} saving={saving} result={toast} onSave={handleSave} onReset={saved ? reset : undefined} fresh={!saved} />
         </div>
       )}
-    </div>
+    </SettingsFrame>
   )
 }

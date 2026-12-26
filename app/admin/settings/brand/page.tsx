@@ -14,7 +14,7 @@ import {
 import { resetPdfBrand } from '@/lib/accounting/pdf/brand-runtime'
 import { getStorageDownloadUrl, uploadBrandAsset } from '@/lib/firebase-storage'
 import FormSection from '@/components/ui/FormSection'
-import { Note, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
+import { Note, SaveBar, SettingsFrame, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 
 /** บังคับ SVG ให้พอดีกรอบ ไม่ว่าไฟล์ต้นทางจะกำหนดขนาดมาอย่างไร */
 const fitSvg = (svg: string) => svg.replace(
@@ -127,7 +127,7 @@ export default function BrandSettingsPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <SettingsFrame className="space-y-8">
       <SettingsHeader title="แบรนด์" hint="ชื่อ โลโก้ และสีที่ใช้ทั้งหน้าแอดมิน หน้าทีมงาน อีเมล และเอกสาร PDF" />
 
       {loading ? <SettingsSkeleton /> : (
@@ -135,7 +135,7 @@ export default function BrandSettingsPage() {
           {/* ── ตัวอย่างสด — เปลี่ยนตามที่แก้ทันที ก่อนบันทึก ── */}
           <div
             aria-label="ตัวอย่างหน้าตา"
-            className="mb-10 grid overflow-hidden rounded-3xl ring-1 ring-gray-200 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:max-w-5xl"
+            className="mb-10 grid overflow-hidden rounded-3xl ring-1 ring-gray-200 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
             style={{ ['--brand' as string]: previewColor }}
           >
             <div className="flex flex-col justify-between gap-10 bg-brand p-6 text-white sm:p-8">
@@ -284,6 +284,6 @@ export default function BrandSettingsPage() {
           <SaveBar dirty={dirty} saving={saving} result={toast} blocked={blocked} onSave={handleSave} onReset={reset} />
         </div>
       )}
-    </div>
+    </SettingsFrame>
   )
 }

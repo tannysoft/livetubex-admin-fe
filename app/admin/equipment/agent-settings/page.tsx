@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeftIcon, ArrowUturnLeftIcon, ChevronDownIcon } from '@heroicons/react/24/outline'
 import FormSection from '@/components/ui/FormSection'
-import { Note, RadioCard, SaveBar, SettingsHeader, SettingsSkeleton } from '@/components/admin/settings/SettingsUI'
+import { Note, RadioCard, SaveBar, SettingsFrame, SettingsHeader, SettingsSkeleton } from '@/components/admin/settings/SettingsUI'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import {
   AGENT_EFFORTS, AGENT_MODELS, AGENT_TOOL_NAMES, DEFAULT_AGENT_EFFORT, type AgentEffort, DEFAULT_AGENT_RULES, DEFAULT_SYSTEM_PROMPT, MODEL_ID_PATTERN,
@@ -95,7 +95,7 @@ export default function AgentSettingsPage() {
   }
 
   return (
-    <div>
+    <SettingsFrame>
       <Link href="/admin/equipment/plans" className="mb-2 inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800">
         <ArrowLeftIcon className="h-4 w-4" /> แผนจัดอุปกรณ์
       </Link>
@@ -192,7 +192,7 @@ export default function AgentSettingsPage() {
         }}
         onClose={() => setConfirmReset(null)}
       />
-    </div>
+    </SettingsFrame>
   )
 }
 

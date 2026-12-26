@@ -6,7 +6,7 @@ import {
   ShieldCheckIcon, ExclamationCircleIcon, LockClosedIcon,
 } from '@heroicons/react/24/outline'
 import ActionMenu from '@/components/ui/ActionMenu'
-import { Note, SettingsHeader } from '@/components/admin/settings/SettingsUI'
+import { Note, SettingsFrame, SettingsHeader } from '@/components/admin/settings/SettingsUI'
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
@@ -125,7 +125,7 @@ export default function UsersPage() {
     : `ทั้งหมด ${stats.total} คน ใช้งานอยู่ ${stats.active} คน`
 
   return (
-    <div className="space-y-6">
+    <SettingsFrame className="space-y-6">
       <SettingsHeader
         title="ผู้ใช้และสิทธิ์"
         hint={hint}
@@ -277,7 +277,7 @@ export default function UsersPage() {
         onClose={() => setDeleteTarget(null)}
         danger
       />
-    </div>
+    </SettingsFrame>
   )
 }
 

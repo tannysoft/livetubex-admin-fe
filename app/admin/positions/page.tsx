@@ -6,7 +6,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { getPositions, createPosition, updatePosition, deletePosition } from '@/lib/firebase-utils'
 import type { Position } from '@/lib/types'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { SettingsHeader } from '@/components/admin/settings/SettingsUI'
+import { SettingsFrame, SettingsHeader } from '@/components/admin/settings/SettingsUI'
 
 export default function PositionsPage() {
   const [positions, setPositions] = useState<Position[]>([])
@@ -79,7 +79,7 @@ export default function PositionsPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <SettingsFrame>
       <SettingsHeader title="ตำแหน่งงาน" hint="ตัวเลือกตำแหน่งตอนทีมงานสมัครและขอเบิกเงิน" />
 
       <form
@@ -169,6 +169,6 @@ export default function PositionsPage() {
         onClose={() => setDeleteTarget(null)}
         danger
       />
-    </div>
+    </SettingsFrame>
   )
 }

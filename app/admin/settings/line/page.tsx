@@ -12,7 +12,7 @@ import {
   type LineConfig,
 } from '@/lib/line-config'
 import FormSection from '@/components/ui/FormSection'
-import { Note, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
+import { Note, SaveBar, SettingsFrame, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 import LineGroupsSection from '@/components/admin/LineGroupsSection'
 import { lineWebhookUrl } from '@/lib/line-groups'
 
@@ -97,7 +97,7 @@ export default function LineSettingsPage() {
   const dirty = data.liffId !== base.liffId || data.loginChannelId !== base.loginChannelId
 
   return (
-    <div className="space-y-8">
+    <SettingsFrame className="space-y-8">
       <SettingsHeader title="LINE" hint="เชื่อมหน้าทีมงานใน LINE กับระบบ และจัดการกลุ่มที่ส่งข้อความได้" />
 
       {loading ? <SettingsSkeleton /> : (
@@ -183,6 +183,6 @@ export default function LineSettingsPage() {
           <SaveBar dirty={dirty} saving={saving} result={toast} onSave={handleSave} onReset={() => { setData(base); setToast(null) }} />
         </div>
       )}
-    </div>
+    </SettingsFrame>
   )
 }

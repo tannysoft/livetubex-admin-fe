@@ -30,9 +30,14 @@ import { canAccessPath } from '@/lib/roles'
 
 const WEEKDAYS = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.']
 const MAX_CHIPS = 3
-/** แถบงานในตาราง: สูง 18 + ช่องไฟ 2 · เริ่มใต้เลขวัน (padding 4 + วงกลม 24 + 2) */
-const LANE_H = 20
-const LANE_TOP = 30
+/**
+ * ระยะแถบงานในตาราง (ตัวแปร CSS เพราะจอเล็กกับจอใหญ่ต่างกัน)
+ * มือถือ = ขีดสีบางไม่มีชื่อ (ช่องวันแคบเกินอ่าน) · จอใหญ่ = แถบมีชื่องาน
+ */
+const LANE_VARS = '[--lane-top:34px] [--lane-h:9px] [--bar-h:6px] sm:[--lane-top:38px] sm:[--lane-h:27px] sm:[--bar-h:24px]'
+/** พื้นอ่อนจากสีของรายการ (--c) ตัวหนังสือเข้ม — อ่านออกทุกสีที่ตั้งไว้ */
+const SOFT_BG = 'color-mix(in srgb, var(--c) 16%, #fff)'
+const colorVar = (color?: string) => ({ ['--c' as string]: color ?? 'var(--brand)' })
 
 interface Segment { item: Item; c0: number; c1: number; lane: number; contLeft: boolean; contRight: boolean }
 
@@ -154,11 +159,12 @@ function CalendarView() {
   }
   const orphans = entries.filter((e) => e.type === 'job' && !(e.jobId && jobById.get(e.jobId)?.date))
 
-  // ตาราง 6 สัปดาห์ เริ่มวันอาทิตย์
+  // เฉพาะสัปดาห์ที่มีวันของเดือนนี้ (4–6 แถว) เริ่มวันอาทิตย์
   const first = new Date(cursor.y, cursor.m, 1)
   const gridStart = new Date(cursor.y, cursor.m, 1 - first.getDay())
   const days = Array.from({ length: 42 }, (_, i) => ymd(new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i)))
   const monthKey = `${cursor.y}-${String(cursor.m + 1).padStart(2, '0')}`
+  const weeks = Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7)).filter((week) => week.some((d) => d.slice(0, 7) === monthKey))
   const onDay = (day: string) => items
     .filter((it) => it.start <= day && day <= it.end)
     .sort((a, b) => (a.entry.type === b.entry.type ? a.start.localeCompare(b.start) : a.entry.type === 'job' ? -1 : 1))
@@ -176,77 +182,75 @@ function CalendarView() {
   const jobHref = (it: Item) => (it.job && role && canAccessPath(role, '/admin/jobs/new') ? `/admin/jobs/new?id=${it.job.id}&from=calendar&m=${monthKey}` : undefined)
   const openItem = (it: Item) => setEditing(it.entry.type === 'job' ? { kind: 'job', entry: it.entry } : { kind: 'note', entry: it.entry, date: it.start })
 
+  /** มือถือ: วันที่มีรายการ → เปิดรายการของวัน (ขีดสีกดไม่ถนัด) · นอกนั้น = เพิ่มโน้ต */
+  const pressDay = (day: string) => {
+    if (!window.matchMedia('(min-width: 640px)').matches && onDay(day).length > 0) setDayOpen(day)
+    else setEditing({ kind: 'note', date: day })
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">ปฏิทินงาน</h1>
-          <p className="text-gray-500 mt-1">ดึงงานจากรายการงานถ่ายทอดสดมาวาง และจดโน้ตต่างๆ ตามวัน</p>
+        <div className="max-sm:w-full">
+          <p className="text-sm text-gray-500">ปฏิทินงาน</p>
+          <div className="mt-0.5 flex items-center gap-x-4 max-sm:justify-between">
+            <h1 className="whitespace-nowrap text-2xl font-bold text-gray-900 sm:min-w-[17rem] sm:text-4xl">{THAI_MONTHS[cursor.m]} <span className="font-normal text-gray-500">{thaiYear(cursor.y)}</span></h1>
+            <div className="flex h-10 items-stretch overflow-hidden rounded-xl text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-200">
+              <button onClick={() => shift(-1)} aria-label="เดือนก่อน" className="flex w-10 items-center justify-center hover:bg-gray-100"><ChevronLeftIcon className="h-5 w-5" /></button>
+              <button onClick={() => setCursor(new Date())} className="border-x border-gray-200 px-3.5 hover:bg-gray-100">วันนี้</button>
+              <button onClick={() => shift(1)} aria-label="เดือนถัดไป" className="flex w-10 items-center justify-center hover:bg-gray-100"><ChevronRightIcon className="h-5 w-5" /></button>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           <button onClick={() => setEditing({ kind: 'note', date: today })} className="btn btn-line">
             <PencilSquareIcon className="w-4 h-4" /> เพิ่มโน้ต
           </button>
           <button onClick={() => setShowPicker(true)} className="btn btn-primary">
-            <PlusIcon className="w-4 h-4" /> เพิ่มงานจากรายการงาน
+            <PlusIcon className="w-4 h-4" /> เพิ่มงานลงปฏิทิน
           </button>
         </div>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
 
-      <div className="panel">
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
-          <button onClick={() => shift(-1)} aria-label="เดือนก่อน" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"><ChevronLeftIcon className="w-5 h-5" /></button>
-          <h2 className="text-lg font-semibold text-gray-900 min-w-[120px] sm:min-w-[170px] text-center whitespace-nowrap">{THAI_MONTHS[cursor.m]} {thaiYear(cursor.y)}</h2>
-          <button onClick={() => shift(1)} aria-label="เดือนถัดไป" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"><ChevronRightIcon className="w-5 h-5" /></button>
-          <button onClick={() => setCursor(new Date())} className="ml-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 whitespace-nowrap">วันนี้</button>
-          <div className="ml-auto flex items-center gap-3 text-xs text-gray-500 flex-wrap justify-end">
-            <span className="hidden sm:inline-flex items-center gap-3 flex-wrap">
-              {acctStatuses.map((st) => (
-                <span key={st.id} className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: st.color }} /> {st.label}</span>
-              ))}
-              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-brand" /> งาน (ไม่ระบุบัญชี)</span>
-              <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-amber-400" /> โน้ต</span>
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1"><CheckIcon className="w-3.5 h-3.5 stroke-[3] text-gray-500" /> ลง Google แล้ว</span>
-          </div>
-        </div>
-
+      {/* จอกว้าง: ตารางซ้าย รายการของเดือนขวา · จอเล็ก: ซ้อนลง */}
+      <div className="gap-8 space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:space-y-0">
+      <div>
         {loading ? (
-          <div className="p-4"><Skeleton className="h-[480px] w-full rounded-xl" /></div>
+          <Skeleton className="h-[420px] w-full rounded-2xl sm:h-[640px]" />
         ) : (
-          <div>
-            <div className="grid grid-cols-7">
+          <div className={`overflow-hidden rounded-2xl bg-white ring-1 ring-gray-200 max-sm:-mx-1 ${LANE_VARS}`}>
+            <div className="grid grid-cols-7 border-b border-gray-200">
               {WEEKDAYS.map((w, i) => (
-                <div key={w} className={`px-2 py-1.5 text-xs font-semibold text-center border-b border-gray-100 ${i === 0 ? 'text-gray-400' : 'text-gray-500'}`}>{w}</div>
+                <div key={w} className={`py-2.5 text-center text-xs font-semibold sm:px-3 sm:text-left sm:text-sm ${i === 0 || i === 6 ? 'bg-gray-50 text-gray-500' : 'text-gray-700'}`}>{w}</div>
               ))}
             </div>
-            {Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7)).map((week) => {
+            {weeks.map((week) => {
               const segs = weekSegments(week, items)
               return (
-                <div key={week[0]} className="relative grid grid-cols-7">
+                <div key={week[0]} className="relative grid grid-cols-7 border-b border-gray-200 last:border-b-0">
                   {week.map((day, weekday) => {
                     const inMonth = day.slice(0, 7) === monthKey
                     const hidden = segs.filter((sg) => sg.lane >= MAX_CHIPS && sg.c0 <= weekday && weekday <= sg.c1).length
                     return (
                       <div
                         key={day}
-                        onClick={() => setEditing({ kind: 'note', date: day })}
-                        className={`group min-h-[96px] sm:min-h-[112px] border-b border-r border-gray-100 p-1 cursor-pointer hover:bg-gray-50/70 ${weekday === 6 ? 'border-r-0' : ''} ${inMonth ? '' : 'bg-gray-50/60'}`}
+                        onClick={() => pressDay(day)}
+                        className={`group min-h-[68px] cursor-pointer border-r border-gray-100 p-1 transition-colors sm:min-h-[128px] sm:p-1.5 ${weekday === 6 ? 'border-r-0' : ''} ${day === today ? 'bg-brand-soft' : weekday === 0 || weekday === 6 ? 'bg-gray-50 hover:bg-gray-100' : 'hover:bg-gray-50'}`}
                       >
-                        <div className="flex items-center justify-between px-1">
-                          {/* ทุกวันกล่อง 6×6 เท่ากัน — วงกลมวันนี้ไม่ดันแถวให้สูงกว่าวันอื่น */}
-                          <span className={`w-6 h-6 -ml-1 rounded-full flex items-center justify-center text-xs tabular-nums ${day === today ? 'bg-brand text-white font-semibold' : inMonth ? (weekday === 0 ? 'text-gray-400' : 'text-gray-700') : 'text-gray-300'}`}>
+                        <div className="flex items-center justify-center sm:justify-between">
+                          {/* ทุกวันกล่อง 7×7 เท่ากัน — วงกลมวันนี้ไม่ดันแถวให้สูงกว่าวันอื่น */}
+                          <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm tabular-nums ${day === today ? 'bg-brand font-bold text-white' : inMonth ? 'font-medium text-gray-900' : 'text-gray-400'}`}>
                             {Number(day.slice(8))}
                           </span>
-                          <PlusIcon className="w-3.5 h-3.5 text-gray-300 opacity-0 group-hover:opacity-100" />
+                          <PlusIcon className="mr-1 hidden h-4 w-4 text-gray-400 opacity-0 group-hover:opacity-100 sm:block" />
                         </div>
                         {/* ที่ว่างให้แถบงาน (วางทับด้วย absolute ด้านล่าง) */}
-                        <div style={{ height: Math.min(MAX_CHIPS, segs.reduce((m, sg) => (sg.c0 <= weekday && weekday <= sg.c1 ? Math.max(m, sg.lane + 1) : m), 0)) * LANE_H + 2 }} />
+                        <div style={{ height: `calc(${Math.min(MAX_CHIPS, segs.reduce((m, sg) => (sg.c0 <= weekday && weekday <= sg.c1 ? Math.max(m, sg.lane + 1) : m), 0))} * var(--lane-h) + 4px)` }} />
                         {hidden > 0 && (
-                          <button onClick={(e) => { e.stopPropagation(); setDayOpen(day) }} className="relative w-full text-left px-1.5 text-[11px] text-gray-500 hover:text-gray-800">
-                            +{hidden} รายการ
+                          <button onClick={(e) => { e.stopPropagation(); setDayOpen(day) }} className="relative w-full text-center text-[11px] font-medium text-gray-600 hover:text-gray-900 sm:px-1.5 sm:text-left sm:text-xs">
+                            +{hidden}<span className="max-sm:hidden"> รายการ</span>
                           </button>
                         )}
                       </div>
@@ -260,22 +264,31 @@ function CalendarView() {
             })}
           </div>
         )}
+        {/* ความหมายของสี — มือถือดูได้จากป้ายในรายการด้านล่าง */}
+        <div className="mt-3 hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-600 sm:flex">
+          {acctStatuses.map((st) => (
+            <span key={st.id} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: st.color }} /> {st.label}</span>
+          ))}
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-brand" /> งาน (ไม่ระบุบัญชี)</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: CALENDAR_COLORS[0].value }} /> โน้ต (เปลี่ยนสีได้)</span>
+          <span className="inline-flex items-center gap-1"><CheckIcon className="h-3.5 w-3.5 stroke-[3] text-green-600" /> ลง Google แล้ว</span>
+        </div>
       </div>
 
       {/* รายการของเดือน — อ่านง่ายบนมือถือที่ช่องวันเล็ก */}
       {!loading && (
         <div className="panel">
           <div className="flex items-baseline justify-between border-b border-gray-200 py-3">
-            <h2 className="text-xl font-bold text-gray-900">{THAI_MONTHS[cursor.m]} {thaiYear(cursor.y)}</h2>
+            <h2 className="text-lg font-bold text-gray-900">รายการเดือนนี้</h2>
             <p className="text-sm text-gray-600">{monthItems.length} รายการ</p>
           </div>
           {monthItems.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-gray-400">ยังไม่มีงานหรือโน้ตในเดือนนี้ — กด “เพิ่มงานจากรายการงาน” หรือกดวันในปฏิทินเพื่อจดโน้ต</p>
+            <p className="px-5 py-8 text-center text-sm text-gray-400">ยังไม่มีงานหรือโน้ตในเดือนนี้ — กด “เพิ่มงานลงปฏิทิน” หรือกดวันในปฏิทินเพื่อจดโน้ต</p>
           ) : (
             <ul className="divide-y divide-gray-200">
               {monthItems.map((it) => (
                 <li key={it.entry.id} className="flex items-start transition-colors hover:bg-gray-50/70">
-                  <ItemTarget href={jobHref(it)} onClick={() => openItem(it)} className="group grid min-w-0 flex-1 grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 py-3 text-left lg:grid-cols-[6rem_minmax(0,1fr)] lg:gap-x-5">
+                  <ItemTarget href={jobHref(it)} onClick={() => openItem(it)} className="group grid min-w-0 flex-1 grid-cols-[4.25rem_minmax(0,1fr)] gap-x-3 py-3 text-left">
                     <div>
                       <JobDateBlock job={it.job ?? { date: it.start, endDate: it.end }} />
                       {it.entry.googleAddedAt && <CheckIcon role="img" aria-label="เพิ่มลง Google Calendar แล้ว" className="mt-1 h-4 w-4 stroke-[2.5] text-green-600" />}
@@ -316,6 +329,7 @@ function CalendarView() {
           )}
         </div>
       )}
+      </div>
 
       {showPicker && (
         <JobPicker
@@ -353,7 +367,7 @@ function CalendarView() {
               <Chip key={it.key} item={it} href={jobHref(it)} onClick={() => { setDayOpen(null); openItem(it) }} />
             ))}
             <button onClick={() => { const d = dayOpen; setDayOpen(null); setEditing({ kind: 'note', date: d }) }} className="w-full mt-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-gray-300 text-sm text-gray-600 hover:border-brand hover:text-brand">
-              <PlusIcon className="w-4 h-4" /> เพิ่มโน้ตวันนี้
+              <PlusIcon className="w-4 h-4" /> เพิ่มโน้ต
             </button>
           </div>
         </Modal>
@@ -375,27 +389,27 @@ function ItemTarget({ href, onClick, className, title, children }: { href?: stri
  */
 function SpanBar({ seg, href, onClick }: { seg: Segment; href?: string; onClick: () => void }) {
   const { item, c0, c1, lane, contLeft, contRight } = seg
-  const color = item.color
   const inset = 4
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className={`group/bar absolute h-[18px] flex items-center overflow-hidden text-[11px] text-white hover:brightness-110 ${color ? '' : 'bg-brand'} ${contLeft ? 'rounded-l-none' : 'rounded-l-md'} ${contRight ? 'rounded-r-none' : 'rounded-r-md'}`}
+      className={`group/bar absolute flex items-center overflow-hidden bg-[var(--c)] text-xs font-medium text-gray-900 max-sm:pointer-events-none sm:bg-[color-mix(in_srgb,var(--c)_16%,#fff)] sm:hover:bg-[color-mix(in_srgb,var(--c)_28%,#fff)] ${contLeft ? '' : 'rounded-l-md'} ${contRight ? '' : 'rounded-r-md'}`}
       style={{
-        top: LANE_TOP + lane * LANE_H,
+        ...colorVar(item.color),
+        height: 'var(--bar-h)',
+        top: `calc(var(--lane-top) + ${lane} * var(--lane-h))`,
         left: `calc(${(c0 / 7) * 100}% + ${contLeft ? 0 : inset}px)`,
         width: `calc(${((c1 - c0 + 1) / 7) * 100}% - ${(contLeft ? 0 : inset) + (contRight ? 0 : inset)}px)`,
-        ...(color ? { background: color } : {}),
       }}
     >
-      <ItemTarget href={href} onClick={onClick} title={item.title} className="flex-1 min-w-0 h-full flex items-center gap-1 px-1.5 text-left">
-        {item.job && <VideoCameraIcon className="w-3 h-3 shrink-0" />}
-        <span className="truncate">{contLeft ? '↳ ' : ''}{item.title}</span>
-        {item.entry.googleAddedAt && <CheckIcon className="w-3 h-3 shrink-0 ml-auto stroke-[3]" aria-label="ลง Google Calendar แล้ว" />}
+      {!contLeft && <span aria-hidden className="h-full w-1 shrink-0 bg-[var(--c)]" />}
+      <ItemTarget href={href} onClick={onClick} title={item.title} className="flex h-full min-w-0 flex-1 items-center gap-1 px-2 text-left max-sm:hidden">
+        <span className="truncate">{item.title}</span>
+        {item.entry.googleAddedAt && <CheckIcon className="ml-auto h-3.5 w-3.5 shrink-0 stroke-[3] text-green-700" aria-label="ลง Google Calendar แล้ว" />}
       </ItemTarget>
       {href && (
-        <button type="button" onClick={onClick} aria-label={`ตัวเลือกของ ${item.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="hidden sm:flex shrink-0 h-full w-6 items-center justify-center opacity-70 hover:bg-black/20 hover:opacity-100 focus-visible:opacity-100">
-          <EllipsisHorizontalIcon className="w-4 h-4" />
+        <button type="button" onClick={onClick} aria-label={`ตัวเลือกของ ${item.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="absolute inset-y-0 right-0 hidden w-7 items-center justify-center bg-[color-mix(in_srgb,var(--c)_28%,#fff)] opacity-0 focus-visible:opacity-100 group-hover/bar:opacity-100 sm:flex [@media(hover:none)]:static [@media(hover:none)]:opacity-100">
+          <EllipsisHorizontalIcon className="h-4 w-4" />
         </button>
       )}
     </div>
@@ -404,16 +418,16 @@ function SpanBar({ seg, href, onClick }: { seg: Segment; href?: string; onClick:
 
 /** แถวรายการในหน้าต่าง "+N รายการ" ของวัน — กด = ไปหน้างาน · ⋯ = หน้าต่างตัวเลือก */
 function Chip({ item, href, onClick }: { item: Item; href?: string; onClick: () => void }) {
-  const color = item.color
   return (
-    <div className={`flex items-center overflow-hidden rounded-md text-sm text-white hover:brightness-110 ${color ? '' : 'bg-brand'}`} style={color ? { background: color } : undefined}>
-      <ItemTarget href={href} onClick={onClick} title={item.title} className="flex-1 min-w-0 flex items-center gap-1 px-3 py-2 text-left">
+    <div className="flex items-center overflow-hidden rounded-xl text-sm font-medium text-gray-900" style={{ ...colorVar(item.color), background: SOFT_BG }}>
+      <span aria-hidden className="w-1.5 shrink-0 self-stretch bg-[var(--c)]" />
+      <ItemTarget href={href} onClick={onClick} title={item.title} className="flex-1 min-w-0 flex items-center gap-1.5 px-3 py-3 text-left">
         {item.job && <VideoCameraIcon className="w-4 h-4 shrink-0" />}
         <span className="truncate">{item.title}</span>
-        {item.entry.googleAddedAt && <CheckIcon className="w-4 h-4 shrink-0 ml-auto stroke-[3]" aria-label="ลง Google Calendar แล้ว" />}
+        {item.entry.googleAddedAt && <CheckIcon className="w-4 h-4 shrink-0 ml-auto stroke-[3] text-green-700" aria-label="ลง Google Calendar แล้ว" />}
       </ItemTarget>
       {href && (
-        <button type="button" onClick={onClick} aria-label={`ตัวเลือกของ ${item.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="shrink-0 self-stretch px-2.5 hover:bg-black/20">
+        <button type="button" onClick={onClick} aria-label={`ตัวเลือกของ ${item.title}`} title="โน้ต ส่ง LINE และตัวเลือกอื่น" className="shrink-0 self-stretch px-2.5 hover:bg-black/10">
           <EllipsisHorizontalIcon className="w-5 h-5" />
         </button>
       )}
