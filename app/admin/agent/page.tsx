@@ -1,51 +1,31 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import {
-  ArrowPathIcon, CheckCircleIcon, ChevronDownIcon, ClockIcon, ExclamationTriangleIcon, PaperAirplaneIcon, PlusIcon, SparklesIcon, StopIcon,
-  TrashIcon, WrenchScrewdriverIcon, XCircleIcon,
-} from '@heroicons/react/24/outline'
-import FormListbox from '@/components/ui/FormListbox'
-import FormCheckbox from '@/components/ui/FormCheckbox'
+import { ClockIcon, PlusIcon } from '@heroicons/react/24/outline'
+import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import AgentFeed from '@/components/admin/system-agent/AgentFeed'
+import ChatHistory from '@/components/admin/system-agent/ChatHistory'
+import Composer from '@/components/admin/system-agent/Composer'
+import type { FeedEntry } from '@/components/admin/system-agent/feed'
 import { useBrand } from '@/components/BrandProvider'
 import { useAuth } from '@/lib/auth-context'
-import { AGENT_MODELS, getAgentSettings, type AgentEffort } from '@/lib/equipment/agent-settings'
-import { appendTrace, type TraceEntry } from '@/lib/equipment/agent'
-import { ALWAYS_CONFIRM, WRITE_TOOLS, describeAction, executeTool, type ToolOutcome } from '@/lib/system-agent/tools'
+import { getAgentSettings, type AgentEffort } from '@/lib/equipment/agent-settings'
+import { appendTrace } from '@/lib/equipment/agent'
+import { ALWAYS_CONFIRM, WRITE_TOOLS, executeTool } from '@/lib/system-agent/tools'
 import { runTurn, systemAgentErrorMessage, type AgentMessage, type ContentBlock } from '@/lib/system-agent/run'
 import {
   createAgentChat, deleteAgentChat, listAgentChats, loadAgentMessages, saveAgentMessages, type AgentChat, type StoredMessage, type ToolMeta,
 } from '@/lib/system-agent/history'
-import { formatDateTime } from '@/lib/utils'
-
-/** แถวที่โชว์ในหน้าแชท (บทสนทนาจริงที่ส่ง API อยู่ใน messages แยกกัน) */
-type FeedEntry =
-  | { kind: 'user'; text: string }
-  | { kind: 'thinking'; text: string }
-  | { kind: 'text'; text: string }
-  | {
-    kind: 'tool'; id: string; name: string; input: Record<string, unknown>
-    status: 'awaiting' | 'running' | 'done' | 'error' | 'declined'
-    result?: string; link?: ToolOutcome['link']; progress?: string; trace?: TraceEntry[]
-  }
-  | { kind: 'error'; text: string }
 
 const MAX_STEPS = 30
 
-const TOOL_LABELS: Record<string, string> = {
-  list_jobs: 'ค้นหางาน', get_job: 'ดูรายละเอียดงาน', list_accounting_statuses: 'ดูสถานะบัญชี', list_calendar: 'ดูปฏิทิน',
-  list_plans: 'ค้นหาแผน', get_plan: 'ดูแผน', search_equipment: 'ค้นสต็อก', list_freelancers: 'ค้นหา Freelancer',
-  create_job: 'สร้างงาน', update_job: 'แก้ไขงาน', set_job_accounting_status: 'ตั้งสถานะบัญชี', add_calendar_note: 'เพิ่มโน้ตปฏิทิน',
-  create_plan: 'สร้างแผน', run_equipment_agent: 'จัดอุปกรณ์ + วาดผัง', send_job_details: 'ส่งรายละเอียดงานทาง LINE',
-}
-
-const EXAMPLES = [
-  'สร้างงาน Concert ABC วันที่ 15-16 พ.ย. ที่อิมแพค อารีน่า ลูกค้า XYZ Entertainment',
-  'งานเดือนหน้ามีอะไรบ้าง และงานไหนยังไม่วางบิล',
-  'สร้างแผนให้งาน ATLAS แล้วจัดกล้อง 6 ตัว ATEM 2 M/E พร้อมวาดผังระบบ',
-  'เปลี่ยนสถานะบัญชีงานที่เสร็จแล้วเดือนที่แล้วเป็นรับเงินแล้ว',
+/** ตัวอย่างคำสั่ง — กดแล้วเติมลงช่องพิมพ์ให้แก้ก่อนส่ง */
+const STARTERS = [
+  { label: 'ดูงานและบัญชี', text: 'งานเดือนหน้ามีอะไรบ้าง และงานไหนยังไม่วางบิล' },
+  { label: 'สร้างงาน', text: 'สร้างงาน Concert ABC วันที่ 15-16 พ.ย. ที่อิมแพค อารีน่า ลูกค้า XYZ Entertainment' },
+  { label: 'จัดอุปกรณ์', text: 'สร้างแผนให้งาน ATLAS แล้วจัดกล้อง 6 ตัว ATEM 2 M/E พร้อมวาดผังระบบ' },
+  { label: 'อัปเดตสถานะบัญชี', text: 'เปลี่ยนสถานะบัญชีงานที่เสร็จแล้วเดือนที่แล้วเป็นรับเงินแล้ว' },
 ]
 
 /** สร้างแถวที่โชว์จากประวัติที่บันทึกไว้ (ข้อความ API + สถานะ/ลิงก์ของ tool) */
@@ -97,7 +77,9 @@ export default function SystemAgentPage() {
   const [saveError, setSaveError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const approvals = useRef(new Map<string, (ok: boolean) => void>())
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  // เลื่อนตามข้อความใหม่เฉพาะตอนอยู่ท้ายแชท — เลื่อนขึ้นไปอ่านของเก่าแล้วไม่ถูกดึงกลับ
+  const stickToEnd = useRef(true)
   // บันทึกแล้วถึงข้อความที่เท่าไร + สถานะ tool ต่อข้อความ (index → toolUseId → meta)
   const savedCount = useRef(0)
   const metaRef = useRef<Record<number, Record<string, ToolMeta>>>({})
@@ -109,7 +91,10 @@ export default function SystemAgentPage() {
     if (!user) return
     listAgentChats(user.uid).then(setChats).catch((e) => console.error(e))
   }, [user])
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [feed])
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el && stickToEnd.current) el.scrollTop = el.scrollHeight
+  }, [feed])
 
   const pushDelta = (kind: 'thinking' | 'text', text: string) => setFeed((f) => {
     const last = f[f.length - 1]
@@ -220,6 +205,7 @@ export default function SystemAgentPage() {
     const t = text.trim()
     if (!t || running || !user) return
     setInput('')
+    stickToEnd.current = true
     setFeed((f) => [...f, { kind: 'user', text: t }])
     // ข้อความ user ต่อกัน 2 อันไม่ได้ (เช่น รอบก่อน error) → รวมเข้าอันเดิม (บันทึกทับข้อความนั้น)
     const last = messages[messages.length - 1]
@@ -259,6 +245,7 @@ export default function SystemAgentPage() {
   const openChat = async (c: AgentChat) => {
     if (running || c.id === chatId) { setShowHistory(false); return }
     setLoadingChat(true)
+    stickToEnd.current = true
     setShowHistory(false)
     try {
       const stored = await loadAgentMessages(c.id)
@@ -283,100 +270,79 @@ export default function SystemAgentPage() {
     if (c.id === chatId) newChat()
   }
 
-  const historyList = (
-    <div className="space-y-1">
-      <button onClick={newChat} disabled={running} className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-brand border border-brand/30 hover:bg-brand-soft disabled:opacity-40">
-        <PlusIcon className="w-4 h-4" /> แชทใหม่
-      </button>
-      {chats.length === 0 && <p className="px-2 py-4 text-xs text-gray-400 text-center">ยังไม่มีประวัติแชท</p>}
-      {chats.map((c) => (
-        <div key={c.id} className={`group flex items-center gap-1 rounded-xl ${c.id === chatId ? 'bg-brand-soft' : 'hover:bg-gray-50'}`}>
-          <button onClick={() => void openChat(c)} disabled={running} className="flex-1 min-w-0 text-left px-3 py-2 disabled:cursor-not-allowed">
-            <span className={`block text-sm truncate ${c.id === chatId ? 'text-gray-900 font-medium' : 'text-gray-700'}`}>{c.title}</span>
-            <span className="block text-[11px] text-gray-400">{formatDateTime(c.updatedAt)}</span>
-          </button>
-          <button onClick={() => setDeleting(c)} disabled={running} className="shrink-0 p-1.5 mr-1 rounded-lg text-gray-300 opacity-0 group-hover:opacity-100 hover:text-red-500 disabled:hidden" aria-label="ลบแชท">
-            <TrashIcon className="w-4 h-4" />
-          </button>
-        </div>
-      ))}
-    </div>
+  const awaiting = feed.some((e) => e.kind === 'tool' && e.status === 'awaiting')
+  const empty = !loadingChat && feed.length === 0
+  const history = (
+    <ChatHistory
+      chats={chats} activeId={chatId} disabled={running} onOpen={(c) => void openChat(c)}
+      onDelete={(c) => { setShowHistory(false); setDeleting(c) }}
+    />
   )
 
   return (
-    <div className="flex gap-4 h-[calc(100dvh-11rem)] lg:h-[calc(100dvh-4rem)]">
-      <aside className="hidden lg:flex flex-col w-60 shrink-0">
-        <p className="px-1 pb-2 text-xs font-semibold text-gray-400">ประวัติแชท</p>
-        <div className="flex-1 overflow-y-auto">{historyList}</div>
+    <div className="flex h-[calc(100dvh-8rem)] gap-8 lg:h-[calc(100dvh-4rem)]">
+      <aside className="hidden w-64 shrink-0 flex-col xl:flex">
+        <button type="button" onClick={newChat} disabled={running || empty} className="btn btn-line w-full"><PlusIcon className="h-4 w-4" /> แชทใหม่</button>
+        <div className="mt-5 flex-1 overflow-y-auto">{history}</div>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col max-w-4xl">
-        <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 flex items-center gap-2"><SparklesIcon className="w-6 h-6 text-brand" /> ผู้ช่วย AI</h1>
-            <p className="text-gray-500 mt-1 text-sm">สั่งงานทั้งระบบ — สร้าง/แก้งาน ปฏิทิน สถานะบัญชี สร้างแผน จัดอุปกรณ์ วาดผัง ส่ง LINE · การแก้ข้อมูลต้องกดอนุมัติก่อนทุกครั้ง</p>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 pb-3">
+          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">ผู้ช่วย AI</h1>
+          <div className="flex items-center gap-2 xl:hidden">
+            <button type="button" onClick={() => setShowHistory(true)} className="btn btn-quiet"><ClockIcon className="h-4 w-4" /> ประวัติ</button>
+            <button type="button" onClick={newChat} disabled={running || empty} aria-label="แชทใหม่" title="แชทใหม่" className="btn btn-quiet"><PlusIcon className="h-4 w-4" /></button>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <FormListbox value={model} onChange={setModel} options={AGENT_MODELS.map((m) => ({ value: m.id, label: m.label }))} buttonClassName="w-44 px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white" />
-            <FormListbox value={effort} onChange={(v) => setEffort(v as AgentEffort)} options={[{ value: 'low', label: 'คิดเร็ว' }, { value: 'medium', label: 'คิดปานกลาง' }, { value: 'high', label: 'คิดละเอียด' }]} buttonClassName="w-32 px-3 py-2 rounded-xl border border-gray-200 text-sm bg-white" />
-            <button onClick={() => setShowHistory((v) => !v)} className="btn btn-line lg:hidden">
-              <ClockIcon className="w-4 h-4" /> ประวัติ
-            </button>
-            <button onClick={newChat} disabled={running || feed.length === 0} className="btn btn-line lg:hidden">
-              <ArrowPathIcon className="w-4 h-4" /> แชทใหม่
-            </button>
-          </div>
-        </div>
+        </header>
 
-        {showHistory && <div className="card lg:hidden mb-3 max-h-72 overflow-y-auto p-2">{historyList}</div>}
-
-        <div className="card flex-1 overflow-y-auto p-4 space-y-3">
-          {loadingChat && <p className="text-sm text-gray-400 text-center py-8">กำลังโหลดแชท…</p>}
-          {!loadingChat && feed.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center gap-4 py-8">
-              <SparklesIcon className="w-10 h-10 text-brand" />
-              <p className="text-sm text-gray-500 max-w-md">พิมพ์สิ่งที่ต้องการได้เลย ผู้ช่วยจะค้นข้อมูลในระบบเอง และขออนุมัติก่อนสร้างหรือแก้อะไร</p>
-              <div className="grid gap-2 sm:grid-cols-2 max-w-2xl w-full">
-                {EXAMPLES.map((ex) => (
-                  <button key={ex} onClick={() => void send(ex)} className="text-left text-sm px-3 py-2.5 rounded-xl border border-gray-200 text-gray-700 hover:border-brand hover:bg-brand-soft">{ex}</button>
-                ))}
+        <div
+          ref={scrollRef}
+          onScroll={(e) => { const el = e.currentTarget; stickToEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          <div className={`mx-auto w-full max-w-3xl px-1 pb-8 pt-3 ${empty ? 'flex min-h-full flex-col justify-center' : ''}`}>
+            {loadingChat && (
+              <div className="space-y-4" aria-label="กำลังโหลดแชท">
+                <div className="skeleton ml-auto h-12 w-3/5 rounded-3xl" />
+                <div className="skeleton h-5 w-4/5 rounded-full" />
+                <div className="skeleton h-5 w-2/3 rounded-full" />
               </div>
-            </div>
-          )}
-          {!loadingChat && feed.map((e, i) => <FeedRow key={i} entry={e} onDecide={decide} />)}
-          {running && feed[feed.length - 1]?.kind !== 'tool' && (
-            <div className="flex items-center gap-2 text-xs text-gray-400"><span className="w-2 h-2 rounded-full bg-brand animate-pulse" /> กำลังคิด…</div>
-          )}
-          <div ref={bottomRef} />
+            )}
+            {empty && (
+              <>
+                <h2 className="text-3xl font-bold leading-tight text-gray-900 sm:text-4xl">วันนี้ให้ช่วยเรื่องอะไร</h2>
+                <p className="mt-2 text-base text-gray-600">ค้นข้อมูลให้เอง และขออนุมัติก่อนสร้างหรือแก้ทุกครั้ง</p>
+                <ul className="mt-6 divide-y divide-gray-200 border-y border-gray-200">
+                  {STARTERS.map((s) => (
+                    <li key={s.label}>
+                      <button type="button" onClick={() => setInput(s.text)} className="grid w-full gap-x-6 gap-y-0.5 px-1 py-3.5 text-left hover:bg-gray-50 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                        <span className="font-semibold text-gray-900">{s.label}</span>
+                        <span className="text-gray-600">{s.text}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {!loadingChat && !empty && <AgentFeed key={chatId ?? 'new'} feed={feed} running={running} onDecide={decide} />}
+          </div>
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); void send() }} className="mt-3 space-y-2">
-          <div className="flex gap-2 items-end">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
-              rows={2}
-              placeholder="สั่งงาน เช่น สร้างงาน… / แก้วันงาน… / จัดอุปกรณ์ให้แผน…  (Enter ส่ง · Shift+Enter ขึ้นบรรทัด)"
-              className="field flex-1 rounded-2xl resize-none"
-            />
-            {running ? (
-              <button type="button" onClick={stop} className="shrink-0 flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-gray-900 text-white text-sm font-medium">
-                <StopIcon className="w-4 h-4" /> หยุด
-              </button>
-            ) : (
-              <button type="submit" disabled={!input.trim() || loadingChat} className="shrink-0 flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-brand text-white text-sm font-medium hover:bg-brand-dark disabled:opacity-40">
-                <PaperAirplaneIcon className="w-4 h-4" /> ส่ง
-              </button>
-            )}
-          </div>
-          <div className="flex items-center justify-between gap-3 flex-wrap text-xs text-gray-400">
-            <FormCheckbox size="sm" checked={autoApprove} onChange={setAutoApprove} label={<span className="text-xs text-gray-600">อนุมัติอัตโนมัติ (ยกเว้นการส่ง LINE)</span>} />
-            {saveError && <span className="text-amber-600">{saveError}</span>}
-            {usage.inputTokens > 0 && <span>token: เข้า {usage.inputTokens.toLocaleString()} · ออก {usage.outputTokens.toLocaleString()}</span>}
-          </div>
-        </form>
+        <div className="mx-auto w-full max-w-3xl pt-2">
+          <Composer
+            value={input} onChange={setInput} onSend={() => void send()} onStop={stop} running={running} awaiting={awaiting} disabled={loadingChat}
+            model={model} onModel={setModel} effort={effort} onEffort={setEffort} autoApprove={autoApprove} onAutoApprove={setAutoApprove}
+          />
+          {(saveError || usage.inputTokens > 0) && (
+            <p className="flex flex-wrap justify-between gap-x-4 px-2 pt-2 text-xs text-gray-500">
+              <span className="text-amber-700">{saveError}</span>
+              {usage.inputTokens > 0 && <span className="tabular-nums">ใช้ไป {(usage.inputTokens + usage.outputTokens).toLocaleString()} token</span>}
+            </p>
+          )}
+        </div>
       </div>
+
+      <Modal isOpen={showHistory} onClose={() => setShowHistory(false)} title="ประวัติแชท">{history}</Modal>
 
       <ConfirmDialog
         isOpen={!!deleting}
@@ -389,70 +355,4 @@ export default function SystemAgentPage() {
       />
     </div>
   )
-}
-
-function FeedRow({ entry, onDecide }: { entry: FeedEntry; onDecide: (id: string, ok: boolean) => void }) {
-  const [open, setOpen] = useState(false)
-  switch (entry.kind) {
-    case 'user':
-      return <div className="flex justify-end"><p className="max-w-[85%] rounded-2xl rounded-br-md bg-brand text-white px-4 py-2.5 text-sm whitespace-pre-wrap">{entry.text}</p></div>
-    case 'text':
-      return <p className="max-w-[90%] rounded-2xl rounded-bl-md bg-gray-50 px-4 py-2.5 text-sm text-gray-800 whitespace-pre-wrap">{entry.text}</p>
-    case 'thinking':
-      return (
-        <button onClick={() => setOpen((o) => !o)} className="block text-left max-w-[90%] text-xs text-gray-400 hover:text-gray-600">
-          <span className="inline-flex items-center gap-1"><ChevronDownIcon className={`w-3 h-3 transition-transform ${open ? '' : '-rotate-90'}`} /> ความคิด</span>
-          {open && <span className="block mt-1 whitespace-pre-wrap border-l-2 border-gray-200 pl-2">{entry.text}</span>}
-        </button>
-      )
-    case 'error':
-      return <p className="flex items-center gap-1.5 text-sm text-red-600"><ExclamationTriangleIcon className="w-4 h-4 shrink-0" /> {entry.text}</p>
-    case 'tool': {
-      const write = WRITE_TOOLS.has(entry.name)
-      const label = TOOL_LABELS[entry.name] ?? entry.name
-      if (!write) {
-        // tool อ่าน: บรรทัดเดียวจางๆ กดดูผลได้
-        return (
-          <div className="text-xs text-gray-400">
-            <button onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1.5 hover:text-gray-600">
-              {entry.status === 'running' ? <span className="w-3 h-3 rounded-full border-2 border-gray-300 border-t-transparent animate-spin" /> : entry.status === 'error' ? <XCircleIcon className="w-3.5 h-3.5 text-red-400" /> : <WrenchScrewdriverIcon className="w-3.5 h-3.5" />}
-              {label}{typeof entry.input.query === 'string' && entry.input.query ? ` “${entry.input.query}”` : ''}
-              {entry.link && <Link href={entry.link.href} className="text-brand hover:underline ml-1" onClick={(e) => e.stopPropagation()}>{entry.link.label}</Link>}
-            </button>
-            {open && entry.result && <pre className="mt-1 max-h-60 overflow-auto rounded-lg bg-gray-50 p-2 text-[11px] text-gray-600 whitespace-pre-wrap break-all">{prettyJson(entry.result)}</pre>}
-          </div>
-        )
-      }
-      const tone = entry.status === 'done' ? 'border-green-200 bg-green-50/50' : entry.status === 'error' ? 'border-red-200 bg-red-50/40' : entry.status === 'declined' ? 'border-gray-200 bg-gray-50 opacity-70' : 'border-amber-200 bg-amber-50/60'
-      const lastTrace = entry.trace?.filter((t) => t.kind === 'tool').slice(-1)[0]
-      return (
-        <div className={`max-w-[90%] rounded-2xl border px-4 py-3 text-sm space-y-2 ${tone}`}>
-          <div className="flex items-center gap-2 font-medium text-gray-900">
-            {entry.status === 'done' && <CheckCircleIcon className="w-5 h-5 text-green-600" />}
-            {entry.status === 'error' && <XCircleIcon className="w-5 h-5 text-red-600" />}
-            {entry.status === 'running' && <span className="w-4 h-4 rounded-full border-2 border-brand border-t-transparent animate-spin" />}
-            {entry.status === 'awaiting' && <ExclamationTriangleIcon className="w-5 h-5 text-amber-600" />}
-            {label}
-            <span className="text-xs font-normal text-gray-500">
-              {entry.status === 'awaiting' ? 'รออนุมัติ' : entry.status === 'running' ? (entry.progress ?? 'กำลังทำ…') : entry.status === 'declined' ? 'ไม่อนุมัติ' : entry.status === 'error' ? 'ไม่สำเร็จ' : 'เรียบร้อย'}
-            </span>
-          </div>
-          <p className="text-xs text-gray-700 whitespace-pre-wrap">{describeAction(entry.name, entry.input)}</p>
-          {entry.status === 'running' && lastTrace?.kind === 'tool' && <p className="text-[11px] text-gray-400 truncate">… {lastTrace.name} {lastTrace.detail}</p>}
-          {entry.status === 'error' && entry.result && <p className="text-xs text-red-600">{entry.result}</p>}
-          {entry.status === 'awaiting' && (
-            <div className="flex gap-2">
-              <button onClick={() => onDecide(entry.id, true)} className="px-4 py-1.5 rounded-lg bg-brand text-white text-sm font-medium hover:bg-brand-dark">อนุมัติ</button>
-              <button onClick={() => onDecide(entry.id, false)} className="px-4 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 bg-white hover:bg-gray-50">ไม่อนุมัติ</button>
-            </div>
-          )}
-          {entry.status === 'done' && entry.link && <Link href={entry.link.href} className="inline-block text-xs text-brand hover:underline">{entry.link.label} →</Link>}
-        </div>
-      )
-    }
-  }
-}
-
-function prettyJson(s: string): string {
-  try { return JSON.stringify(JSON.parse(s), null, 1) } catch { return s }
 }
