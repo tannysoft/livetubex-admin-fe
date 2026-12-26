@@ -30,7 +30,7 @@ import FormCheckbox from '@/components/ui/FormCheckbox'
 import FormListbox from '@/components/ui/FormListbox'
 import Modal from '@/components/ui/Modal'
 import FormSection from '@/components/ui/FormSection'
-import { Note, RadioCard, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
+import { Note, RadioCard, SaveBar, SettingsFrame, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 
 const PROVIDERS = [
   { value: 'resend' as const, title: 'Resend', desc: 'บริการส่งเมล ต้องยืนยันโดเมนก่อน' },
@@ -145,7 +145,7 @@ export default function MailSettingsPage() {
   const fromPreview = `${data.fromName || `${brand.appName} Notify`} <${data.fromEmail || '(ยังไม่ได้ตั้งอีเมลผู้ส่ง)'}>`
 
   return (
-    <div>
+    <SettingsFrame>
       <SettingsHeader title="อีเมล" hint="ช่องทางส่ง ผู้ส่ง และข้อความในอีเมลแต่ละประเภท" />
 
       <div className="mt-8">
@@ -426,6 +426,6 @@ export default function MailSettingsPage() {
           </div>
         )}
       </Modal>
-    </div>
+    </SettingsFrame>
   )
 }

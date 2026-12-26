@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AccountingStatusEditor } from '@/components/admin/AccountingStatusManager'
-import { Note, SettingsHeader, SettingsSkeleton } from '@/components/admin/settings/SettingsUI'
+import { Note, SettingsFrame, SettingsHeader, SettingsSkeleton } from '@/components/admin/settings/SettingsUI'
 import { getJobsWithBudget } from '@/lib/firebase-utils'
 import { getAccountingStatuses, type AccountingStatusDef } from '@/lib/job-accounting'
 
@@ -27,7 +27,7 @@ export default function AccountingStatusesPage() {
   }, [])
 
   return (
-    <div className="max-w-3xl">
+    <SettingsFrame>
       <SettingsHeader title="สถานะทางบัญชี" hint="สีของสถานะเป็นสีแถบงานบนปฏิทินด้วย เปลี่ยนชื่อได้โดยงานเดิมไม่หลุด" />
       {failed ? (
         <Note tone="danger">โหลดสถานะไม่สำเร็จ กรุณารีเฟรชหน้านี้ก่อนแก้ไข เพื่อไม่ให้ทับข้อมูลเดิม</Note>
@@ -36,6 +36,6 @@ export default function AccountingStatusesPage() {
       ) : (
         <AccountingStatusEditor statuses={statuses} usage={usage} onSaved={setStatuses} />
       )}
-    </div>
+    </SettingsFrame>
   )
 }

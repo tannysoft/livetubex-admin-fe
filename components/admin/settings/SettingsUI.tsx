@@ -6,6 +6,11 @@ import { useEffect, type ReactNode } from 'react'
 import { Radio } from '@headlessui/react'
 import { CheckIcon } from '@heroicons/react/24/solid'
 
+/** กรอบของหน้าตั้งค่าทุกหน้า — กว้างเท่ากันหมด (64rem = ชื่อหมวด 15 + ช่องว่าง 3 + ช่องกรอก 46) */
+export function SettingsFrame({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`max-w-5xl ${className}`}>{children}</div>
+}
+
 export function SettingsHeader({ title, hint, action }: { title: string; hint?: ReactNode; action?: ReactNode }) {
   return (
     <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -85,7 +90,7 @@ export function SaveBar({ dirty, saving, result, onSave, onReset, blocked, fresh
 
   return (
     <div className={`form-actions ${dirty && !fresh ? 'max-lg:sticky max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-lg:z-10' : ''}`}>
-      <div className="mr-auto flex w-full flex-wrap items-center justify-end gap-3 lg:max-w-[64rem]">
+      <div className="flex w-full flex-wrap items-center justify-end gap-3">
       <p
         role={failed ? 'alert' : 'status'}
         className={`mr-auto flex min-w-0 items-center gap-2 text-sm max-sm:w-full ${failed ? 'text-red-600' : dirty ? 'font-medium text-gray-900' : 'text-gray-500'}`}

@@ -10,7 +10,7 @@ import {
 import { uploadCompanySignature, getStorageDownloadUrl } from '@/lib/firebase-storage'
 import type { BankAccount, CompanySettings } from '@/lib/types'
 import FormSection from '@/components/ui/FormSection'
-import { Note, SaveBar, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
+import { Note, SaveBar, SettingsFrame, SettingsHeader, SettingsSkeleton, type SaveResult } from '@/components/admin/settings/SettingsUI'
 
 const emptyBank: BankAccount = { bankName: '', accountNo: '', accountName: '', branch: '' }
 
@@ -121,7 +121,7 @@ export default function CompanySettingsPage() {
   )
 
   return (
-    <div>
+    <SettingsFrame>
       <SettingsHeader title="ข้อมูลบริษัท" hint="ใช้ออกใบเสนอราคา ใบแจ้งหนี้ ใบกำกับภาษี และใบเสร็จ" />
 
       {loading ? (
@@ -249,7 +249,7 @@ export default function CompanySettingsPage() {
           <SaveBar dirty={dirty} saving={saving} result={toast} onSave={handleSave} onReset={reset} blocked={uploadingSig ? 'กำลังอัปโหลดลายเซ็น' : undefined} />
         </>
       )}
-    </div>
+    </SettingsFrame>
   )
 }
 
