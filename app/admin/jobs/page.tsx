@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -38,7 +38,7 @@ import AccountingStatusManager from '@/components/admin/AccountingStatusManager'
 import SendJobModal from '@/components/admin/SendJobModal'
 import { GoogleAddedBadge } from '@/components/admin/GoogleCalendarButton'
 import { safeMapUrl } from '@/lib/job-map'
-import { isPastJob, jobLastDay, needsBilling } from '@/lib/job-todo'
+import { isPastJob, needsBilling } from '@/lib/job-todo'
 import ActionMenu from '@/components/ui/ActionMenu'
 import CountTabs from '@/components/ui/CountTabs'
 import LoadFailed from '@/components/ui/LoadFailed'
@@ -185,10 +185,15 @@ function JobsContent() {
   const matched = jobs.filter((j) =>
     matchAcct(j) && inDateRange(j) &&
     [j.title, j.location, j.clientName, j.docNumber ?? ''].some((t) => t.toLowerCase().includes(q)))
-  const past = matched.filter((j) => isPastJob(j, todayStr)).sort((a, b) => jobLastDay(b).localeCompare(jobLastDay(a)))
-  // ใกล้ถึงก่อน · งานยังไม่ระบุวันไว้ท้ายสุด
-  const upcoming = matched.filter((j) => !isPastJob(j, todayStr)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'))
-  const visible = view === 'past' ? past : view === 'upcoming' ? upcoming : [...upcoming, ...past]
+  // วันที่ใช้เรียง/จัดเดือน = วันเริ่ม · งานที่ยังดำเนินอยู่นับเป็นวันนี้ จะได้ไม่แยกเดือนเดิมเป็น 2 ช่วง · ไม่ระบุวัน = ไกลสุด
+  const sortDay = (j: Job) => (!j.date ? '9999' : !isPastJob(j, todayStr) && j.date < todayStr ? todayStr : j.date)
+  const byDay = (a: Job, b: Job) => sortDay(a).localeCompare(sortDay(b)) || (a.date || '').localeCompare(b.date || '')
+  const past = matched.filter((j) => isPastJob(j, todayStr)).sort((a, b) => byDay(b, a))
+  const upcoming = matched.filter((j) => !isPastJob(j, todayStr)).sort(byDay)
+  // "ทั้งหมด" = ทิศเดียว ใหม่สุดไปเก่าสุด · "ที่จะถึง" = ใกล้ถึงก่อน
+  const visible = view === 'past' ? past : view === 'upcoming' ? upcoming : [...upcoming].reverse().concat(past)
+  // จุดที่งานเริ่มเป็น "จบแล้ว" ในแท็บทั้งหมด — คั่นด้วยเส้นบอกวันนี้
+  const firstPastId = view === 'all' && upcoming.length > 0 ? past[0]?.id : undefined
   const filtering = !!q || dateMode !== 'all' || acctFilter !== ACCT_ALL
   const clearFilters = () => { setSearch(''); setDateMode('all'); setAcctFilter(ACCT_ALL) }
 
@@ -200,14 +205,13 @@ function JobsContent() {
     ...((acctUsage.get('') ?? 0) > 0 ? [{ value: '', label: `ไม่ระบุ (${acctUsage.get('')})` }] : []),
   ]
 
-  // แบ่งตามเดือนตามลำดับที่เรียงไว้แล้ว — แท็บ "ทั้งหมด" เดือนเดียวกันอาจมี 2 ช่วง (ที่จะถึง/จบแล้ว) จึงกำกับช่วงที่จบแล้วไว้
-  const months: { key: string; past: boolean; jobs: Job[] }[] = []
+  // แบ่งตามเดือนตามลำดับที่เรียงไว้แล้ว
+  const months: { key: string; jobs: Job[] }[] = []
   for (const j of visible) {
-    const key = j.date?.slice(0, 7) ?? ''
-    const isPast = isPastJob(j, todayStr)
+    const key = j.date ? sortDay(j).slice(0, 7) : ''
     const last = months[months.length - 1]
-    if (last && last.key === key && last.past === isPast) last.jobs.push(j)
-    else months.push({ key, past: isPast, jobs: [j] })
+    if (last && last.key === key) last.jobs.push(j)
+    else months.push({ key, jobs: [j] })
   }
   const monthTitle = (key: string) => (key ? thaiMonthYearLabel(Number(key.slice(0, 4)), Number(key.slice(5, 7))) : 'ยังไม่ระบุวัน')
 
@@ -290,7 +294,7 @@ function JobsContent() {
       ) : months.map((month, mi) => (
         <section key={`${month.key}-${mi}`} className="!mt-6 lg:!mt-8">
           <div className="flex items-baseline justify-between border-b-2 border-gray-900 pb-1.5">
-            <h2 className="text-xl font-bold text-gray-900">{monthTitle(month.key)}{view === 'all' && month.past && <span className="ml-2 text-sm font-medium text-gray-500">จบแล้ว</span>}</h2>
+            <h2 className="text-xl font-bold text-gray-900">{monthTitle(month.key)}</h2>
             <p className="text-sm text-gray-600">{month.jobs.length} งาน</p>
           </div>
           <ul className="divide-y divide-gray-200">
@@ -300,7 +304,13 @@ function JobsContent() {
               const cancelled = job.status === 'cancelled'
               const mapUrl = safeMapUrl(job.mapUrl)
               return (
-                <li key={job.id} className="relative grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-x-4 py-4 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5 lg:py-3">
+                <Fragment key={job.id}>
+                {job.id === firstPastId && (
+                  <li className="pointer-events-none relative -mt-[11px] flex h-5 items-center first:mt-1.5 !border-y-0 text-sm font-semibold text-brand">
+                    <span aria-hidden className="h-px flex-1 bg-brand" /><span className="bg-white px-3">วันนี้ · ด้านล่างจบแล้ว</span><span aria-hidden className="h-px flex-1 bg-brand" />
+                  </li>
+                )}
+                <li className="relative grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-x-4 py-4 transition-colors hover:bg-gray-50/70 lg:grid-cols-[6rem_minmax(0,1fr)_170px_120px_180px] lg:gap-x-5 lg:py-3">
                   <div className={cancelled ? 'opacity-50' : ''}><JobDateBlock job={job} /></div>
 
                   <div className={`col-span-2 min-w-0 pr-10 lg:col-span-1 lg:pr-0 ${cancelled ? 'opacity-60' : ''}`}>
@@ -372,6 +382,7 @@ function JobsContent() {
                     </div>
                   </div>
                 </li>
+                </Fragment>
               )
             })}
           </ul>
