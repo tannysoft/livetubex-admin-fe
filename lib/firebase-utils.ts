@@ -403,15 +403,15 @@ export async function rejectPayment(id: string, adminNotes?: string): Promise<vo
 }
 
 /**
- * ลบการเบิกถาวร — ที่โอนแล้วลบไม่ได้ ต้องยกเลิกการโอนก่อน (คืน totalEarned + ลบ Expense)
- * เช็กสถานะล่าสุดใน transaction กันหน้าจอค้างแล้วลบใบที่แอดมินอีกคนเพิ่งโอนไป
- * คืน 'paid' = ไม่ได้ลบ
+ * ลบการเบิกถาวร — ลบได้เฉพาะที่รออนุมัติ (pending)
+ * เช็กสถานะล่าสุดใน transaction กันหน้าจอค้างแล้วลบใบที่แอดมินอีกคนเพิ่งอนุมัติ/โอนไป
+ * คืน 'not_pending' = ไม่ได้ลบ
  */
-export async function deletePayment(id: string): Promise<'deleted' | 'paid'> {
+export async function deletePayment(id: string): Promise<'deleted' | 'not_pending'> {
   const ref = doc(db, 'payments', id)
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref)
-    if (snap.data()?.status === 'paid') return 'paid'
+    if (snap.exists() && snap.data().status !== 'pending') return 'not_pending'
     tx.delete(ref)
     return 'deleted'
   })
