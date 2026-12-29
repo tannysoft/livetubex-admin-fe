@@ -14,6 +14,7 @@ import {
   increment,
   deleteField,
   documentId,
+  runTransaction,
 } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from './firebase'
@@ -398,6 +399,21 @@ export async function rejectPayment(id: string, adminNotes?: string): Promise<vo
     status: 'rejected',
     rejectedAt: new Date().toISOString(),
     adminNotes: adminNotes || '',
+  })
+}
+
+/**
+ * ลบการเบิกถาวร — ที่โอนแล้วลบไม่ได้ ต้องยกเลิกการโอนก่อน (คืน totalEarned + ลบ Expense)
+ * เช็กสถานะล่าสุดใน transaction กันหน้าจอค้างแล้วลบใบที่แอดมินอีกคนเพิ่งโอนไป
+ * คืน 'paid' = ไม่ได้ลบ
+ */
+export async function deletePayment(id: string): Promise<'deleted' | 'paid'> {
+  const ref = doc(db, 'payments', id)
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    if (snap.data()?.status === 'paid') return 'paid'
+    tx.delete(ref)
+    return 'deleted'
   })
 }
 
