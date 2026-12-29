@@ -339,8 +339,8 @@ function PaymentsContent() {
 
   const handleDelete = async (payment: Payment) => {
     try {
-      if (await deletePayment(payment.id) === 'paid') {
-        showToast('รายการนี้โอนแล้ว ต้องยกเลิกการโอนก่อนลบ', 'error')
+      if (await deletePayment(payment.id) === 'not_pending') {
+        showToast('ลบได้เฉพาะรายการที่รออนุมัติ — สถานะเปลี่ยนไปแล้ว', 'error')
         load(true)
         return
       }
@@ -538,18 +538,17 @@ function PaymentsContent() {
 
   const canSeeExpenses = role != null && canAccessPath(role, '/admin/accounting/expenses')
   const menuItems = (p: Payment): ActionMenuItem[] => {
-    const remove: ActionMenuItem = { label: 'ลบ', icon: TrashIcon, danger: true, onClick: () => { setDeleteTarget(p); setDeleteOpen(true) } }
     if (p.status === 'pending') return [
       { label: 'แก้ไข', icon: PencilSquareIcon, onClick: () => openEdit(p) },
       { label: 'ปฏิเสธ', icon: XCircleIcon, danger: true, onClick: () => openAction(p, 'reject') },
-      remove,
+      { label: 'ลบ', icon: TrashIcon, danger: true, onClick: () => { setDeleteTarget(p); setDeleteOpen(true) } },
     ]
-    if (p.status === 'approved') return [{ label: 'ยกเลิกอนุมัติ', icon: ArrowUturnLeftIcon, onClick: () => openAction(p, 'unapprove') }, remove]
+    if (p.status === 'approved') return [{ label: 'ยกเลิกอนุมัติ', icon: ArrowUturnLeftIcon, onClick: () => openAction(p, 'unapprove') }]
     if (p.status === 'paid') return [
       ...(canSeeExpenses ? [{ label: 'ดูรายจ่ายในบัญชี', icon: CreditCardIcon, href: `/admin/accounting/expenses?paymentId=${p.id}` }] : []),
       { label: 'ยกเลิกการโอน', icon: ArrowUturnLeftIcon, danger: true, onClick: () => openAction(p, 'unpay') },
     ]
-    return [remove]
+    return []
   }
 
   const avatarOf = (p: Payment, className: string) => {
