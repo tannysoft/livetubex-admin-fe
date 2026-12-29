@@ -23,6 +23,9 @@ import JobSelect from '@/components/ui/JobSelect'
 import { getPayments, getOpenPayments, getPaymentsByIds, getJobsWithBudget, getJobsWithBudgetByIds, getFreelancers, getPositions, createPayment, updatePayment, approvePayment, markPaymentPaid, rejectPayment, revertPaymentPaid } from '@/lib/firebase-utils'
 import { syncExpenseFromPayment, removeExpenseForPayment } from '@/lib/accounting/payment-expense-bridge'
 import { round2 } from '@/lib/accounting/calc'
+import { getExpenses } from '@/lib/accounting/expenses'
+import { nonLaborCostByJob } from '@/lib/accounting/job-costs'
+import { getEquipmentPlans } from '@/lib/equipment/plans'
 import { deleteField } from 'firebase/firestore'
 import { getStorageDownloadUrl, uploadExpenseSlip } from '@/lib/firebase-storage'
 import type { Freelancer, Job, Payment, PaymentStatus, Position } from '@/lib/types'
@@ -116,6 +119,9 @@ function PaymentsContent() {
   const [full, setFull] = useState(false)
   const [partial, setPartial] = useState(false)
   const [failed, setFailed] = useState(false)
+  // ต้นทุนอื่นของงาน (รายจ่าย + แผนจัดของ) — null = ยังโหลดไม่เสร็จ
+  const [otherCosts, setOtherCosts] = useState<Map<string, number> | null>(null)
+  const [costFailed, setCostFailed] = useState(false)
   const loadSeq = useRef(0)
   const loaded = useRef<{ payments: Payment[]; jobs: Job[]; full: boolean }>({ payments: [], jobs: [], full: false })
 
@@ -221,6 +227,16 @@ function PaymentsContent() {
   }
 
   const jobsMap = useMemo(() => new Map(jobs.map((j) => [j.id, j])), [jobs])
+  // ต้นทุนต่องาน = ค่าจ้าง + ค่าใช้จ่ายที่เบิก (ทุกสถานะ ไม่นับปฏิเสธ) + ต้นทุนอื่น — ไม่ขึ้นกับแท็บที่เปิดอยู่
+  const costByJob = useMemo(() => {
+    if (!full || !otherCosts) return null
+    const out = new Map(otherCosts)
+    for (const p of payments) {
+      if (!p.jobId || p.status === 'rejected') continue
+      out.set(p.jobId, round2((out.get(p.jobId) ?? 0) + p.amount + (p.expenseAmount ?? 0)))
+    }
+    return out
+  }, [full, otherCosts, payments])
   const freelancersMap = useMemo(() => new Map(freelancers.map((f) => [f.id, f])), [freelancers])
 
   // วันทั้งหมดของงานที่เลือกใน create form
@@ -250,7 +266,18 @@ function PaymentsContent() {
   const getBankAccount = (p: Payment) =>
     freelancersMap.get(p.freelancerId)?.bankAccount ?? p.bankAccount ?? '-'
 
-  useEffect(() => { load() }, [])
+  const loadCosts = async () => {
+    setCostFailed(false)
+    try {
+      const [expenses, plans] = await Promise.all([getExpenses(), getEquipmentPlans()])
+      setOtherCosts(nonLaborCostByJob(expenses, plans))
+    } catch (e) {
+      console.error(e)
+      setCostFailed(true)
+    }
+  }
+
+  useEffect(() => { load(); loadCosts() }, [])
 
   const openAction = (payment: Payment, type: 'approve' | 'paid' | 'reject' | 'unapprove' | 'unpay') => {
     setSelectedPayment(payment)
@@ -479,6 +506,11 @@ function PaymentsContent() {
     return acc
   }, {})
 
+  const shownJobs = [...new Set(filtered.map((p) => p.jobId))].flatMap((id) => (id && jobsMap.get(id)) || [])
+  const totalBudget = round2(shownJobs.reduce((s, j) => s + (j.budget ?? 0), 0))
+  const totalCost = round2(shownJobs.reduce((s, j) => s + (costByJob?.get(j.id) ?? 0), 0))
+  const unpriced = shownJobs.filter((j) => !j.budget).length
+
   const canSeeExpenses = role != null && canAccessPath(role, '/admin/accounting/expenses')
   const menuItems = (p: Payment): ActionMenuItem[] => {
     if (p.status === 'pending') return [
@@ -553,7 +585,8 @@ function PaymentsContent() {
           {lastToast.current?.type === 'success' ? '✓' : lastToast.current?.type === 'warning' ? '↩' : '✕'} {lastToast.current?.msg}
         </div>
       </div>
-      <div className="flex items-end justify-between gap-4">
+      {/* ติดบนจอตอนเลื่อน — กดสร้างรายการได้จากทุกจุดของหน้า (มือถืออยู่ใต้แถบโลโก้ h-14) */}
+      <div className="sticky top-14 z-20 -mx-4 -mt-3 mb-3 flex items-center justify-between gap-4 bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
         <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">การเบิกจ่าย</h1>
         <button
           onClick={() => { resetCreateForm(); setCreateOpen(true) }}
@@ -599,6 +632,34 @@ function PaymentsContent() {
         </Link>
       )}
 
+      {/* ยอดรวมของงานที่อยู่ในรายการ (ตามแท็บ + คำค้น) */}
+      {costFailed ? (
+        <p className="text-sm text-gray-500">
+          โหลดยอดต้นทุนไม่สำเร็จ <button type="button" onClick={loadCosts} className="font-semibold text-gray-900 underline">ลองใหม่</button>
+        </p>
+      ) : !loading && !failed && shownJobs.length > 0 && (
+        <section aria-label="ยอดรวมของงานในรายการ">
+          <dl className="grid grid-cols-1 divide-y divide-gray-200 rounded-lg border border-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {[
+              { label: 'ราคาขายรวม', value: totalBudget },
+              { label: 'ต้นทุนรวม', value: totalCost },
+              { label: 'คงเหลือ', value: round2(totalBudget - totalCost) },
+            ].map((t) => (
+              <div key={t.label} className="flex items-baseline justify-between gap-3 px-4 py-3 sm:block">
+                <dt className="text-sm text-gray-600">{t.label}</dt>
+                <dd className={`text-xl font-bold tabular-nums ${costByJob && t.value < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                  {costByJob ? formatCurrency(t.value) : <Skeleton className="h-7 w-28 rounded-md" />}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-gray-500">
+            รวม {shownJobs.length} งานในรายการนี้ · ต้นทุน = ค่าจ้างและค่าใช้จ่ายที่เบิก (รวมที่ยังไม่โอน ไม่นับที่ปฏิเสธ) + รายจ่ายของงาน + ต้นทุนจากแผนจัดของ
+            {costByJob && unpriced > 0 && <span className="font-medium text-amber-700"> · {unpriced} งานยังไม่ระบุราคาขาย คงเหลือจึงต่ำกว่าจริง</span>}
+          </p>
+        </section>
+      )}
+
       {/* Content */}
       {failed && !ready(filterStatus) ? (
         <LoadFailed onRetry={() => load()} />
@@ -629,24 +690,26 @@ function PaymentsContent() {
             .map(([groupKey, items]) => {
               const job = items[0].jobId ? jobsMap.get(items[0].jobId) : undefined
               const budget = job?.budget ?? 0
-              // เทียบราคาขายกับค่าจ้าง "ทุกสถานะ" ของงาน (ไม่นับปฏิเสธ) — ไม่ขึ้นกับแท็บที่เปิดอยู่
-              const jobCost = job ? round2(payments.filter((p) => p.jobId === job.id && p.status !== 'rejected').reduce((s, p) => s + p.amount, 0)) : 0
-              const remaining = round2(budget - jobCost)
+              const cost = job ? costByJob?.get(job.id) ?? 0 : 0
+              const remaining = round2(budget - cost)
               return (
                 <section key={groupKey} className="grid border-t-2 border-gray-900 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-x-8">
                   {/* งานอยู่ซ้าย คนที่เบิกอยู่ขวา — เลื่อนรายการยาวแล้วหัวงานยังเห็น */}
-                  <div className="flex gap-4 py-4 xl:sticky xl:top-0 xl:block xl:self-start">
+                  <div className="flex gap-4 py-4 xl:sticky xl:top-16 xl:block xl:self-start">
                     {job && <div className="w-20 shrink-0 xl:mb-3 xl:w-auto"><JobDateBlock job={job} month /></div>}
                     <div className="min-w-0">
                       <h2 className="font-bold leading-snug text-gray-900">{getJobTitle(items[0]) || 'ไม่ระบุงาน'}</h2>
                       <p className="mt-1 text-sm text-gray-600">
                         {items.length} รายการ{filterStatus !== 'all' && <> · ยอดโอน <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(sumPayout(items))}</span></>}
                       </p>
-                      {full && budget > 0 && (
-                        <p className="mt-1 text-sm tabular-nums text-gray-500">
-                          ราคาขาย {formatCurrency(budget)}<br />
-                          <span className={remaining < 0 ? 'font-semibold text-red-600' : ''}>{remaining < 0 ? 'ค่าจ้างเกิน' : 'หลังหักค่าจ้างเหลือ'} {formatCurrency(Math.abs(remaining))}</span>
-                        </p>
+                      {job && costByJob && (
+                        <dl className="mt-2 grid max-w-60 grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm tabular-nums text-gray-500">
+                          <dt>ราคาขาย</dt><dd className="text-right">{budget > 0 ? formatCurrency(budget) : 'ยังไม่ระบุ'}</dd>
+                          <dt>ต้นทุน</dt><dd className="text-right">{formatCurrency(cost)}</dd>
+                          {budget > 0 && <>
+                            <dt>คงเหลือ</dt><dd className={`text-right font-semibold ${remaining < 0 ? 'text-red-600' : 'text-gray-900'}`}>{formatCurrency(remaining)}</dd>
+                          </>}
+                        </dl>
                       )}
                     </div>
                   </div>
