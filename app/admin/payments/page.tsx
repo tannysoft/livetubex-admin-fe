@@ -1,7 +1,7 @@
 'use client'
 
 import FreelancerAvatar from '@/components/admin/FreelancerAvatar'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -241,6 +241,20 @@ function PaymentsContent() {
     }
     return out
   }, [full, otherCosts, payments])
+  // ทีมงานต่องาน แยกตามตำแหน่ง — นับหัวคน (เบิกหลายใบ = 1 คน) ทุกสถานะ ไม่นับปฏิเสธ
+  const crewByJob = useMemo(() => {
+    const out = new Map<string, { people: Set<string>; positions: Map<string, Set<string>> }>()
+    if (!full) return out
+    for (const p of payments) {
+      if (!p.jobId || p.status === 'rejected') continue
+      const crew = out.get(p.jobId) ?? { people: new Set<string>(), positions: new Map<string, Set<string>>() }
+      const position = p.position?.trim() || 'ไม่ระบุตำแหน่ง'
+      crew.people.add(p.freelancerId)
+      crew.positions.set(position, (crew.positions.get(position) ?? new Set<string>()).add(p.freelancerId))
+      out.set(p.jobId, crew)
+    }
+    return out
+  }, [full, payments])
   const freelancersMap = useMemo(() => new Map(freelancers.map((f) => [f.id, f])), [freelancers])
 
   // วันทั้งหมดของงานที่เลือกใน create form
@@ -531,11 +545,6 @@ function PaymentsContent() {
     return acc
   }, {})
 
-  const shownJobs = [...new Set(filtered.map((p) => p.jobId))].flatMap((id) => (id && jobsMap.get(id)) || [])
-  const totalBudget = round2(shownJobs.reduce((s, j) => s + (j.budget ?? 0), 0))
-  const totalCost = round2(shownJobs.reduce((s, j) => s + (costByJob?.get(j.id) ?? 0), 0))
-  const unpriced = shownJobs.filter((j) => !j.budget).length
-
   const canSeeExpenses = role != null && canAccessPath(role, '/admin/accounting/expenses')
   const menuItems = (p: Payment): ActionMenuItem[] => {
     if (p.status === 'pending') return [
@@ -556,11 +565,12 @@ function PaymentsContent() {
     return f ? <FreelancerAvatar freelancer={f} className={className} /> : null
   }
 
-  /** แถวเดียวใช้ทั้งแบบตามงานและแบบรายการ — จอเล็กซ้อนลง ไม่เลื่อนแนวนอน */
+  /** แถวเดียวใช้ทั้งแบบตามงานและแบบรายการ — จอเล็กซ้อนลง ไม่เลื่อนแนวนอน · จอกว้าง (2xl) แยกวันเป็นคอลัมน์ แถวเตี้ยลง ไม่เหลือที่ว่างกลางแถว */
   const renderRow = (p: Payment, showJob: boolean) => {
     const tax = paymentTax(p).tax
+    const worked = p.workDates?.length ? `ทำงาน ${workDatesLabel(p.workDates)}` : ''
     return (
-      <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-4 lg:grid-cols-[minmax(0,1fr)_150px_170px_132px] lg:items-start">
+      <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 py-4 lg:grid-cols-[minmax(0,1fr)_150px_170px_132px] lg:items-start 2xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)_minmax(0,1.1fr)_200px_132px] 2xl:py-3">
         <div className="flex min-w-0 gap-3">
           {avatarOf(p, 'h-11 w-11 rounded-full text-base')}
           <div className="min-w-0 flex-1">
@@ -570,11 +580,17 @@ function PaymentsContent() {
           </div>
           {showJob && <p className="mt-0.5 line-clamp-2 text-sm text-gray-700">{getJobTitle(p) || 'ไม่ระบุงาน'}</p>}
           <p className="mt-0.5 text-sm text-gray-500">
-            {[p.position, p.workDates?.length ? `ทำงาน ${workDatesLabel(p.workDates)}` : ''].filter(Boolean).join(' · ')}
+            {p.position}
+            {worked && <span className="2xl:hidden">{p.position && ' · '}{worked}</span>}
           </p>
-          <p className="mt-0.5 text-xs text-gray-500">ขอเบิก {dayLabel(p.requestedAt)}</p>
+          <p className="mt-0.5 text-xs text-gray-500 2xl:hidden">ขอเบิก {dayLabel(p.requestedAt)}</p>
           {p.notes && <p className="mt-1 text-sm text-gray-600">หมายเหตุ: {p.notes}</p>}
           </div>
+        </div>
+
+        <div className="hidden min-w-0 text-sm 2xl:block">
+          <p className="leading-6 text-gray-700">{worked || 'ไม่ระบุวันทำงาน'}</p>
+          <p className="mt-0.5 text-xs leading-5 text-gray-500">ขอเบิก {dayLabel(p.requestedAt)}</p>
         </div>
 
         <div className="order-3 col-span-2 min-w-0 text-sm text-gray-600 lg:order-none lg:col-span-1">
@@ -585,8 +601,11 @@ function PaymentsContent() {
         {/* ยอดที่ต้องโอนจริงเป็นตัวใหญ่ ที่มาเป็นตัวเล็ก */}
         <div className="text-right">
           <p className="text-xl font-bold leading-6 tabular-nums text-gray-900">{formatCurrency(paymentPayout(p))}</p>
-          <p className="text-xs tabular-nums text-gray-500">{queueLabel(p) || `ค่าจ้าง ${formatCurrency(p.amount)}`}</p>
-          <p className="text-xs tabular-nums text-gray-500">หักภาษี {formatCurrency(tax)}</p>
+          <p className="text-xs tabular-nums text-gray-500">
+            <span className="block 2xl:inline">{queueLabel(p) || `ค่าจ้าง ${formatCurrency(p.amount)}`}</span>
+            <span className="hidden 2xl:inline"> · </span>
+            <span className="block 2xl:inline">หักภาษี {formatCurrency(tax)}</span>
+          </p>
           {!!p.expenseAmount && <p className="text-xs tabular-nums text-gray-500">ค่าใช้จ่าย +{formatCurrency(p.expenseAmount)}</p>}
           <SlipButton payment={p} onOpen={setSlipUrl} onError={() => showToast('เปิดสลิปไม่ได้', 'error')} />
         </div>
@@ -658,32 +677,10 @@ function PaymentsContent() {
         </Link>
       )}
 
-      {/* ยอดรวมของงานที่อยู่ในรายการ (ตามแท็บ + คำค้น) */}
-      {costFailed ? (
+      {costFailed && viewMode === 'grouped' && (
         <p className="text-sm text-gray-500">
-          โหลดยอดต้นทุนไม่สำเร็จ <button type="button" onClick={loadCosts} className="font-semibold text-gray-900 underline">ลองใหม่</button>
+          โหลดต้นทุนของงานไม่สำเร็จ <button type="button" onClick={loadCosts} className="font-semibold text-gray-900 underline">ลองใหม่</button>
         </p>
-      ) : !loading && !failed && shownJobs.length > 0 && (
-        <section aria-label="ยอดรวมของงานในรายการ">
-          <dl className="grid grid-cols-1 divide-y divide-gray-200 rounded-lg border border-gray-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {[
-              { label: 'ราคาขายรวม', value: totalBudget },
-              { label: 'ต้นทุนรวม', value: totalCost },
-              { label: 'คงเหลือ', value: round2(totalBudget - totalCost) },
-            ].map((t) => (
-              <div key={t.label} className="flex items-baseline justify-between gap-3 px-4 py-3 sm:block">
-                <dt className="text-sm text-gray-600">{t.label}</dt>
-                <dd className={`text-xl font-bold tabular-nums ${costByJob && t.value < 0 ? 'text-red-600' : 'text-gray-900'}`}>
-                  {costByJob ? formatCurrency(t.value) : <Skeleton className="h-7 w-28 rounded-md" />}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-2 text-xs text-gray-500">
-            รวม {shownJobs.length} งานในรายการนี้ · ต้นทุน = ค่าจ้างและค่าใช้จ่ายที่เบิก (รวมที่ยังไม่โอน ไม่นับที่ปฏิเสธ) + รายจ่ายของงาน + ต้นทุนจากแผนจัดของ
-            {costByJob && unpriced > 0 && <span className="font-medium text-amber-700"> · {unpriced} งานยังไม่ระบุราคาขาย คงเหลือจึงต่ำกว่าจริง</span>}
-          </p>
-        </section>
       )}
 
       {/* Content */}
@@ -718,12 +715,13 @@ function PaymentsContent() {
               const budget = job?.budget ?? 0
               const cost = job ? costByJob?.get(job.id) ?? 0 : 0
               const remaining = round2(budget - cost)
+              const crew = job && crewByJob.get(job.id)
               return (
-                <section key={groupKey} className="grid border-t-2 border-gray-900 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-x-8">
+                <section key={groupKey} className="grid border-t-2 border-gray-900 xl:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)] xl:gap-x-8">
                   {/* งานอยู่ซ้าย คนที่เบิกอยู่ขวา — เลื่อนรายการยาวแล้วหัวงานยังเห็น */}
-                  <div className="flex gap-4 py-4 xl:sticky xl:top-16 xl:block xl:self-start">
-                    {job && <div className="w-20 shrink-0 xl:mb-3 xl:w-auto"><JobDateBlock job={job} month /></div>}
-                    <div className="min-w-0">
+                  <div className="flex gap-4 py-4 xl:sticky xl:top-16 xl:self-start">
+                    {job && <div className="w-20 shrink-0"><JobDateBlock job={job} month /></div>}
+                    <div className="min-w-0 flex-1">
                       <h2 className="font-bold leading-snug text-gray-900">{getJobTitle(items[0]) || 'ไม่ระบุงาน'}</h2>
                       <p className="mt-1 text-sm text-gray-600">
                         {items.length} รายการ{filterStatus !== 'all' && <> · ยอดโอน <span className="font-semibold tabular-nums text-gray-900">{formatCurrency(sumPayout(items))}</span></>}
@@ -734,7 +732,19 @@ function PaymentsContent() {
                           <dt>ต้นทุน</dt><dd className="text-right">{formatCurrency(cost)}</dd>
                           {budget > 0 && <>
                             <dt>คงเหลือ</dt><dd className={`text-right font-semibold ${remaining < 0 ? 'text-red-600' : 'text-gray-900'}`}>{formatCurrency(remaining)}</dd>
+                            {/* % ของราคาขาย (margin) ไม่ใช่ % ของต้นทุน */}
+                            <dt>{remaining < 0 ? 'ขาดทุน' : 'กำไร'}</dt><dd className={`text-right font-semibold ${remaining < 0 ? 'text-red-600' : 'text-gray-900'}`}>{(Math.abs(remaining) / budget * 100).toLocaleString('th-TH', { maximumFractionDigits: 1 })}%</dd>
                           </>}
+                        </dl>
+                      )}
+                      {crew && (
+                        <dl className="mt-3 grid max-w-60 grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 border-t border-gray-200 pt-3 text-sm tabular-nums text-gray-500">
+                          <dt className="font-semibold text-gray-900">ทีมงาน</dt><dd className="text-right font-semibold text-gray-900">{crew.people.size} คน</dd>
+                          {[...crew.positions]
+                            .sort(([a, x], [b, y]) => y.size - x.size || a.localeCompare(b, 'th'))
+                            .map(([position, people]) => (
+                              <Fragment key={position}><dt>{position}</dt><dd className="text-right">{people.size} คน</dd></Fragment>
+                            ))}
                         </dl>
                       )}
                     </div>
