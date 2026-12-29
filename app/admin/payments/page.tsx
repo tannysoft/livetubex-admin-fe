@@ -14,13 +14,14 @@ import {
   PlusIcon,
   CalendarDaysIcon,
   PencilSquareIcon,
+  TrashIcon,
   CreditCardIcon,
 } from '@heroicons/react/24/outline'
 import Modal from '@/components/ui/Modal'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import FormListbox from '@/components/ui/FormListbox'
 import JobSelect from '@/components/ui/JobSelect'
-import { getPayments, getOpenPayments, getPaymentsByIds, getJobsWithBudget, getJobsWithBudgetByIds, getFreelancers, getPositions, createPayment, updatePayment, approvePayment, markPaymentPaid, rejectPayment, revertPaymentPaid } from '@/lib/firebase-utils'
+import { getPayments, getOpenPayments, getPaymentsByIds, getJobsWithBudget, getJobsWithBudgetByIds, getFreelancers, getPositions, createPayment, updatePayment, approvePayment, markPaymentPaid, rejectPayment, revertPaymentPaid, deletePayment } from '@/lib/firebase-utils'
 import { syncExpenseFromPayment, removeExpenseForPayment } from '@/lib/accounting/payment-expense-bridge'
 import { round2 } from '@/lib/accounting/calc'
 import { getExpenses } from '@/lib/accounting/expenses'
@@ -169,6 +170,9 @@ function PaymentsContent() {
   const [editAmount, setEditAmount] = useState('')
   const [actionType, setActionType] = useState<'approve' | 'paid' | 'reject' | 'unapprove' | 'unpay' | null>(null)
   const [saving, setSaving] = useState(false)
+  // แยก open ออกจากเป้าหมาย — ข้อความในกล่องยืนยันไม่หายระหว่างกล่องกำลังปิด
+  const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [slipUrl, setSlipUrl] = useState<string | null>(null)
   const [showCelebration, setShowCelebration] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'warning' | 'error' } | null>(null)
@@ -331,6 +335,27 @@ function PaymentsContent() {
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleDelete = async (payment: Payment) => {
+    try {
+      if (await deletePayment(payment.id) === 'paid') {
+        showToast('รายการนี้โอนแล้ว ต้องยกเลิกการโอนก่อนลบ', 'error')
+        load(true)
+        return
+      }
+      const rest = loaded.current.payments.filter((p) => p.id !== payment.id)
+      loaded.current = { ...loaded.current, payments: rest }
+      setPayments(rest)
+      showToast('ลบรายการแล้ว')
+      load(true)
+    } catch (err) {
+      console.error(err)
+      showToast('ลบไม่สำเร็จ กรุณาลองใหม่', 'error')
+      return
+    }
+    // เผื่อรายจ่ายที่ค้างจากการยกเลิกการโอน (ลบแบบ fire-and-forget) — ปกติไม่มี
+    removeExpenseForPayment(payment.id).catch((err) => console.error('removeExpenseForPayment failed:', err))
   }
 
   const openEdit = (payment: Payment) => {
@@ -513,16 +538,18 @@ function PaymentsContent() {
 
   const canSeeExpenses = role != null && canAccessPath(role, '/admin/accounting/expenses')
   const menuItems = (p: Payment): ActionMenuItem[] => {
+    const remove: ActionMenuItem = { label: 'ลบ', icon: TrashIcon, danger: true, onClick: () => { setDeleteTarget(p); setDeleteOpen(true) } }
     if (p.status === 'pending') return [
       { label: 'แก้ไข', icon: PencilSquareIcon, onClick: () => openEdit(p) },
       { label: 'ปฏิเสธ', icon: XCircleIcon, danger: true, onClick: () => openAction(p, 'reject') },
+      remove,
     ]
-    if (p.status === 'approved') return [{ label: 'ยกเลิกอนุมัติ', icon: ArrowUturnLeftIcon, onClick: () => openAction(p, 'unapprove') }]
+    if (p.status === 'approved') return [{ label: 'ยกเลิกอนุมัติ', icon: ArrowUturnLeftIcon, onClick: () => openAction(p, 'unapprove') }, remove]
     if (p.status === 'paid') return [
       ...(canSeeExpenses ? [{ label: 'ดูรายจ่ายในบัญชี', icon: CreditCardIcon, href: `/admin/accounting/expenses?paymentId=${p.id}` }] : []),
       { label: 'ยกเลิกการโอน', icon: ArrowUturnLeftIcon, danger: true, onClick: () => openAction(p, 'unpay') },
     ]
-    return []
+    return [remove]
   }
 
   const avatarOf = (p: Payment, className: string) => {
@@ -719,6 +746,16 @@ function PaymentsContent() {
             })}
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={() => { if (deleteTarget) handleDelete(deleteTarget) }}
+        title="ลบการเบิกนี้?"
+        message={deleteTarget ? `${getFreelancerName(deleteTarget)} · ${getJobTitle(deleteTarget) || 'ไม่ระบุงาน'} · ยอดโอน ${formatCurrency(paymentPayout(deleteTarget))} — ลบแล้วกู้คืนไม่ได้ และทีมงานจะไม่เห็นรายการนี้ในประวัติ` : ''}
+        confirmLabel="ลบ"
+        danger
+      />
 
       {/* Action Modal */}
       <Modal
